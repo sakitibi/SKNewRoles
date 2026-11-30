@@ -1,6 +1,8 @@
 using Godot;
+using System.Collections.Generic;
 using SKNewRoles2.SessionManagerSystem;
 using SKNewRoles2.Game.Network;
+using SKNewRoles2.Game.UI;
 
 namespace SKNewRoles2.Game.Player.Handler
 {
@@ -15,6 +17,7 @@ namespace SKNewRoles2.Game.Player.Handler
             {
                 connection.VictoryManagerNode = _victoryManager;
 
+                // 勝利判定シグナルを受信したとき
                 _victoryManager.Connect("game_over", Callable.From<int>(async (winningFaction) =>
                 {
                     GD.Print($"[MainGameVictoryHandler] VictoryManager から game_over シグナルを受信しました (勝者陣営: {winningFaction})");
@@ -33,7 +36,6 @@ namespace SKNewRoles2.Game.Player.Handler
                 GD.PrintErr("⚠️ [MainGameVictoryHandler] VictoryManager ノードが見つかりません。");
             }
 
-            // サーバー(ホスト)からのゲーム終了通知を受信したときの処理
             connection.OnGameOverReceived += (winningFaction) =>
             {
                 GD.Print($"[MainGameVictoryHandler] サーバー(ホスト)からゲーム終了通知を受信しました (勝者陣営: {winningFaction})");
@@ -59,8 +61,26 @@ namespace SKNewRoles2.Game.Player.Handler
         private void ShowGameOverUI(int winningFaction)
         {
             GD.Print($"🏆 [MainGameVictoryHandler] ゲーム終了画面を表示します。勝者陣営 ID: {winningFaction}");
-            // TODO: UIController を通じた勝利画面の表示処理など
-            // _scene.UIController?.ShowVictoryScreen(winningFaction);
+
+            Dictionary<string, PlayerStatusInfo> playersStatusMap = [];
+            if (_victoryManager != null && _victoryManager.HasMethod("get_all_players_status"))
+            {
+                Godot.Collections.Dictionary rawDict = _victoryManager.Call("get_all_players_status").AsGodotDictionary();
+                foreach (var key in rawDict.Keys)
+                {
+                    string playerId = key.AsString();
+                    Godot.Collections.Dictionary pData = rawDict[key].AsGodotDictionary();
+
+                    playersStatusMap[playerId] = new()
+                    {
+                        Role = pData.ContainsKey("role") ? pData["role"].AsUInt32() : 0,
+                        Faction = pData.ContainsKey("faction") ? pData["faction"].AsUInt32() : 0,
+                        IsAlive = pData.ContainsKey("is_alive") && pData["is_alive"].AsBool()
+                    };
+                }
+            }
+
+            scene.UIController?.ShowGameOverScreen(winningFaction, playersStatusMap);
         }
     }
 }
