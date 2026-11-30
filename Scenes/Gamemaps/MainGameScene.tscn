@@ -522,3 +522,5 @@ offset_transform_position = Vector2(140, 100)
 theme_override_fonts/font = ExtResource("4_pswr4")
 theme_override_font_sizes/font_size = 50
 text = "60"
+
+[node name="VictoryManager" type="VictoryManager" parent="." unique_id=1522026900]
