@@ -21,6 +21,7 @@
 #include "Game/hunger_component.h"
 #include "Game/hotbar.h"
 #include "Game/combat_registry.h"
+#include "Game/victory_manager.h"
 
 #include "Game/skills/witch/witch/witch_magic.h"
 
@@ -66,6 +67,7 @@ void initialize_player_module(ModuleInitializationLevel p_level) {
     ClassDB::register_class<HungerComponent>();
     ClassDB::register_class<Hotbar>();
     ClassDB::register_class<CombatRegistry>();
+    ClassDB::register_class<VictoryManager>();
     ClassDB::register_class<LobbyManager>();
     ClassDB::register_class<LobbyQueryService>();
     ClassDB::register_class<SkinPainter>();
