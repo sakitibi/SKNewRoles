@@ -79,7 +79,6 @@ namespace SKNewRoles2.Game
 			_combatHandler = new(this, _playerCombatSyncHandler);
 			_playerSpawner = new(this);
 			_playerManager = new(this);
-			_victoryHandler = new(this, _connection);
 
 			_witchMagic = new(this, _playerCombatSyncHandler);
 
@@ -116,6 +115,7 @@ namespace SKNewRoles2.Game
 			}
 
 			_menuManager = new(this, _menuScene, _playerHandler, _connection, myId);
+			_victoryHandler = new(this, _connection, _menuManager);
 
 			await GameInitializer.InitializeAsync(
 				this,

@@ -40,9 +40,11 @@ namespace SKNewRoles2.Game
 
         public async Task AssignRolesToAllPlayers(string myUserId)
         {
+            GD.Print($"🎲 [AssignRoles] 役職割り当て処理を開始します。自ID: {myUserId}");
+
             if (_roleManagerCpp == null || !_roleManagerCpp.HasMethod("assign_roles"))
             {
-                GD.PrintErr("❌ [AssignRoles] RoleManager C++ ノードが正しく設定されていません。");
+                GD.PrintErr("❌ [AssignRoles] RoleManager C++ ノードが正しく設定されていないか、'assign_roles' メソッドが存在しません。");
                 return;
             }
 
@@ -56,13 +58,13 @@ namespace SKNewRoles2.Game
                 for (byte i = 0; i < roomPlayersCount; i++)
                 {
                     playerIdsArray.Add(roomPlayers[i]);
-                    GD.Print($"📋 [AssignRoles] ルーム参加者IDを追加: {roomPlayers[i]}");
+                    GD.Print($"📋 [AssignRoles] ルーム参加者IDを追加 [{i}]: {roomPlayers[i]}");
                 }
             }
             else
             {
                 playerIdsArray.Add(myUserId);
-                GD.Print($"📋 [AssignRoles] ルーム参加者が見つからないため自分のIDのみ追加: {myUserId}");
+                GD.Print($"⚠️ [AssignRoles] ルーム参加者リストが取得できないため、自IDのみを追加します: {myUserId}");
             }
 
             uint witchRoleId = RoleInfo.GetRoleId("witch");
@@ -73,7 +75,7 @@ namespace SKNewRoles2.Game
             RoleCountsDict[witchRoleId] = 1;
             RoleFactionsDict[witchRoleId] = 1;
 
-            GD.Print($"🎲 [AssignRoles] {playerIdsArray.Count} 人のプレイヤーに役職を割り当てます (Witch ID: {witchRoleId})");
+            GD.Print($"🎲 [AssignRoles] 合計 {playerIdsArray.Count} 人のプレイヤーへ役職を割り当てます (Witch ID: {witchRoleId})");
 
             Variant rawResult = _roleManagerCpp.Call(
                 "assign_roles",
@@ -85,12 +87,13 @@ namespace SKNewRoles2.Game
 
             if (assignmentResult == null || assignmentResult.Count == 0)
             {
-                GD.PrintErr("❌ [AssignRoles] C++ 側からの役職割り当て結果が空です。");
+                GD.PrintErr("❌ [AssignRoles] C++ 側からの役職割り当て結果（assignmentResult）が空です。");
                 return;
             }
 
             Godot.Collections.Array keysArray = [..assignmentResult.Keys];
             int count = keysArray.Count;
+            GD.Print($"📦 [AssignRoles] C++ から {count} 人分の割り当て結果を受信しました。各プレイヤーへの適用・送信を開始します。");
 
             for (int i = 0; i < count; i++)
             {
@@ -101,22 +104,23 @@ namespace SKNewRoles2.Game
                 uint assignedRole = roleData["role"].AsUInt32();
                 uint assignedFaction = roleData["faction"].AsUInt32();
 
-                GD.Print($"[AssignRoles] Result: TargetUser={targetUserId}, Role={assignedRole}, Faction={assignedFaction}");
+                GD.Print($"👉 [AssignRoles Loop] TargetUser={targetUserId}, AssignedRole={assignedRole}, AssignedFaction={assignedFaction}");
 
                 if (targetUserId == myUserId)
                 {
-                    GD.Print("[AssignRoles] Applying role to myself directly.");
+                    GD.Print("👤 [AssignRoles] 自分自身の役職です。直接 ApplyRole を呼び出します。");
                     ApplyRole(assignedRole, assignedFaction);
                 }
                 else
                 {
                     if (_connection != null)
                     {
+                        GD.Print($"🌐 [AssignRoles] ゲスト (Target={targetUserId}) へネットワーク経由で役職を送信します。");
                         _ = SendRoleWithRetryAsync(targetUserId, assignedRole, assignedFaction);
                     }
                     else
                     {
-                        GD.PrintErr("[AssignRoles] Error: Connection is null, cannot send to guest.");
+                        GD.PrintErr($"❌ [AssignRoles] Error: _connection が null のため、ゲスト ({targetUserId}) へ役職を送信できません。");
                     }
                 }
             }
@@ -126,10 +130,11 @@ namespace SKNewRoles2.Game
         {
             for (byte retry = 0; retry < 5; retry++)
             {
-                GD.Print($"📡 [AssignRoles] ゲスト (Target={targetUserId}) へ役職データを送信中 (試行 {retry + 1}/5)...");
+                GD.Print($"📡 [SendRoleWithRetry] ゲスト (Target={targetUserId}) へ役職データを送信中 (試行 {retry + 1}/5)... Role={role}, Faction={faction}");
                 await RealtimeBroadcaster.SendRoleAsync(_connection, targetUserId, role, faction);
                 await Task.Delay(1500);
             }
+            GD.Print($"ℹ️ [SendRoleWithRetry] ゲスト ({targetUserId}) への役職送信リトライシーケンスが終了しました。");
         }
 
         public async Task<bool> WaitForRoleAssignedAsync(int timeoutMs = 15000, int checkIntervalMs = 200)
@@ -145,7 +150,7 @@ namespace SKNewRoles2.Game
 
                 if (loopCheck % 10 == 0)
                 {
-                    GD.Print($"⏳ [WaitForRoleAssignedAsync] 待機中... ({loopCheck * checkIntervalMs}ms / {timeoutMs}ms)");
+                    GD.Print($"⏳ [WaitForRoleAssignedAsync] 待機中... ({loopCheck * checkIntervalMs}ms / {timeoutMs}ms, HasRoleReceived={HasRoleReceived})");
                 }
 
                 await Task.Delay(checkIntervalMs);
@@ -158,7 +163,7 @@ namespace SKNewRoles2.Game
             }
             else
             {
-                GD.PrintErr("⚠️ [WaitForRoleAssignedAsync] タイムアウトしました。役職データが届きませんでした。");
+                GD.PrintErr($"⚠️ [WaitForRoleAssignedAsync] タイムアウト ({timeoutMs}ms) しました。役職データが届きませんでした。現在の自ID: {GetMyUserId()}");
             }
 
             return HasRoleReceived;
@@ -167,17 +172,17 @@ namespace SKNewRoles2.Game
         private void OnRoleAssignedReceived(string targetUserId, uint roleId, uint factionId)
         {
             string myUserId = GetMyUserId();
-            GD.Print($"📩 [OnRoleAssignedReceived] 受信イベント検知: TargetUser={targetUserId}, 自分のID={myUserId}, Role={roleId}, Faction={factionId}");
+            GD.Print($"📩 [OnRoleAssignedReceived] 受信イベント検知: TargetUser='{targetUserId}', 自分のID='{myUserId}', Role={roleId}, Faction={factionId}");
 
             if (targetUserId != myUserId && !string.IsNullOrEmpty(targetUserId))
             {
-                GD.Print($"ℹ️ [OnRoleAssignedReceived] 自分宛てではないためスキップします (Target: {targetUserId} != Me: {myUserId})");
+                GD.Print($"ℹ️ [OnRoleAssignedReceived] 自分宛てではないためスキップします (Target: '{targetUserId}' != Me: '{myUserId}')");
                 return;
             }
 
             if (HasRoleReceived)
             {
-                GD.Print("ℹ️ [OnRoleAssignedReceived] すでに役職が適用済みのためスキップします。");
+                GD.Print($"ℹ️ [OnRoleAssignedReceived] すでに役職が適用済みのためスキップします (CurrentRole={MyRole}, CurrentFaction={MyFaction})");
                 return;
             }
 
@@ -190,7 +195,7 @@ namespace SKNewRoles2.Game
             MyRole = roleId;
             MyFaction = factionId;
             HasRoleReceived = true;
-            GD.Print($"✨ 自分の役職が適用されました: Role={MyRole}, Faction={MyFaction}");
+            GD.Print($"✨ [ApplyRole] 自分の役職が正常に適用されました: Role={MyRole}, Faction={MyFaction}");
 
             OnRoleApplied?.Invoke(MyRole, MyFaction);
         }
@@ -207,7 +212,11 @@ namespace SKNewRoles2.Game
 
         public override void _ExitTree()
         {
-            _connection?.OnRoleAssignedReceived -= OnRoleAssignedReceived;
+            if (_connection != null)
+            {
+                _connection.OnRoleAssignedReceived -= OnRoleAssignedReceived;
+                GD.Print("🔌 [GameRoleManager] OnRoleAssignedReceived イベントの購読を解除しました。");
+            }
         }
     }
 }

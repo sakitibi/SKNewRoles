@@ -11,7 +11,12 @@ namespace SKNewRoles2.Game.Network
         {
             if (Engine.GetMainLoop() is SceneTree tree)
             {
-                return tree.CurrentScene?.GetNode<Node>("RealtimeBroadcaster");
+                Node node = tree.CurrentScene?.GetNode<Node>("RealtimeBroadcaster");
+                if (node == null)
+                {
+                    GD.PrintErr("❌ [RealtimeBroadcaster] シーンツリー上に 'RealtimeBroadcaster' ノードが見つかりません。");
+                }
+                return node;
             }
             return null;
         }
@@ -21,15 +26,12 @@ namespace SKNewRoles2.Game.Network
             string topic = RealtimeTopicProvider.GetCurrentTopic();
             if (string.IsNullOrEmpty(topic))
             {
-                GD.PrintErr("[RealtimeBroadcaster] Error: Topic name is empty.");
+                GD.PrintErr("⚠️ [RealtimeBroadcaster] トピック名が空です。デフォルトのトピックを使用します。");
                 return "realtime:public:lobbies";
             }
             return topic;
         }
 
-        /// <summary>
-        /// プレイヤーの座標を送信します
-        /// </summary>
         public static Task SendTransformAsync(RealtimeConnection connection, float px, float py, float pz, float rx, float ry, float rz)
         {
             if (connection == null || !connection.IsJoinedChannel) return Task.CompletedTask;
@@ -45,11 +47,29 @@ namespace SKNewRoles2.Game.Network
 
         public static Task SendRoleAsync(RealtimeConnection connection, string targetPlayerId, uint role, uint faction)
         {
-            if (connection == null || !connection.IsJoinedChannel) return Task.CompletedTask;
+            if (connection == null)
+            {
+                GD.PrintErr("❌ [RealtimeBroadcaster] SendRoleAsync 失敗: connection が null です。");
+                return Task.CompletedTask;
+            }
+            if (!connection.IsJoinedChannel)
+            {
+                GD.PrintErr($"❌ [RealtimeBroadcaster] SendRoleAsync 失敗: チャンネルに未参加です (Target={targetPlayerId})。");
+                return Task.CompletedTask;
+            }
 
             string topic = GetTopicName();
+            GD.Print($"📡 [RealtimeBroadcaster] 役職データ送信試行: Topic={topic}, Target={targetPlayerId}, Role={role}, Faction={faction}");
+            
             Node node = GetBroadcasterNode();
-            node?.Call("send_role", connection.CppObject, topic, targetPlayerId, role, faction);
+            if (node == null)
+            {
+                GD.PrintErr("❌ [RealtimeBroadcaster] SendRoleAsync 失敗: C++側の RealtimeBroadcaster ノードが取得できません。");
+                return Task.CompletedTask;
+            }
+
+            node.Call("send_role", connection.CppObject, topic, targetPlayerId, role, faction);
+            GD.Print($"✅ [RealtimeBroadcaster] 役職データの送信メソッドを呼び出しました (Target={targetPlayerId})");
 
             return Task.CompletedTask;
         }
@@ -109,9 +129,6 @@ namespace SKNewRoles2.Game.Network
 			return Task.CompletedTask;
 		}
 
-		/// <summary>
-		/// スキン情報を送信します
-		/// </summary>
 		public static async Task SendSkinAsync(RealtimeConnection connection, string playerId, Dictionary<string, string> skinPresets)
 		{
 			if (connection == null || !connection.IsJoinedChannel) return;
@@ -125,9 +142,6 @@ namespace SKNewRoles2.Game.Network
 			await Task.CompletedTask;
 		}
 
-		/// <summary>
-		/// プレイヤーの退出を送信します
-		/// </summary>
 		public static Task SendLeaveAsync(RealtimeConnection connection, string playerId)
 		{
 			if (connection == null || !connection.IsJoinedChannel) return Task.CompletedTask;

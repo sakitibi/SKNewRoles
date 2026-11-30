@@ -6,7 +6,7 @@ using SKNewRoles2.Game.UI;
 
 namespace SKNewRoles2.Game.Player.Handler
 {
-    public class MainGameVictoryHandler(MainGameScene scene, RealtimeConnection connection)
+    public class MainGameVictoryHandler(MainGameScene scene, RealtimeConnection connection, GameMenuManager gameMenuManager)
     {
         private Node _victoryManager;
 
@@ -81,6 +81,7 @@ namespace SKNewRoles2.Game.Player.Handler
             }
 
             scene.UIController?.ShowGameOverScreen(winningFaction, playersStatusMap);
+            gameMenuManager.DestroyMenu();
         }
     }
 }
