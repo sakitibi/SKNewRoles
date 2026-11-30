@@ -17,7 +17,7 @@ VictoryManager::VictoryManager() {
 }
 
 void VictoryManager::_ready() {
-    UtilityFunctions::print("[VictoryManager] 勝利判定マネージャーが初期化されました。");
+    UtilityFunctions::print("[VictoryManager] The victory condition manager has been initialized.");
 }
 
 void VictoryManager::update_player_status(const String& player_id, uint32_t role, uint32_t faction, bool is_alive) {
@@ -39,7 +39,7 @@ void VictoryManager::set_player_dead(const String& player_id) {
         p_data["is_alive"] = false;
         players_status[player_id] = p_data;
 
-        UtilityFunctions::print(vformat("[VictoryManager] プレイヤーが死亡しました: %s", player_id));
+        UtilityFunctions::print(vformat("[VictoryManager] The player has died: %s", player_id));
         check_win_condition();
     }
 }
@@ -49,7 +49,7 @@ void VictoryManager::remove_player(const String& player_id) {
     if (players_status.has(player_id)) {
         players_status.erase(player_id);
 
-        UtilityFunctions::print(vformat("[VictoryManager] プレイヤーが退出しました: %s", player_id));
+        UtilityFunctions::print(vformat("[VictoryManager] A player has left: %s", player_id));
         check_win_condition();
     }
 }
@@ -78,13 +78,13 @@ void VictoryManager::check_win_condition() {
         is_game_ended = true;
         uint32_t winning_faction = alive_factions[0];
         
-        UtilityFunctions::print(vformat("[VictoryManager] 🏆 ゲーム終了！ 勝利陣営 ID: %d", winning_faction));
+        UtilityFunctions::print(vformat("[VictoryManager] Game over! Winning faction ID: %d", winning_faction));
         
         emit_signal("game_over", winning_faction);
     }
     else if (alive_factions.size() == 0 && keys.size() > 0) {
         is_game_ended = true;
-        UtilityFunctions::print("[VictoryManager] 🤝 ゲーム終了！ 生存者がいないため引き分けです。");
+        UtilityFunctions::print("[VictoryManager] Game over! It’s a draw, as there are no survivors.");
         emit_signal("game_over", -1);
     }
 }
