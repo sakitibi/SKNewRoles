@@ -26,7 +26,12 @@ namespace SKNewRoles2.Game.Network
 
         public int PingMs { get; private set; } = -1;
 
-        // --- 受信イベントのブリッジ ---
+        public Node VictoryManagerNode
+        {
+            get => _messageRouter.VictoryManagerNode;
+            set => _messageRouter.VictoryManagerNode = value;
+        }
+
         public event Action<string, string, uint> OnAttackReceived
         {
             add => _messageRouter.OnAttackReceived += value;
@@ -79,6 +84,12 @@ namespace SKNewRoles2.Game.Network
         {
             add => _messageRouter.OnPlayerLeaveReceived += value;
             remove => _messageRouter.OnPlayerLeaveReceived -= value;
+        }
+
+        public event Action<uint> OnGameOverReceived
+        {
+            add => _messageRouter.OnGameOverReceived += value;
+            remove => _messageRouter.OnGameOverReceived -= value;
         }
 
         public RealtimeConnection()

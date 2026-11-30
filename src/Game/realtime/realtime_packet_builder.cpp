@@ -187,3 +187,20 @@ std::string RealtimePacketBuilder::build_skin_payload(const std::string& topic, 
        << "}";
     return ss.str();
 }
+
+std::string RealtimePacketBuilder::build_game_over_payload(const std::string& topic, uint32_t winning_faction, const std::string& p_ref) {
+    std::ostringstream ss;
+    std::string safe_topic = topic.empty() ? "realtime:public:lobbies" : topic;
+    std::string ref_str = p_ref.empty() ? "1" : p_ref;
+
+    ss << "{"
+       << "\"topic\":\"" << safe_topic << "\","
+       << "\"event\":\"broadcast\","
+       << "\"payload\":{"
+       << "\"type\":\"game_over\","
+       << "\"winning_faction\":" << winning_faction
+       << "},"
+       << "\"ref\":\"" << ref_str << "\""
+       << "}";
+    return ss.str();
+}

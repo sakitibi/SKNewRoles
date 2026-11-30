@@ -16,6 +16,8 @@ namespace SKNewRoles2.Game.Network
 		public event Action<string, uint, uint> OnRoleAssignedReceived;
 		public event Action<string, Dictionary<string, string>> OnSkinReceived;
 		public event Action<string> OnPlayerLeaveReceived;
+		public event Action<uint> OnGameOverReceived;
+		public Node VictoryManagerNode { get; set; }
 
 		public void RouteMessage(string message)
 		{
@@ -60,7 +62,14 @@ namespace SKNewRoles2.Game.Network
 								string playerId = payload.GetProperty("player_id").GetString();
 								int currentHp = payload.GetProperty("current_hp").GetInt32();
 								int maxHp = payload.GetProperty("max_hp").GetInt32();
+								
 								OnHpReceived?.Invoke(playerId, currentHp, maxHp);
+
+								if (currentHp <= 0 && VictoryManagerNode != null)
+								{
+									GD.Print($"[RealtimeMessageRouter] プレイヤー {playerId} のHPが0以下になったため、死亡処理を呼び出します。");
+									VictoryManagerNode.Call("set_player_dead", playerId);
+								}
 								break;
 							}
 							case "player_hunger":
@@ -93,6 +102,9 @@ namespace SKNewRoles2.Game.Network
 								uint role = payload.GetProperty("role").GetUInt32();
 								uint faction = payload.GetProperty("faction").GetUInt32();
 								GD.Print($"🎯 [Router] assign_role イベントを検知しました: Target={targetPlayerId}, Role={role}");
+								
+								VictoryManagerNode?.Call("update_player_status", targetPlayerId, role, faction, true);
+
 								OnRoleAssignedReceived?.Invoke(targetPlayerId, role, faction);
 								break;
 							}
@@ -114,7 +126,20 @@ namespace SKNewRoles2.Game.Network
 							{
 								string playerId = payload.GetProperty("player_id").GetString();
 								GD.Print($"🚪 [Router] プレイヤー退出イベントを検知しました: PlayerId={playerId}");
+								
+								if (VictoryManagerNode != null)
+								{
+									VictoryManagerNode?.Call("remove_player", playerId);
+								}
+
 								OnPlayerLeaveReceived?.Invoke(playerId);
+								break;
+							}
+							case "game_over":
+							{
+								uint winningFaction = payload.GetProperty("winning_faction").GetUInt32();
+								GD.Print($"🏁 [Router] ゲーム終了イベントを検知しました: 勝者陣営 = {RoleInfo.GetFactionName(winningFaction)}");
+								OnGameOverReceived?.Invoke(winningFaction);
 								break;
 							}
 						}

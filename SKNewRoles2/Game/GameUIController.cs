@@ -1,4 +1,6 @@
 using Godot;
+using SKNewRoles2.Game.UI;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace SKNewRoles2.Game
@@ -18,6 +20,9 @@ namespace SKNewRoles2.Game
 		private Label _descriptionLabel;
 		private Label _coordsLabel;
 		private Node _hudManager;
+		private PackedScene _gameOverScenePrefab;
+		private Control _gameOverSceneInstance;
+		private Node _parentNode;
 
 		public async Task Initialize(Node parentNode)
 		{
@@ -27,6 +32,8 @@ namespace SKNewRoles2.Game
 				return;
 			}
 
+			_parentNode = parentNode;
+
 			_loadingScene = parentNode.GetNode<Control>("UILayer/LoadingScene");
 			_roleRevealScene = parentNode.GetNode<Control>("UILayer/RoleRevealScene");
 			_hpBar = parentNode.GetNode<ProgressBar>("UILayer/HPBar");
@@ -35,12 +42,12 @@ namespace SKNewRoles2.Game
 			_hungerBar = parentNode.GetNode<ProgressBar>("UILayer/HungerBar");
 			_hungerLabel = parentNode.GetNode<Label>("UILayer/HungerBar/HungerLabel");
 
-			// 座標表示用ラベル
 			_coordsLabel = parentNode.GetNode<Label>("HUDManager/PositionText");
 
 			_hudManager = parentNode.GetNodeOrNull<Node>("HUDManager");
 
-			// --- ノード取得チェックログ ---
+			_gameOverScenePrefab = GD.Load<PackedScene>("res://Scenes/Gamemaps/GameOverScene.tscn");
+
 			GD.Print($"🔍 [UI Check] LoadingScene: {(_loadingScene != null ? "✅ Found" : "❌ Not Found")}");
 			GD.Print($"🔍 [UI Check] HPBar: {(_hpBar != null ? "✅ Found" : "❌ Not Found")}");
 			GD.Print($"🔍 [UI Check] HPLabel: {(_hpLabel != null ? "✅ Found" : "❌ Not Found")}");
@@ -100,7 +107,7 @@ namespace SKNewRoles2.Game
 				_hpBar.Value = currentHp;
 			}
 
-				_hpLabel?.Text = $"{currentHp}" ?? "";
+			_hpLabel?.Text = $"{currentHp}";
 		}
 
 		public void UpdateHunger(int currentHunger, int maxHunger)
@@ -117,6 +124,7 @@ namespace SKNewRoles2.Game
 		public async Task UpdateCoords(Vector3 position)
 		{
 			_coordsLabel.Text = $"X: {position.X:F1} Y: {position.Y:F1} Z: {position.Z:F1}";
+			await Task.CompletedTask;
 		}
 
 		public void HideLoadingScene()
@@ -148,6 +156,25 @@ namespace SKNewRoles2.Game
 			{
 				_roleRevealScene.Visible = false;
 				GD.Print("8️⃣ [UI] 役職画面を非表示にしました");
+			}
+		}
+
+		public void ShowGameOverScreen(int winningFactionId, Dictionary<string, PlayerStatusInfo> playersStatus)
+		{
+			if (_gameOverSceneInstance == null && _gameOverScenePrefab != null)
+			{
+				_gameOverSceneInstance = (Control)_gameOverScenePrefab.Instantiate();
+				var uiLayer = _parentNode?.GetNodeOrNull("UILayer") ?? _parentNode;
+				uiLayer?.AddChild(_gameOverSceneInstance);
+			}
+
+			if (_gameOverSceneInstance is GameOverUI gameOverUI)
+			{
+				gameOverUI.ShowGameOver(winningFactionId, playersStatus);
+			}
+			else
+			{
+				GD.PrintErr("❌ [GameUIController] GameOverUI スクリプトがアタッチされていません。");
 			}
 		}
 	}

@@ -138,5 +138,16 @@ namespace SKNewRoles2.Game.Network
 
 			return Task.CompletedTask;
 		}
+
+		public static Task SendGameOverAsync(RealtimeConnection connection, uint winningFaction)
+		{
+			if (connection == null || !connection.IsJoinedChannel) return Task.CompletedTask;
+
+			string topic = GetTopicName();
+			Node node = GetBroadcasterNode();
+			node?.Call("send_game_over", connection.CppObject, topic, winningFaction);
+
+			return Task.CompletedTask;
+		}
 	}
 }

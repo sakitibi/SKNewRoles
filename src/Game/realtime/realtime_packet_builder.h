@@ -15,4 +15,5 @@ class RealtimePacketBuilder {
         static std::string build_player_leave_payload(const std::string& topic, const std::string& player_id, const std::string& p_ref);
         static std::string build_join_payload(const std::string& topic, const std::string& p_ref = "1");
         static std::string build_skin_payload(const std::string& topic, const std::string& player_id, const std::string& skin_json_str, const std::string& p_ref);
+        static std::string build_game_over_payload(const std::string& topic, uint32_t winning_faction, const std::string& p_ref);
 };

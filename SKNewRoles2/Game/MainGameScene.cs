@@ -29,6 +29,7 @@ namespace SKNewRoles2.Game
 		private PlayerCombatSyncHandler _playerCombatSyncHandler;
 		private PlayerTransformSyncHandler _playerTransformSyncHandler;
 		private PlayerStatusSyncHandler _playerStatusSyncHandler;
+		private MainGameVictoryHandler _victoryHandler;
 
 		public Node3D MyPlayerInstance => _playerHandler?.MyPlayerInstance;
 		public Node HealthComponent => _playerHandler?.HealthComponent;
@@ -60,9 +61,9 @@ namespace SKNewRoles2.Game
 			{"iron_pickaxe", 1},
 		};
 
-		private readonly uint[] BGMList = [0, 1];
+		private readonly uint[] BGMList = [0U, 1U];
 
-		public List<Func<Task>> CustomModLogicAsyncs;
+		public List<Func<Task>> CustomModLogicAsyncs { get; set; } = [];
 
 		public override async void _Ready()
 		{
@@ -78,10 +79,12 @@ namespace SKNewRoles2.Game
 			_combatHandler = new(this, _playerCombatSyncHandler);
 			_playerSpawner = new(this);
 			_playerManager = new(this);
+			_victoryHandler = new(this, _connection);
 
 			_witchMagic = new(this, _playerCombatSyncHandler);
 
 			_networkHandler.RegisterEvents(_connection);
+			_victoryHandler.Initialize();
 
 			_bgmManager = new();
 			AddChild(_bgmManager);
@@ -104,6 +107,14 @@ namespace SKNewRoles2.Game
 			_playerHandler.SetupHungerSignal(_playerStatusSyncHandler);
 
 			string myId = GetMyUserId();
+			if (HealthComponent != null)
+			{
+				HealthComponent?.Connect("died", Callable.From(() =>
+				{
+					_victoryHandler.HandleMyPlayerDied(myId, MyRole, MyFaction);
+				}));
+			}
+
 			_menuManager = new(this, _menuScene, _playerHandler, _connection, myId);
 
 			await GameInitializer.InitializeAsync(
@@ -149,13 +160,16 @@ namespace SKNewRoles2.Game
 				PlayerSpawner.SetPlayerPhysicsEnabled(_playerHandler.MyPlayerInstance, true);
 			}
 
-			if (CustomModLogicAsyncs.Count >= 1)
+			if (CustomModLogicAsyncs != null && CustomModLogicAsyncs.Count > 0)
 			{
 				for (int i = 0; i < CustomModLogicAsyncs.Count; i++)
 				{
 					try
 					{
-						await CustomModLogicAsyncs[i].Invoke();
+						if (CustomModLogicAsyncs[i] != null)
+						{
+							await CustomModLogicAsyncs[i].Invoke();
+						}
 					}
 					catch (Exception ex)
 					{

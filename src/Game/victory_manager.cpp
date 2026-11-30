@@ -1,0 +1,90 @@
+#include "victory_manager.h"
+#include <godot_cpp/variant/utility_functions.hpp>
+
+using namespace godot;
+
+void VictoryManager::_bind_methods() {
+    ClassDB::bind_method(D_METHOD("update_player_status", "player_id", "role", "faction", "is_alive"), &VictoryManager::update_player_status);
+    ClassDB::bind_method(D_METHOD("set_player_dead", "player_id"), &VictoryManager::set_player_dead);
+    ClassDB::bind_method(D_METHOD("remove_player", "player_id"), &VictoryManager::remove_player);
+    ClassDB::bind_method(D_METHOD("check_win_condition"), &VictoryManager::check_win_condition);
+
+    ADD_SIGNAL(MethodInfo("game_over", PropertyInfo(Variant::INT, "winning_faction")));
+}
+
+VictoryManager::VictoryManager() {
+    is_game_ended = false;
+}
+
+void VictoryManager::_ready() {
+    UtilityFunctions::print("[VictoryManager] 勝利判定マネージャーが初期化されました。");
+}
+
+void VictoryManager::update_player_status(const String& player_id, uint32_t role, uint32_t faction, bool is_alive) {
+    if (is_game_ended) return;
+
+    Dictionary p_data;
+    p_data["role"] = role;
+    p_data["faction"] = faction;
+    p_data["is_alive"] = is_alive;
+    players_status[player_id] = p_data;
+
+    check_win_condition();
+}
+
+void VictoryManager::set_player_dead(const String& player_id) {
+    if (is_game_ended) return;
+    if (players_status.has(player_id)) {
+        Dictionary p_data = players_status[player_id];
+        p_data["is_alive"] = false;
+        players_status[player_id] = p_data;
+
+        UtilityFunctions::print(vformat("[VictoryManager] プレイヤーが死亡しました: %s", player_id));
+        check_win_condition();
+    }
+}
+
+void VictoryManager::remove_player(const String& player_id) {
+    if (is_game_ended) return;
+    if (players_status.has(player_id)) {
+        players_status.erase(player_id);
+
+        UtilityFunctions::print(vformat("[VictoryManager] プレイヤーが退出しました: %s", player_id));
+        check_win_condition();
+    }
+}
+
+void VictoryManager::check_win_condition() {
+    if (is_game_ended) return;
+
+    Array keys = players_status.keys();
+    Array alive_factions;
+
+    // 生存しているプレイヤーの所属陣営を集計する
+    for (int i = 0; i < keys.size(); i++) {
+        String p_id = keys[i];
+        Dictionary p_data = players_status[p_id];
+        
+        bool is_alive = p_data["is_alive"];
+        if (is_alive) {
+            uint32_t faction = p_data["faction"];
+            if (!alive_factions.has(faction)) {
+                alive_factions.append(faction);
+            }
+        }
+    }
+
+    if (alive_factions.size() == 1) {
+        is_game_ended = true;
+        uint32_t winning_faction = alive_factions[0];
+        
+        UtilityFunctions::print(vformat("[VictoryManager] 🏆 ゲーム終了！ 勝利陣営 ID: %d", winning_faction));
+        
+        emit_signal("game_over", winning_faction);
+    }
+    else if (alive_factions.size() == 0 && keys.size() > 0) {
+        is_game_ended = true;
+        UtilityFunctions::print("[VictoryManager] 🤝 ゲーム終了！ 生存者がいないため引き分けです。");
+        emit_signal("game_over", -1);
+    }
+}

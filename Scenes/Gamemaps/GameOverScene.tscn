@@ -1,0 +1,76 @@
+[gd_scene format=3 uid="uid://dwou1t2dbipc1"]
+
+[ext_resource type="Script" uid="uid://be31wpsnkb0j8" path="res://SKNewRoles2/Game/UI/GameOverUI.cs" id="1_x0tvc"]
+[ext_resource type="FontFile" uid="uid://bcuxsq3rxn1b4" path="res://Fonts/UDDigiKyokashoProN-Bold.ttf" id="2_eyudb"]
+[ext_resource type="FontFile" uid="uid://br5t7n57fruc7" path="res://Fonts/UDDigiKyokashoProN-Regular.ttf" id="3_i1f2o"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0iane"]
+bg_color = Color(0, 0.7490196, 0.6, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1fclr"]
+bg_color = Color(0, 0.65882355, 0.3647059, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_c4f5t"]
+bg_color = Color(0.05490196, 0.91764706, 0.6, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[node name="GameOverScene" type="Control" unique_id=237587406]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_x0tvc")
+
+[node name="WinningFactionLabel" type="Label" parent="." unique_id=623285552]
+layout_mode = 0
+offset_left = 646.0
+offset_top = 65.0
+offset_right = 966.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_eyudb")
+theme_override_font_sizes/font_size = 80
+text = "生徒陣営"
+
+[node name="WinningTitleLabel" type="Label" parent="." unique_id=596397966]
+layout_mode = 0
+offset_left = 282.0
+offset_top = 65.0
+offset_right = 652.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("3_i1f2o")
+theme_override_font_sizes/font_size = 80
+text = "勝利陣営: "
+
+[node name="ScrollContainer" type="ScrollContainer" parent="." unique_id=1755811326]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 231.0
+offset_right = 460.0
+offset_bottom = 796.0
+
+[node name="PlayerListContainer" type="VBoxContainer" parent="ScrollContainer" unique_id=71540291]
+layout_mode = 2
+
+[node name="BackToLobbyButton" type="Button" parent="." unique_id=1266678588]
+layout_mode = 0
+offset_right = 8.0
+offset_bottom = 8.0
+theme_override_fonts/font = ExtResource("2_eyudb")
+theme_override_font_sizes/font_size = 80
+theme_override_styles/normal = SubResource("StyleBoxFlat_0iane")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_1fclr")
+theme_override_styles/hover = SubResource("StyleBoxFlat_c4f5t")
+text = "続ける"

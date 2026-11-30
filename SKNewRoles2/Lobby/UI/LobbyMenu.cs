@@ -89,6 +89,14 @@ namespace SKNewRoles2.Lobby.UI
                 LeaveButton?.Pressed += async () => {
                     GD.Print("🖱️ [LobbyMenu] ゲーム本番から退出します。退出ブロードキャストを送信します。");
                     
+                    Node currentScene = GetTree()?.CurrentScene;
+                    Node victoryManager = currentScene?.GetNode<Node>("VictoryManager");
+                    if (victoryManager != null && !string.IsNullOrEmpty(myPlayerId))
+                    {
+                        victoryManager.Call("remove_player", myPlayerId);
+                        GD.Print($"[LobbyMenu] VictoryManager からプレイヤーを削除しました: {myPlayerId}");
+                    }
+
                     if (connection != null && !string.IsNullOrEmpty(myPlayerId))
                     {
                         await RealtimeBroadcaster.SendLeaveAsync(connection, myPlayerId);
@@ -99,6 +107,7 @@ namespace SKNewRoles2.Lobby.UI
                 };
             }
         }
+
         public override void _UnhandledInput(InputEvent @event)
         {
             if (@event.IsActionPressed("ui_cancel"))

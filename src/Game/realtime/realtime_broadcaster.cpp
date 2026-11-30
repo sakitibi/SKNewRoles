@@ -184,3 +184,16 @@ void RealtimeBroadcaster::send_player_leave(Object* p_connection, const String& 
     connection->send_text(String(json_str.c_str()));
     UtilityFunctions::print("[RealtimeBroadcaster] Info: Player leave broadcast sent for player: ", player_id);
 }
+
+void RealtimeBroadcaster::send_game_over(Object* p_connection, const String& topic, uint32_t winning_faction) {
+    if (!is_ready(p_connection)) return;
+    RealtimeConnection* connection = Object::cast_to<RealtimeConnection>(p_connection);
+
+    std::string ref_str = std::to_string(_next_ref++);
+    std::string json_str = RealtimePacketBuilder::build_game_over_payload(
+        topic.utf8().get_data(), winning_faction, ref_str
+    );
+
+    connection->send_text(String(json_str.c_str()));
+    UtilityFunctions::print("[RealtimeBroadcaster] Info: Game over broadcast sent. Winning Faction: ", winning_faction);
+}
