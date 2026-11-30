@@ -67,7 +67,7 @@ void WitchMagic::use_skill(Node* user) {
 }
 
 void WitchMagic::_on_timer_timeout(Node* user, String target_player_id, uint16_t damage_amount) {
-    if (!this || !this->is_inside_tree() || !user || !user->is_inside_tree()) {
+    if (!this->is_inside_tree() || !user || !user->is_inside_tree()) {
         return;
     }
 
