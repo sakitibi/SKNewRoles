@@ -30,5 +30,6 @@ namespace godot {
             void check_win_condition();
 
             void set_is_host(bool host) { is_host = host; }
+            Dictionary get_all_players_status() const { return players_status; }
     };
 }

@@ -9,17 +9,18 @@ namespace SKNewRoles2.Game.Player.Handler
     public class MainGameVictoryHandler(MainGameScene scene, RealtimeConnection connection, GameMenuManager gameMenuManager)
     {
         private Node _victoryManager;
+        private bool _isGameOverShown = false;
 
         public void Initialize()
         {
-            _victoryManager = scene.GetNode<Node>("VictoryManager");
+            _victoryManager = scene.GetNodeOrNull<Node>("VictoryManager");
             if (_victoryManager != null)
             {
                 bool isHost = SessionManager.Instance != null && SessionManager.Instance.IsHost;
                 _victoryManager.Call("set_is_host", isHost);
                 connection.VictoryManagerNode = _victoryManager;
 
-                // 勝利判定シグナルを受信したとき
+                // 勝利判定シグナルを受信したとき（ホスト側）
                 _victoryManager.Connect("game_over", Callable.From<int>(async (winningFaction) =>
                 {
                     GD.Print($"[MainGameVictoryHandler] VictoryManager から game_over シグナルを受信しました (勝者陣営: {winningFaction})");
@@ -27,7 +28,7 @@ namespace SKNewRoles2.Game.Player.Handler
                     if (SessionManager.Instance != null && SessionManager.Instance.IsHost)
                     {
                         GD.Print($"[MainGameVictoryHandler] ホストとしてゲーム終了をブロードキャストします...");
-                        await RealtimeBroadcaster.SendGameOverAsync(connection, (uint)winningFaction);
+                        await RealtimeBroadcaster.SendGameOverAsync(connection, unchecked((uint)winningFaction));
                     }
 
                     ShowGameOverUI(winningFaction);
@@ -40,8 +41,9 @@ namespace SKNewRoles2.Game.Player.Handler
 
             connection.OnGameOverReceived += (winningFaction) =>
             {
-                GD.Print($"[MainGameVictoryHandler] サーバー(ホスト)からゲーム終了通知を受信しました (勝者陣営: {winningFaction})");
-                ShowGameOverUI((int)winningFaction);
+                int factionId = unchecked((int)winningFaction);
+                GD.Print($"[MainGameVictoryHandler] サーバー(ホスト)からゲーム終了通知を受信しました (勝者陣営: {factionId})");
+                ShowGameOverUI(factionId);
             };
         }
 
@@ -51,8 +53,8 @@ namespace SKNewRoles2.Game.Player.Handler
 
             if (_victoryManager != null)
             {
-                _victoryManager.Call("set_player_dead", playerId);
                 _victoryManager.Call("update_player_status", playerId, role, faction, false);
+                _victoryManager.Call("set_player_dead", playerId);
             }
             else
             {
@@ -62,6 +64,9 @@ namespace SKNewRoles2.Game.Player.Handler
 
         private void ShowGameOverUI(int winningFaction)
         {
+            if (_isGameOverShown) return;
+            _isGameOverShown = true;
+
             GD.Print($"🏆 [MainGameVictoryHandler] ゲーム終了画面を表示します。勝者陣営 ID: {winningFaction}");
 
             Dictionary<string, PlayerStatusInfo> playersStatusMap = [];
@@ -83,7 +88,7 @@ namespace SKNewRoles2.Game.Player.Handler
             }
 
             scene.UIController?.ShowGameOverScreen(winningFaction, playersStatusMap);
-            gameMenuManager.DestroyMenu();
+            gameMenuManager?.DestroyMenu();
         }
     }
 }
