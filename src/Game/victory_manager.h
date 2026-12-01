@@ -12,6 +12,7 @@ namespace godot {
             Dictionary players_status;
             bool is_game_ended;
             bool is_host = false;
+            bool is_game_started = false; // 追加：ゲームが本格的に始まったか
 
         protected:
             static void _bind_methods();
@@ -30,6 +31,7 @@ namespace godot {
             void check_win_condition();
 
             void set_is_host(bool host) { is_host = host; }
+            void start_game() { is_game_started = true; } // 追加：ゲーム開始を有効化
             Dictionary get_all_players_status() const { return players_status; }
     };
 }

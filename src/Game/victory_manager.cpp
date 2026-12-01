@@ -9,6 +9,7 @@ void VictoryManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("remove_player", "player_id"), &VictoryManager::remove_player);
     ClassDB::bind_method(D_METHOD("check_win_condition"), &VictoryManager::check_win_condition);
     ClassDB::bind_method(D_METHOD("set_is_host", "host"), &VictoryManager::set_is_host);
+    ClassDB::bind_method(D_METHOD("start_game"), &VictoryManager::start_game); // 追加
     ClassDB::bind_method(D_METHOD("get_all_players_status"), &VictoryManager::get_all_players_status);
 
     ADD_SIGNAL(MethodInfo("game_over", PropertyInfo(Variant::INT, "winning_faction")));
@@ -16,6 +17,7 @@ void VictoryManager::_bind_methods() {
 
 VictoryManager::VictoryManager() {
     is_game_ended = false;
+    is_game_started = false;
 }
 
 void VictoryManager::_ready() {
@@ -59,6 +61,7 @@ void VictoryManager::remove_player(const String& player_id) {
 void VictoryManager::check_win_condition() {
     if (is_game_ended) return;
     if (!is_host) return;
+    if (!is_game_started) return;
 
     Array keys = players_status.keys();
     Array alive_factions;

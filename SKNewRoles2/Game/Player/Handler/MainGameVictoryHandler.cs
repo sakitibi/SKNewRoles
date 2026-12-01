@@ -20,7 +20,11 @@ namespace SKNewRoles2.Game.Player.Handler
                 _victoryManager.Call("set_is_host", isHost);
                 connection.VictoryManagerNode = _victoryManager;
 
-                // 勝利判定シグナルを受信したとき（ホスト側）
+                if (isHost)
+                {
+                    _victoryManager.Call("start_game");
+                }
+
                 _victoryManager.Connect("game_over", Callable.From<int>(async (winningFaction) =>
                 {
                     GD.Print($"[MainGameVictoryHandler] VictoryManager から game_over シグナルを受信しました (勝者陣営: {winningFaction})");
@@ -28,7 +32,7 @@ namespace SKNewRoles2.Game.Player.Handler
                     if (SessionManager.Instance != null && SessionManager.Instance.IsHost)
                     {
                         GD.Print($"[MainGameVictoryHandler] ホストとしてゲーム終了をブロードキャストします...");
-                        await RealtimeBroadcaster.SendGameOverAsync(connection, unchecked((uint)winningFaction));
+                        await RealtimeBroadcaster.SendGameOverAsync(connection, (uint)winningFaction);
                     }
 
                     ShowGameOverUI(winningFaction);
@@ -41,7 +45,7 @@ namespace SKNewRoles2.Game.Player.Handler
 
             connection.OnGameOverReceived += (winningFaction) =>
             {
-                int factionId = unchecked((int)winningFaction);
+                int factionId = (int)winningFaction;
                 GD.Print($"[MainGameVictoryHandler] サーバー(ホスト)からゲーム終了通知を受信しました (勝者陣営: {factionId})");
                 ShowGameOverUI(factionId);
             };
@@ -49,7 +53,7 @@ namespace SKNewRoles2.Game.Player.Handler
 
         public void HandleMyPlayerDied(string playerId, uint role, uint faction)
         {
-            GD.Print($"[MainGameVictoryHandler] 自分のプレイヤーの死亡を検知しました: {playerId}");
+            GD.Print($"[MainGameVictoryHandler] 自己的プレイヤーの死亡を検知しました: {playerId}");
 
             if (_victoryManager != null)
             {
