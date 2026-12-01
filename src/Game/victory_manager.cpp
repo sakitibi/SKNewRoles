@@ -9,7 +9,7 @@ void VictoryManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("remove_player", "player_id"), &VictoryManager::remove_player);
     ClassDB::bind_method(D_METHOD("check_win_condition"), &VictoryManager::check_win_condition);
     ClassDB::bind_method(D_METHOD("set_is_host", "host"), &VictoryManager::set_is_host);
-    ClassDB::bind_method(D_METHOD("start_game"), &VictoryManager::start_game); // 追加
+    ClassDB::bind_method(D_METHOD("start_game"), &VictoryManager::start_game);
     ClassDB::bind_method(D_METHOD("get_all_players_status"), &VictoryManager::get_all_players_status);
 
     ADD_SIGNAL(MethodInfo("game_over", PropertyInfo(Variant::INT, "winning_faction")));
@@ -63,6 +63,8 @@ void VictoryManager::check_win_condition() {
     if (!is_host) return;
     if (!is_game_started) return;
 
+    if (players_status.size() < 2) return;
+
     Array keys = players_status.keys();
     Array alive_factions;
 
@@ -90,7 +92,7 @@ void VictoryManager::check_win_condition() {
     }
     else if (alive_factions.size() == 0 && keys.size() > 0) {
         is_game_ended = true;
-        UtilityFunctions::print("[VictoryManager] Game over! It’s a draw, as there are no survivors.");
+        UtilityFunctions::print("[VictoryManager] Game over! It's a draw, as there are no survivors.");
         emit_signal("game_over", (int64_t)-1);
     }
 }
