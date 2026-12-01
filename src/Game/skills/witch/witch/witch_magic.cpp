@@ -68,6 +68,7 @@ void WitchMagic::use_skill(Node* user) {
 
 void WitchMagic::_on_timer_timeout(Node* user, String target_player_id, uint16_t damage_amount) {
     if (!this->is_inside_tree() || !user || !user->is_inside_tree()) {
+        queue_free();
         return;
     }
 
@@ -77,6 +78,8 @@ void WitchMagic::_on_timer_timeout(Node* user, String target_player_id, uint16_t
     );
 
     apply_damage_to_target(target_player_id, damage_amount);
+
+    queue_free();
 }
 
 String WitchMagic::get_target_player_id(Node* user) {
