@@ -60,39 +60,46 @@ void VictoryManager::remove_player(const String& player_id) {
 
 void VictoryManager::check_win_condition() {
     if (is_game_ended) return;
-    if (!is_host) return;
-    if (!is_game_started) return;
-
-    if (players_status.size() < 2) return;
+    if (!is_host) {
+        UtilityFunctions::print("[VictoryManager] Not host, skipping win check.");
+        return;
+    }
+    if (!is_game_started) {
+        UtilityFunctions::print("[VictoryManager] Game not started yet, skipping win check.");
+        return;
+    }
 
     Array keys = players_status.keys();
     Array alive_factions;
 
-    // 生存しているプレイヤーの所属陣営を集計する
+    UtilityFunctions::print(vformat("[VictoryManager] --- Start win check (Total players: %d) ---", keys.size()));
+
     for (int i = 0; i < keys.size(); i++) {
         String p_id = keys[i];
         Dictionary p_data = players_status[p_id];
         
         bool is_alive = p_data["is_alive"];
+        uint32_t faction = p_data["faction"];
+        UtilityFunctions::print(vformat("[VictoryManager] PlayerID: %s, Faction: %d, IsAlive: %s", p_id, faction, is_alive ? "true" : "false"));
+
         if (is_alive) {
-            uint32_t faction = p_data["faction"];
             if (!alive_factions.has(faction)) {
                 alive_factions.append(faction);
             }
         }
     }
 
+    UtilityFunctions::print(vformat("[VictoryManager] Alive factions count: %d", alive_factions.size()));
+
     if (alive_factions.size() == 1) {
         is_game_ended = true;
         int64_t winning_faction = alive_factions[0];
-        
         UtilityFunctions::print(vformat("[VictoryManager] Game over! Winning faction ID: %d", winning_faction));
-        
         emit_signal("game_over", winning_faction);
     }
     else if (alive_factions.size() == 0 && keys.size() > 0) {
         is_game_ended = true;
-        UtilityFunctions::print("[VictoryManager] Game over! It's a draw, as there are no survivors.");
+        UtilityFunctions::print("[VictoryManager] Game over! It's a draw.");
         emit_signal("game_over", (int64_t)-1);
     }
 }
