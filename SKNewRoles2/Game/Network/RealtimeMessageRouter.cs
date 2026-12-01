@@ -103,7 +103,11 @@ namespace SKNewRoles2.Game.Network
 								uint faction = payload.GetProperty("faction").GetUInt32();
 								GD.Print($"🎯 [Router] assign_role イベントを検知しました: Target={targetPlayerId}, Role={role}");
 								
-								VictoryManagerNode?.Call("update_player_status", targetPlayerId, role, faction, true);
+								if (VictoryManagerNode != null)
+								{
+									VictoryManagerNode.Call("update_player_status", targetPlayerId, role, faction, true);
+									VictoryManagerNode.Call("start_game");
+								}
 
 								OnRoleAssignedReceived?.Invoke(targetPlayerId, role, faction);
 								break;
