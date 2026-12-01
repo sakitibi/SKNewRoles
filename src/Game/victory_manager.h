@@ -11,6 +11,7 @@ namespace godot {
         private:
             Dictionary players_status;
             bool is_game_ended;
+            bool is_host = false;
 
         protected:
             static void _bind_methods();
@@ -27,5 +28,7 @@ namespace godot {
             void remove_player(const String& player_id);
 
             void check_win_condition();
+
+            void set_is_host(bool host) { is_host = host; }
     };
 }

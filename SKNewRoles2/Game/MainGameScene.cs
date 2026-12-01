@@ -83,7 +83,6 @@ namespace SKNewRoles2.Game
 			_witchMagic = new(this, _playerCombatSyncHandler);
 
 			_networkHandler.RegisterEvents(_connection);
-			_victoryHandler.Initialize();
 
 			_bgmManager = new();
 			AddChild(_bgmManager);
@@ -116,6 +115,7 @@ namespace SKNewRoles2.Game
 
 			_menuManager = new(this, _menuScene, _playerHandler, _connection, myId);
 			_victoryHandler = new(this, _connection, _menuManager);
+			_victoryHandler.Initialize();
 
 			await GameInitializer.InitializeAsync(
 				this,

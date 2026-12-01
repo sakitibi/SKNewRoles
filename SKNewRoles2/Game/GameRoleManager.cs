@@ -128,15 +128,23 @@ namespace SKNewRoles2.Game
 
         private async Task SendRoleWithRetryAsync(string targetUserId, uint role, uint faction)
         {
-            for (byte retry = 0; retry < 5; retry++)
+            for (byte retry = 0; retry < 10; retry++)
             {
-                GD.Print($"📡 [SendRoleWithRetry] ゲスト (Target={targetUserId}) へ役職データを送信中 (試行 {retry + 1}/5)... Role={role}, Faction={faction}");
-                await RealtimeBroadcaster.SendRoleAsync(_connection, targetUserId, role, faction);
-                await Task.Delay(1500);
-            }
-            GD.Print($"ℹ️ [SendRoleWithRetry] ゲスト ({targetUserId}) への役職送信リトライシーケンスが終了しました。");
-        }
+                if (_connection == null || !_connection.IsJoinedChannel)
+                {
+                    GD.Print($"⏳ [SendRoleWithRetry] チャンネル未参加のため待機中... (試行 {retry + 1}/10) [Target={targetUserId}]");
+                    await Task.Delay(1000);
+                    continue;
+                }
 
+                GD.Print($"📡 [SendRoleWithRetry] ゲスト (Target={targetUserId}) へ役職データを送信中 (試行 {retry + 1}/10)... Role={role}, Faction={faction}");
+                await RealtimeBroadcaster.SendRoleAsync(_connection, targetUserId, role, faction);
+                
+                return;
+            }
+            
+            GD.PrintErr($"❌ [SendRoleWithRetry] タイムアウト: チャンネルに参加できず、ゲスト ({targetUserId}) への役職送信に失敗しました。");
+        }
         public async Task<bool> WaitForRoleAssignedAsync(int timeoutMs = 15000, int checkIntervalMs = 200)
         {
             int maxLoop = timeoutMs / checkIntervalMs;

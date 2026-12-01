@@ -15,6 +15,8 @@ namespace SKNewRoles2.Game.Player.Handler
             _victoryManager = scene.GetNode<Node>("VictoryManager");
             if (_victoryManager != null)
             {
+                bool isHost = SessionManager.Instance != null && SessionManager.Instance.IsHost;
+                _victoryManager.Call("set_is_host", isHost);
                 connection.VictoryManagerNode = _victoryManager;
 
                 // 勝利判定シグナルを受信したとき

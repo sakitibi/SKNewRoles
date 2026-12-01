@@ -56,6 +56,7 @@ void VictoryManager::remove_player(const String& player_id) {
 
 void VictoryManager::check_win_condition() {
     if (is_game_ended) return;
+    if (!is_host) return;
 
     Array keys = players_status.keys();
     Array alive_factions;
