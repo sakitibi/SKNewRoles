@@ -106,29 +106,32 @@ namespace SKNewRoles2.Game
 
                 GD.Print($"👉 [AssignRoles Loop] TargetUser={targetUserId}, AssignedRole={assignedRole}, AssignedFaction={assignedFaction}");
 
-                // 自分自身（ホスト）の場合はローカルに適用・ステータス更新
-                if (targetUserId == myUserId)
+                Node victoryManager = scene.GetNode<Node>("VictoryManager");
+                if (victoryManager != null)
                 {
-                    GD.Print("👤 [AssignRoles] 自分自身の役職です。直接 ApplyRole を呼び出します。");
-                    ApplyRole(assignedRole, assignedFaction);
-
-                    Node victoryManager = scene.GetNode<Node>("VictoryManager");
-                    if (victoryManager != null)
+                    victoryManager?.Call("update_player_status", targetUserId, assignedRole, assignedFaction, true);
+                    
+                    if (targetUserId == myUserId)
                     {
-                        victoryManager?.Call("update_player_status", myUserId, assignedRole, assignedFaction, true);
                         victoryManager?.Call("start_game");
                     }
                 }
 
-                // ホストも含めて全員分の役職をネットワーク経由で送信
-                if (_connection != null)
+                if (targetUserId != myUserId)
                 {
-                    GD.Print($"🌐 [AssignRoles] プレイヤー (Target={targetUserId}) の役職をネットワーク経由で送信します。");
-                    _ = SendRoleWithRetryAsync(targetUserId, assignedRole, assignedFaction);
+                    if (_connection != null)
+                    {
+                        GD.Print($"🌐 [AssignRoles] ゲスト (Target={targetUserId}) へネットワーク経由で役職を送信します。");
+                        _ = SendRoleWithRetryAsync(targetUserId, assignedRole, assignedFaction);
+                    }
+                    else
+                    {
+                        GD.PrintErr($"❌ [AssignRoles] Error: _connection が null のため、ゲスト ({targetUserId}) へ役職を送信できません。");
+                    }
                 }
                 else
                 {
-                    GD.PrintErr($"❌ [AssignRoles] Error: _connection が null のため、({targetUserId}) へ役職を送信できません。");
+                    ApplyRole(assignedRole, assignedFaction);
                 }
             }
         }
