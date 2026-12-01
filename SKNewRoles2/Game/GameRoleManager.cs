@@ -8,7 +8,7 @@ using System.Collections.Generic;
 
 namespace SKNewRoles2.Game
 {
-    public partial class GameRoleManager : Node
+    public partial class GameRoleManager(MainGameScene scene) : Node
     {
         private Node _roleManagerCpp;
         private RealtimeConnection _connection;
@@ -110,6 +110,12 @@ namespace SKNewRoles2.Game
                 {
                     GD.Print("👤 [AssignRoles] 自分自身の役職です。直接 ApplyRole を呼び出します。");
                     ApplyRole(assignedRole, assignedFaction);
+
+                    Node victoryManager = scene.GetNode<Node>("VictoryManager");
+                    if (victoryManager != null)
+                    {
+                        victoryManager?.Call("update_player_status", myUserId, assignedRole, assignedFaction, true);
+                    }
                 }
                 else
                 {

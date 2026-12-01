@@ -93,7 +93,7 @@ namespace SKNewRoles2.Game
 			_uiController.SetFpsLabelPathToHud("FPSText");
 			_uiController.SetLabelPathToHud("PositionText");
 
-			_roleManager = new();
+			_roleManager = new(this);
 			AddChild(_roleManager);
 
 			_remotePlayerManager = new();
