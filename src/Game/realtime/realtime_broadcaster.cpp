@@ -18,6 +18,7 @@ void RealtimeBroadcaster::_bind_methods() {
     ClassDB::bind_method(D_METHOD("send_attack", "connection", "topic", "attacker_id", "target_id", "damage"), &RealtimeBroadcaster::send_attack);
     ClassDB::bind_method(D_METHOD("send_skin", "connection", "topic", "player_id", "skin_presets"), &RealtimeBroadcaster::send_skin);
     ClassDB::bind_method(D_METHOD("send_player_leave", "connection", "topic", "player_id"), &RealtimeBroadcaster::send_player_leave);
+    ClassDB::bind_method(D_METHOD("send_game_over", "connection", "topic", "winning_faction"), &RealtimeBroadcaster::send_game_over);
 }
 
 RealtimeBroadcaster::RealtimeBroadcaster() {

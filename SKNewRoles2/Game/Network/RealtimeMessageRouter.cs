@@ -16,7 +16,7 @@ namespace SKNewRoles2.Game.Network
 		public event Action<string, uint, uint> OnRoleAssignedReceived;
 		public event Action<string, Dictionary<string, string>> OnSkinReceived;
 		public event Action<string> OnPlayerLeaveReceived;
-		public event Action<uint> OnGameOverReceived;
+		public event Action<int> OnGameOverReceived;
 		public Node VictoryManagerNode { get; set; }
 
 		public void RouteMessage(string message)
@@ -141,8 +141,8 @@ namespace SKNewRoles2.Game.Network
 							}
 							case "game_over":
 							{
-								uint winningFaction = payload.GetProperty("winning_faction").GetUInt32();
-								GD.Print($"🏁 [Router] ゲーム終了イベントを検知しました: 勝者陣営 = {RoleInfo.GetFactionName(winningFaction)}");
+								int winningFaction = payload.GetProperty("winning_faction").GetInt32();
+								GD.Print($"🏁 [Router] ゲーム終了イベントを検知しました: 勝者陣営 = {winningFaction}");
 								OnGameOverReceived?.Invoke(winningFaction);
 								break;
 							}
