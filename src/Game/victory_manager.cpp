@@ -10,6 +10,8 @@ void VictoryManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("check_win_condition"), &VictoryManager::check_win_condition);
     ClassDB::bind_method(D_METHOD("set_is_host", "host"), &VictoryManager::set_is_host);
     ClassDB::bind_method(D_METHOD("start_game"), &VictoryManager::start_game);
+    ClassDB::bind_method(D_METHOD("set_min_players", "min_players"), &VictoryManager::set_min_players);
+    ClassDB::bind_method(D_METHOD("get_min_players"), &VictoryManager::get_min_players);
     ClassDB::bind_method(D_METHOD("get_all_players_status"), &VictoryManager::get_all_players_status);
 
     ADD_SIGNAL(MethodInfo("game_over", PropertyInfo(Variant::INT, "winning_faction")));
@@ -18,6 +20,7 @@ void VictoryManager::_bind_methods() {
 VictoryManager::VictoryManager() {
     is_game_ended = false;
     is_game_started = false;
+    min_players = 2;
 }
 
 void VictoryManager::_ready() {
@@ -70,6 +73,13 @@ void VictoryManager::check_win_condition() {
     }
 
     Array keys = players_status.keys();
+
+    // プレイヤー数が最低人数に達していない場合は判定をスキップ
+    if (keys.size() < min_players) {
+        UtilityFunctions::print(vformat("[VictoryManager] Too few players (%d / min: %d), skipping win check.", keys.size(), min_players));
+        return;
+    }
+
     Array alive_factions;
 
     UtilityFunctions::print(vformat("[VictoryManager] --- Start win check (Total players: %d) ---", keys.size()));
