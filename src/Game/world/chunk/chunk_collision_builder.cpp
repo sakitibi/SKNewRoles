@@ -31,7 +31,7 @@ PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
 ) {
     auto start_time = std::chrono::high_resolution_clock::now();
 
-    UtilityFunctions::print(vformat("[ChunkCollisionBuilder] Received categorized_positions size: %d", categorized_positions.size()));
+    // UtilityFunctions::print(vformat("[ChunkCollisionBuilder] Received categorized_positions size: %d", categorized_positions.size()));
 
     std::unordered_map<std::string, std::vector<Vector3>> native_categorized;
     native_categorized.reserve(categorized_positions.size());
@@ -41,7 +41,7 @@ PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
         std::string b_id = std::string(E.key.utf8().get_data());
         const Vector<Vector3> &godot_vec = E.value;
         
-        UtilityFunctions::print(vformat("[ChunkCollisionBuilder] Block ID: %s, Count: %d", E.key, godot_vec.size()));
+        // UtilityFunctions::print(vformat("[ChunkCollisionBuilder] Block ID: %s, Count: %d", E.key, godot_vec.size()));
 
         std::vector<Vector3> vec;
         vec.reserve(godot_vec.size());
@@ -54,7 +54,7 @@ PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
         }
     }
 
-    UtilityFunctions::print(vformat("[ChunkCollisionBuilder] Total positions count: %d", (int)total_positions_count));
+    // UtilityFunctions::print(vformat("[ChunkCollisionBuilder] Total positions count: %d", (int)total_positions_count));
 
     std::unordered_set<Vector3i, CollisionVector3iHash> occupied_blocks;
     occupied_blocks.reserve(total_positions_count);
@@ -121,7 +121,7 @@ PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
 
     auto end_time = std::chrono::high_resolution_clock::now();
     auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-    UtilityFunctions::print(vformat("Chunk collision build time (Native STL): %d ms, Polygons: %d", (int)duration_ms, (int)(collision_faces.size() / 3)));
+    // UtilityFunctions::print(vformat("Chunk collision build time (Native STL): %d ms, Polygons: %d", (int)duration_ms, (int)(collision_faces.size() / 3)));
 
     return collision_faces;
 }

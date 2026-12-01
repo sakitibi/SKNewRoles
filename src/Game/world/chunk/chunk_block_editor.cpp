@@ -39,8 +39,8 @@ void ChunkBlockEditor::add_block_at_world_pos(
 
     chunk_block_data_map[target_coord][block_type].push_back(local_block_pos);
 
-    UtilityFunctions::print(vformat("[ChunkBlockEditor] Chunk (%d, %d) Block (%s) Added (Local: %.1f, %.1f, %.1f)", 
-        target_coord.x, target_coord.y, block_type, local_block_pos.x, local_block_pos.y, local_block_pos.z));
+    /* UtilityFunctions::print(vformat("[ChunkBlockEditor] Chunk (%d, %d) Block (%s) Added (Local: %.1f, %.1f, %.1f)", 
+        target_coord.x, target_coord.y, block_type, local_block_pos.x, local_block_pos.y, local_block_pos.z)); */
 
     rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, target_coord);
 }
@@ -72,5 +72,5 @@ void ChunkBlockEditor::rebuild_chunk_mesh(
 
     loaded_chunks[chunk_coord] = new_chunk_node;
 
-    UtilityFunctions::print(vformat("[ChunkBlockEditor] Chunk (%d, %d) Mesh rebuilt successfully", chunk_coord.x, chunk_coord.y));
+    // UtilityFunctions::print(vformat("[ChunkBlockEditor] Chunk (%d, %d) Mesh rebuilt successfully", chunk_coord.x, chunk_coord.y));
 }
