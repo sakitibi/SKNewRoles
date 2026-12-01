@@ -146,7 +146,22 @@ namespace SKNewRoles2.Game.Network
                     if (!IsJoinedChannel && timeoutCounter % 10 == 0)
                     {
                         string topicName = RealtimeTopicProvider.GetCurrentTopic();
+                        GD.Print($"📤 [Realtime] チャンネル参加リクエスト送信: {topicName}");
                         _cppConnection.Call("send_join_channel", topicName, _refCounter++.ToString());
+                    }
+
+                    long packetCount = _cppConnection.Call("get_available_packet_count").AsInt64();
+                    while (packetCount > 0)
+                    {
+                        string message = _cppConnection.Call("get_next_packet_string").AsString();
+                        if (!string.IsNullOrEmpty(message))
+                        {
+                            GD.Print($"📥 [EnsureConnected] 受信: {message}");
+                            bool joined = IsJoinedChannel;
+                            RealtimeMessageDispatcher.ProcessMessage(message, ref joined);
+                            IsJoinedChannel = joined;
+                        }
+                        packetCount = _cppConnection.Call("get_available_packet_count").AsInt64();
                     }
 
                     if (IsJoinedChannel)

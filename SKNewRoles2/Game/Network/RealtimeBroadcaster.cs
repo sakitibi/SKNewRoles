@@ -32,9 +32,9 @@ namespace SKNewRoles2.Game.Network
             return topic;
         }
 
-        public static Task SendTransformAsync(RealtimeConnection connection, float px, float py, float pz, float rx, float ry, float rz)
+        public async static Task SendTransformAsync(RealtimeConnection connection, float px, float py, float pz, float rx, float ry, float rz)
         {
-            if (connection == null || !connection.IsJoinedChannel) return Task.CompletedTask;
+            if (connection == null || !connection.IsJoinedChannel) return;
 
             string topic = GetTopicName();
             string senderId = SessionManager.Instance?.CurrentSession?.User?.Id ?? $"Guest_{SessionManager.Instance?.CurrentRoomCode}";
@@ -42,20 +42,20 @@ namespace SKNewRoles2.Game.Network
             Node node = GetBroadcasterNode();
             node?.Call("send_transform", connection.CppObject, topic, senderId, px, py, pz, rx, ry, rz);
 
-            return Task.CompletedTask;
+            return;
         }
 
-        public static Task SendRoleAsync(RealtimeConnection connection, string targetPlayerId, uint role, uint faction)
+        public async static Task SendRoleAsync(RealtimeConnection connection, string targetPlayerId, uint role, uint faction)
         {
             if (connection == null)
             {
                 GD.PrintErr("❌ [RealtimeBroadcaster] SendRoleAsync 失敗: connection が null です。");
-                return Task.CompletedTask;
+                return;
             }
             if (!connection.IsJoinedChannel)
             {
                 GD.PrintErr($"❌ [RealtimeBroadcaster] SendRoleAsync 失敗: チャンネルに未参加です (Target={targetPlayerId})。");
-                return Task.CompletedTask;
+                return;
             }
 
             string topic = GetTopicName();
@@ -65,68 +65,68 @@ namespace SKNewRoles2.Game.Network
             if (node == null)
             {
                 GD.PrintErr("❌ [RealtimeBroadcaster] SendRoleAsync 失敗: C++側の RealtimeBroadcaster ノードが取得できません。");
-                return Task.CompletedTask;
+                return;
             }
 
             node.Call("send_role", connection.CppObject, topic, targetPlayerId, role, faction);
             GD.Print($"✅ [RealtimeBroadcaster] 役職データの送信メソッドを呼び出しました (Target={targetPlayerId})");
 
-            return Task.CompletedTask;
+            return;
         }
 
-        public static Task SendHpAsync(RealtimeConnection connection, string playerId, uint currentHp, uint maxHp)
+        public async static Task SendHpAsync(RealtimeConnection connection, string playerId, uint currentHp, uint maxHp)
         {
-        	if (connection == null || !connection.IsJoinedChannel) return Task.CompletedTask;
+        	if (connection == null || !connection.IsJoinedChannel) return;
 
 			string topic = GetTopicName();
 			Node node = GetBroadcasterNode();
 			node?.Call("send_hp", connection.CppObject, topic, playerId, currentHp, maxHp);
 
-			return Task.CompletedTask;
+			return;
 		}
 
-		public static Task SendHungerAsync(RealtimeConnection connection, string playerId, uint currentHunger, uint maxHunger)
+		public async static Task SendHungerAsync(RealtimeConnection connection, string playerId, uint currentHunger, uint maxHunger)
 		{
-			if (connection == null || !connection.IsJoinedChannel) return Task.CompletedTask;
+			if (connection == null || !connection.IsJoinedChannel) return;
 
 			string topic = GetTopicName();
 			Node node = GetBroadcasterNode();
 			node?.Call("send_hunger", connection.CppObject, topic, playerId, currentHunger, maxHunger);
 
-			return Task.CompletedTask;
+			return;
 		}
 
-		public static Task SendHotbarSlotAsync(RealtimeConnection connection, string playerId, int slotIndex)
+		public async static Task SendHotbarSlotAsync(RealtimeConnection connection, string playerId, int slotIndex)
 		{
-			if (connection == null || !connection.IsJoinedChannel) return Task.CompletedTask;
+			if (connection == null || !connection.IsJoinedChannel) return;
 
 			string topic = GetTopicName();
 			Node node = GetBroadcasterNode();
 			node?.Call("send_hotbar_slot", connection.CppObject, topic, playerId, slotIndex);
 
-			return Task.CompletedTask;
+			return;
 		}
 
-		public static Task SendHotbarItemAsync(RealtimeConnection connection, string playerId, int slotIndex, string itemId, ushort count)
+		public static async Task SendHotbarItemAsync(RealtimeConnection connection, string playerId, int slotIndex, string itemId, ushort count)
 		{
-			if (connection == null || !connection.IsJoinedChannel) return Task.CompletedTask;
+			if (connection == null || !connection.IsJoinedChannel) return;
 
 			string topic = GetTopicName();
 			Node node = GetBroadcasterNode();
 			node?.Call("send_hotbar_item", connection.CppObject, topic, playerId, slotIndex, itemId, count);
 
-			return Task.CompletedTask;
+			return;
 		}
 
-		public static Task SendAttackAsync(RealtimeConnection connection, string attackerId, string targetId, uint damage)
+		public static async Task SendAttackAsync(RealtimeConnection connection, string attackerId, string targetId, uint damage)
 		{
-			if (connection == null || !connection.IsJoinedChannel) return Task.CompletedTask;
+			if (connection == null || !connection.IsJoinedChannel) return;
 
 			string topic = GetTopicName();
 			Node node = GetBroadcasterNode();
 			node?.Call("send_attack", connection.CppObject, topic, attackerId, targetId, damage);
 
-			return Task.CompletedTask;
+			return;
 		}
 
 		public static async Task SendSkinAsync(RealtimeConnection connection, string playerId, Dictionary<string, string> skinPresets)
