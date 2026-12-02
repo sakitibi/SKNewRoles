@@ -25,12 +25,28 @@ namespace SKNewRoles2.Game.UI
 
 		public void ShowGameOver(int winningFactionId, Dictionary<string, PlayerStatusInfo> playersStatus)
 		{
-			string winningFactionName = RoleInfo.GetFactionName((uint)winningFactionId);
-			if (_winningFactionLabel != null)
+			string winningFactionName;
+			
+			if (winningFactionId == -1)
 			{
-				_winningFactionLabel?.Text = $"🏆 勝利陣営: {winningFactionName}";
+				winningFactionName = "引き分け";
+			}
+			else
+			{
+				winningFactionName = RoleInfo.GetFactionName((uint)winningFactionId);
 			}
 
+			if (_winningFactionLabel != null)
+			{
+				_winningFactionLabel.Text = $"🏆 勝利陣営: {winningFactionName}";
+				GD.Print($"[GameOverUI] 勝者陣営ラベルを更新しました: {winningFactionName}");
+			}
+			else
+			{
+				GD.PrintErr("❌ [GameOverUI] _winningFactionLabel が null です。シーンのノードパスを確認してください。");
+			}
+
+			// プレイヤーリストの処理
 			if (_playerListContainer != null)
 			{
 				foreach (Node child in _playerListContainer.GetChildren())
@@ -48,9 +64,9 @@ namespace SKNewRoles2.Game.UI
 					string aliveStatus = status.IsAlive ? "生存" : "死亡";
 
 					Label itemLabel = new()
-                    {
-                        Text = $"ID: {playerId} | 陣営: {factionName} | 役職: {roleName} | 状態: {aliveStatus}"
-                    };
+					{
+						Text = $"ID: {playerId} | 陣営: {factionName} | 役職: {roleName} | 状態: {aliveStatus}"
+					};
 					_playerListContainer.AddChild(itemLabel);
 				}
 			}
@@ -59,7 +75,6 @@ namespace SKNewRoles2.Game.UI
 			MoveToFront();
 			Input.MouseMode = Input.MouseModeEnum.Visible;
 		}
-
 		private void OnBackToLobbyPressed()
 		{
 			GD.Print("[GameOverUI] LobbyRoom3Dへ直接戻ります。");
