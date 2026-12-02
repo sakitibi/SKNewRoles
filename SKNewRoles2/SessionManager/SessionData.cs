@@ -18,6 +18,26 @@ namespace SKNewRoles2.SessionManagerSystem
 
         [JsonPropertyName("email")]
         public string Email { get; set; }
+
+        [JsonPropertyName("raw_user_meta_data")]
+        public UserMetadata UserMetadata { get; set; }
+
+        [JsonIgnore]
+        public string UserName 
+        { 
+            get => UserMetadata?.Username; 
+            set 
+            { 
+                UserMetadata ??= new(); 
+                UserMetadata.Username = value; 
+            } 
+        }
+    }
+
+    public class UserMetadata
+    {
+        [JsonPropertyName("username")]
+        public string Username { get; set; }
     }
 
     public class SessionData

@@ -158,9 +158,15 @@ namespace SKNewRoles2.SessionManagerSystem.Services
                     manager.CurrentSession.User.Id = freshUser.Id;
                     manager.CurrentSession.User.Email = freshUser.Email;
                     
+                    if (freshUser.UserMetadata != null)
+                    {
+                        manager.CurrentSession.User.UserMetadata ??= new UserMetadata();
+                        manager.CurrentSession.User.UserMetadata.Username = freshUser.UserMetadata.Username;
+                    }
+                    
                     DiskIO.SaveSessionToDisk(manager.CurrentSession);
 
-                    GD.Print($"👤 最新のユーザー情報を同期しました: {freshUser.Email} (ID: {freshUser.Id})");
+                    GD.Print($"👤 最新のユーザー情報を同期しました: {freshUser.Email} (Username: {manager.CurrentSession.User.UserName}, ID: {freshUser.Id})");
                     return true;
                 }
             }

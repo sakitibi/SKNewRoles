@@ -18,7 +18,7 @@ namespace SKNewRoles2.Lobby.JOIN
 		private ButtonAnimation _buttonAnimation;
 		private BGMManager _bgmManager;
 		private SessionManager _sessionManager;
-		private Label _emailLabel;
+		private Label _usernameLabel;
 		private readonly uint[] _buttonClickSoundIdx = [5];
 
 		public override void _Ready()
@@ -34,7 +34,7 @@ namespace SKNewRoles2.Lobby.JOIN
 			_skinEditButton = GetNode<Button>($"{basePath}SkinEditButton");
 			_buttonAnimation = GetNode<ButtonAnimation>("ButtonAnimation");
 			_bgmManager = GetNode<BGMManager>("BGMManager");
-			_emailLabel = GetNode<Label>($"{basePath}EmailLabel");
+			_usernameLabel = GetNode<Label>($"{basePath}EmailLabel");
 
 			// イベントの接続
 			_loginButton.Pressed += OnLoginButtonPressed;
@@ -92,16 +92,21 @@ namespace SKNewRoles2.Lobby.JOIN
 			_logoutButton.Disabled = !isLoggedIn;
 			_createRoomButton.Disabled = !isLoggedIn;
 
-			if (_emailLabel != null)
+			if (_usernameLabel != null)
 			{
 				if (isLoggedIn && _sessionManager.CurrentSession?.User != null)
 				{
-					string email = _sessionManager.CurrentSession.User.Email;
-					_emailLabel.Text = (email == "Authenticating...") ? "ログイン情報を取得中..." : $"{email}";
+					string username = _sessionManager.CurrentSession.User.UserName;
+					if (string.IsNullOrEmpty(username))
+					{
+						username = _sessionManager.CurrentSession.User.Email;
+					}
+
+					_usernameLabel.Text = string.IsNullOrEmpty(username) ? "ログイン情報を取得中..." : $"{username}";
 				}
 				else
 				{
-					_emailLabel.Text = "未ログイン";
+					_usernameLabel.Text = "未ログイン";
 				}
 			}
 		}

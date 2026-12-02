@@ -38,7 +38,7 @@ namespace SKNewRoles2.Game.UI
 
 			if (_winningFactionLabel != null)
 			{
-				_winningFactionLabel.Text = $"🏆 勝利陣営: {winningFactionName}";
+				_winningFactionLabel.Text = $"{winningFactionName}";
 				GD.Print($"[GameOverUI] 勝者陣営ラベルを更新しました: {winningFactionName}");
 			}
 			else
