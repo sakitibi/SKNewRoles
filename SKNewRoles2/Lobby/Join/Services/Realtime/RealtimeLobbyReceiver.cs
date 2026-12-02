@@ -163,6 +163,15 @@ namespace SKNewRoles2.Lobby.JOIN.Services.Realtime
                                 RealtimeEvents.RaisePlayerSkinReceived(pId, skinsDict);
                                 break;
                             }
+                            case "player_username":
+                            {
+                                string pId = innerPayload.GetProperty("player_id").GetString();
+                                string username = innerPayload.GetProperty("username").GetString();
+
+                                GD.Print($"👤 [RealtimeLobbyReceiver] ユーザー名受信: ID={pId}, Name={username}");
+                                RealtimeEvents.RaisePlayerUsernameReceived(pId, username);
+                                break;
+                            }
                         }
                     }
                 }

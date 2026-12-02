@@ -1,6 +1,7 @@
 using Godot;
 using System.Collections.Generic;
 using SKNewRoles2.Lobby.JOIN.Services.Realtime;
+using SKNewRoles2.SessionManagerSystem;
 
 namespace SKNewRoles2.Lobby
 {
@@ -17,11 +18,14 @@ namespace SKNewRoles2.Lobby
             // イベントの購読登録
             RealtimeEvents.OnPlayerTransformReceivedAll += OnPlayerTransformReceivedAll;
             RealtimeEvents.OnPlayerSkinReceived += OnPlayerSkinReceived;
+            RealtimeEvents.OnPlayerUsernameReceived += OnPlayerUsernameReceived;
+            RealtimeEvents.OnPlayerLeaveReceived += OnPlayerLeaveReceived;
             
             GD.Print("🌁 LobbyBridge: C++へのフル3Dトランスフォーム・スキン仲介システムが正常に起動しました。");
 
             await RealtimeConnectionService.EnsureConnectedAsync(5000);
             SendMySkin();
+            SendMyUsername();
         }
 
         public override void _ExitTree()
@@ -29,6 +33,42 @@ namespace SKNewRoles2.Lobby
             // イベントの解除
             RealtimeEvents.OnPlayerTransformReceivedAll -= OnPlayerTransformReceivedAll;
             RealtimeEvents.OnPlayerSkinReceived -= OnPlayerSkinReceived;
+            RealtimeEvents.OnPlayerUsernameReceived -= OnPlayerUsernameReceived;
+            RealtimeEvents.OnPlayerLeaveReceived -= OnPlayerLeaveReceived;
+        }
+
+        private static void SendMyUsername()
+        {
+            string username = SessionManager.Instance?.CurrentSession?.User?.UserName;
+            if (string.IsNullOrEmpty(username))
+            {
+                username = SessionManager.Instance?.CurrentSession?.User?.Email ?? "Guest";
+            }
+            _ = RealtimeLobbySender.LobbySendUsernameBroadcast(username);
+        }
+
+        private void OnPlayerUsernameReceived(string playerId, string username)
+        {
+            GD.Print($"👤 [LobbyBridge] プレイヤー名を受信: ID={playerId}, Name={username}");
+            if (_cppLobbyManager != null && IsInstanceValid(_cppLobbyManager))
+            {
+                if (_cppLobbyManager.HasMethod("update_remote_player_username"))
+                {
+                    _cppLobbyManager.Call("update_remote_player_username", playerId, username);
+                }
+            }
+        }
+
+        private void OnPlayerLeaveReceived(string playerId)
+        {
+            if (_cppLobbyManager != null && IsInstanceValid(_cppLobbyManager))
+            {
+                if (_cppLobbyManager.HasMethod("remove_remote_player"))
+                {
+                    _cppLobbyManager.Call("remove_remote_player", playerId);
+                    GD.Print($"👋 [LobbyBridge] C++側へリモートプレイヤー ({playerId}) の削除を要求しました。");
+                }
+            }
         }
 
         /// <summary>

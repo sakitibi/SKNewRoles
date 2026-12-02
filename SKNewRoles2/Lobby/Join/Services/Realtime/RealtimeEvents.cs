@@ -11,6 +11,7 @@ namespace SKNewRoles2.Lobby.JOIN.Services.Realtime
         public static event Action OnGameStartReceived;
         public static event Action<string> OnPlayerLeaveReceived;
         public static event Action<string, Dictionary<string, string>> OnPlayerSkinReceived;
+        public static event Action<string, string> OnPlayerUsernameReceived;
 
         public static void RaiseLobbyTableChanged() 
             => OnLobbyTableChanged?.Invoke();
@@ -29,5 +30,8 @@ namespace SKNewRoles2.Lobby.JOIN.Services.Realtime
 
         public static void RaisePlayerSkinReceived(string playerId, Dictionary<string, string> skins)
             => OnPlayerSkinReceived?.Invoke(playerId, skins);
+
+        public static void RaisePlayerUsernameReceived(string playerId, string username)
+            => OnPlayerUsernameReceived?.Invoke(playerId, username);
     }
 }

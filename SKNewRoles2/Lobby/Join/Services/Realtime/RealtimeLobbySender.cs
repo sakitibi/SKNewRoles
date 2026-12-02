@@ -216,5 +216,39 @@ namespace SKNewRoles2.Lobby.JOIN.Services.Realtime
                 if (i < 2) await Task.Delay(1000);
             }
         }
+        /// <summary>
+        /// 自分のユーザー名を全員に送信
+        /// </summary>
+        public static async Task LobbySendUsernameBroadcast(string username)
+        {
+            WebSocketPeer client = RealtimeConnectionService.RealtimeClient;
+            if (client == null || client.GetReadyState() != WebSocketPeer.State.Open)
+            {
+                return;
+            }
+
+            string senderId = GetSenderId();
+
+            RealtimePayload broadcastPayload = new()
+            {
+                topic = GetTopic(),
+                @event = "broadcast",
+                payload = new
+                {
+                    type = "broadcast",
+                    @event = "player_username",
+                    payload = new
+                    {
+                        player_id = senderId,
+                        username
+                    }
+                },
+                @ref = null
+            };
+
+            string json = JsonSerializer.Serialize(broadcastPayload);
+            client.SendText(json);
+            GD.Print($"📡 [ユーザー名送信] ユーザー名をブロードキャストしました -> ID: {senderId}, Name: {username}");
+        }
     }
 }

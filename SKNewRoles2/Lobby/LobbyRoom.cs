@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using SKNewRoles2.Lobby.JOIN.Services.Realtime;
 using SKNewRoles2.Lobby.UI;
 using SKNewRoles2.Game.BGM;
+using SKNewRoles2.SessionManagerSystem;
 
 namespace SKNewRoles2.Lobby
 {
@@ -115,13 +116,20 @@ namespace SKNewRoles2.Lobby
 						_remotePlayerSkins, 
 						_myPlayerManager?.MyPlayerInstance
 					);
+					
+					// スキンの再送
 					_ = LobbyPlayerSkinSyncHandler.SendMySkinResyncAsync(_myPlayerManager?.MyPlayerInstance);
+
+					string username = SessionManager.Instance?.CurrentSession?.User?.UserName 
+					                  ?? SessionManager.Instance?.CurrentSession?.User?.Email 
+					                  ?? "Guest";
+					_ = RealtimeLobbySender.LobbySendUsernameBroadcast(username);
 				}
 			);
 		}
-
-		private void OnRemotePlayerLeaveReceived(string playerId)
+private void OnRemotePlayerLeaveReceived(string playerId)
 		{
+			// 3Dモデルの削除
 			if (_otherPlayers.TryGetValue(playerId, out Node3D playerNode))
 			{
 				if (IsInstanceValid(playerNode))
@@ -129,6 +137,11 @@ namespace SKNewRoles2.Lobby
 					playerNode.QueueFree();
 				}
 				_otherPlayers.Remove(playerId);
+			}
+
+			if (_remotePlayerSkins.Remove(playerId))
+			{
+				GD.Print($"🧹 [LobbyRoom] リモートプレイヤーのスキンデータを削除しました: {playerId}");
 			}
 		}
 
