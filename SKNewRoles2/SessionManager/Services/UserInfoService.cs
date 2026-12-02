@@ -146,8 +146,6 @@ namespace SKNewRoles2.SessionManagerSystem.Services
             if (manager == null) return false;
 
             string jsonText = Encoding.UTF8.GetString(bodyData);
-            
-            GD.Print($"🔍 [UserInfoService] 受信した生JSON: {jsonText}");
 
             try
             {
