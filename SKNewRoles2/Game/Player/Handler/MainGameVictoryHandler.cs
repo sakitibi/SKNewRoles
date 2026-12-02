@@ -45,7 +45,7 @@ namespace SKNewRoles2.Game.Player.Handler
 
             connection.OnGameOverReceived += (winningFaction) =>
             {
-                int factionId = (int)winningFaction;
+                int factionId = winningFaction;
                 GD.Print($"[MainGameVictoryHandler] サーバー(ホスト)からゲーム終了通知を受信しました (勝者陣営: {factionId})");
                 ShowGameOverUI(factionId);
             };

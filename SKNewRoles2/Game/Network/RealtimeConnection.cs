@@ -86,7 +86,7 @@ namespace SKNewRoles2.Game.Network
             remove => _messageRouter.OnPlayerLeaveReceived -= value;
         }
 
-        public event Action<uint> OnGameOverReceived
+        public event Action<int> OnGameOverReceived
         {
             add => _messageRouter.OnGameOverReceived += value;
             remove => _messageRouter.OnGameOverReceived -= value;
