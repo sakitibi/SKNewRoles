@@ -11,9 +11,9 @@ namespace SKNewRoles2.Game.UI
 
 		public override void _Ready()
 		{
-			_winningFactionLabel = GetNode<Label>("MainContainer/WinningFactionLabel");
-			_playerListContainer = GetNode<VBoxContainer>("MainContainer/ScrollContainer/PlayerListContainer");
-			_backToLobbyButton = GetNode<Button>("MainContainer/VBoxContainer/BackToLobbyButton");
+			_winningFactionLabel = GetNode<Label>("WinningFactionLabel");
+			_playerListContainer = GetNode<VBoxContainer>("ScrollContainer/PlayerListContainer");
+			_backToLobbyButton = GetNode<Button>("BackToLobbyButton");
 
 			if (_backToLobbyButton != null)
 			{
