@@ -26,6 +26,12 @@ corner_radius_top_right = 40
 corner_radius_bottom_right = 40
 corner_radius_bottom_left = 40
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_w2toh"]
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_73daq"]
 bg_color = Color(1, 0, 0, 1)
 corner_radius_top_left = 40
@@ -112,6 +118,7 @@ theme_override_font_sizes/font_size = 70
 theme_override_styles/normal = SubResource("StyleBoxFlat_6cq21")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_2yd6x")
 theme_override_styles/hover = SubResource("StyleBoxFlat_wu61n")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_w2toh")
 text = "認証"
 
 [node name="CancelButton" type="Button" parent="MarginContainer/VBoxContainer/LoginPanel" unique_id=1978779990]

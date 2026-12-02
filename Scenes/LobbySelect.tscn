@@ -257,10 +257,10 @@ text = "部屋に参加する
 
 [node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer/LobbySelectPanel" unique_id=1500926645]
 layout_mode = 0
-offset_left = 18.0
-offset_top = 106.0
-offset_right = 840.0
-offset_bottom = 177.0
+offset_left = 287.0
+offset_top = 23.0
+offset_right = 859.0
+offset_bottom = 94.0
 theme_override_fonts/font = ExtResource("3_411oe")
 theme_override_font_sizes/font_size = 50
 text = "未ログイン"
@@ -269,7 +269,7 @@ text = "未ログイン"
 layout_mode = 0
 offset_left = 20.0
 offset_top = 22.0
-offset_right = 842.0
+offset_right = 286.0
 offset_bottom = 93.0
 theme_override_fonts/font = ExtResource("3_411oe")
 theme_override_font_sizes/font_size = 50
