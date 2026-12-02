@@ -146,6 +146,8 @@ namespace SKNewRoles2.SessionManagerSystem.Services
             if (manager == null) return false;
 
             string jsonText = Encoding.UTF8.GetString(bodyData);
+            
+            GD.Print($"🔍 [UserInfoService] 受信した生JSON: {jsonText}");
 
             try
             {
@@ -160,7 +162,7 @@ namespace SKNewRoles2.SessionManagerSystem.Services
                     
                     if (freshUser.UserMetadata != null)
                     {
-                        manager.CurrentSession.User.UserMetadata ??= new UserMetadata();
+                        manager.CurrentSession.User.UserMetadata ??= new();
                         manager.CurrentSession.User.UserMetadata.Username = freshUser.UserMetadata.Username;
                     }
                     
