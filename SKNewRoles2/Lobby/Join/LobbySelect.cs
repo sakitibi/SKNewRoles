@@ -34,7 +34,7 @@ namespace SKNewRoles2.Lobby.JOIN
 			_skinEditButton = GetNode<Button>($"{basePath}SkinEditButton");
 			_buttonAnimation = GetNode<ButtonAnimation>("ButtonAnimation");
 			_bgmManager = GetNode<BGMManager>("BGMManager");
-			_usernameLabel = GetNode<Label>($"{basePath}EmailLabel");
+			_usernameLabel = GetNode<Label>($"{basePath}NameLabel");
 
 			// イベントの接続
 			_loginButton.Pressed += OnLoginButtonPressed;

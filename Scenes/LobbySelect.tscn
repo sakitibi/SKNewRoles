@@ -255,7 +255,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_d45k3")
 text = "部屋に参加する
 "
 
-[node name="EmailLabel" type="Label" parent="MarginContainer/VBoxContainer/LobbySelectPanel" unique_id=1500926645]
+[node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer/LobbySelectPanel" unique_id=1500926645]
 layout_mode = 0
 offset_left = 18.0
 offset_top = 106.0
