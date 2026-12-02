@@ -273,7 +273,7 @@ offset_right = 842.0
 offset_bottom = 93.0
 theme_override_fonts/font = ExtResource("3_411oe")
 theme_override_font_sizes/font_size = 50
-text = "メールアドレス:"
+text = "ユーザー名:"
 
 [node name="ButtonAnimation" type="Node2D" parent="." unique_id=1303310047]
 script = ExtResource("4_d365a")
