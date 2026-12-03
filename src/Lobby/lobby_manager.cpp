@@ -1,7 +1,10 @@
 #include "lobby_manager.h"
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/variant/array.hpp>
 
 using namespace godot;
+
+LobbyManager* LobbyManager::singleton = nullptr;
 
 void LobbyManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_other_player_prefab"), &LobbyManager::get_other_player_prefab);
@@ -9,20 +12,58 @@ void LobbyManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("update_other_player_position", "player_id", "x", "y"), &LobbyManager::update_other_player_position);
     
     ClassDB::bind_method(D_METHOD("update_remote_player_skin", "player_id", "skin_presets"), &LobbyManager::update_remote_player_skin);
-    
     ClassDB::bind_method(D_METHOD("update_remote_player_username", "player_id", "username"), &LobbyManager::update_remote_player_username);
     ClassDB::bind_method(D_METHOD("remove_remote_player", "player_id"), &LobbyManager::remove_remote_player);
+
+    ClassDB::bind_method(D_METHOD("get_remote_player_usernames"), &LobbyManager::get_remote_player_usernames);
+    ClassDB::bind_method(D_METHOD("get_remote_player_skins"), &LobbyManager::get_remote_player_skins);
+    ClassDB::bind_method(D_METHOD("get_connected_player_ids"), &LobbyManager::get_connected_player_ids);
 
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "other_player_prefab", PROPERTY_HINT_RESOURCE_TYPE, "PackedScene"), "set_other_player_prefab", "get_other_player_prefab");
 }
 
-LobbyManager::LobbyManager() {}
-LobbyManager::~LobbyManager() {}
+LobbyManager::LobbyManager() {
+    singleton = this;
+}
 
-void LobbyManager::_ready() {
-    if (has_node("MyPlayer")) {
-        my_player = get_node<Node2D>("MyPlayer");
+LobbyManager::~LobbyManager() {
+    if (singleton == this) {
+        singleton = nullptr;
     }
+}
+
+LobbyManager* LobbyManager::get_singleton() {
+    return singleton;
+}
+
+void LobbyManager::_exit_tree() {
+    if (singleton == this) {
+        singleton = nullptr;
+    }
+}
+
+Dictionary LobbyManager::get_remote_player_usernames() const {
+    Dictionary dict;
+    for (const KeyValue<String, String>& E : remote_player_usernames) {
+        dict[E.key] = E.value;
+    }
+    return dict;
+}
+
+Dictionary LobbyManager::get_remote_player_skins() const {
+    Dictionary dict;
+    for (const KeyValue<String, Dictionary>& E : remote_player_skins) {
+        dict[E.key] = E.value;
+    }
+    return dict;
+}
+
+Array LobbyManager::get_connected_player_ids() const {
+    Array arr;
+    for (const KeyValue<String, Node2D*>& E : other_players) {
+        arr.push_back(E.key);
+    }
+    return arr;
 }
 
 void LobbyManager::set_other_player_prefab(const Ref<PackedScene> &p_prefab) {

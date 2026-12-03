@@ -38,6 +38,8 @@ namespace SKNewRoles2.Game
 		private RemotePlayerManager _remotePlayerManager;
 		private BGMManager _bgmManager;
 
+		public Dictionary<string, string> Usernames { get; set; } = [];
+
 		public GameUIController UIController => _uiController;
 		private GameUIController _uiController;
 		private GameRoleManager _roleManager;
@@ -129,6 +131,8 @@ namespace SKNewRoles2.Game
 				_playerManager
 			);
 
+			LoadUsernamesFromLobbyManager();
+
 			_hotbarManager = GetNodeOrNull<HotbarManager>("HotbarManager");
 			_hotbarNode = GetNodeOrNull<Node>("Hotbar");
 			if (_hotbarManager != null)
@@ -215,6 +219,26 @@ namespace SKNewRoles2.Game
 			_ = _uiHandler?.UpdateHungerUIFromPlayer();
 
 			_playerTransformSyncHandler?.ProcessMovementSync();
+		}
+
+		private void LoadUsernamesFromLobbyManager()
+		{
+			Node2D lobbyManagerNode = GetNode<Node2D>("LobbyManager"); 
+			if (lobbyManagerNode != null && lobbyManagerNode.HasMethod("get_remote_player_usernames"))
+			{
+				Godot.Collections.Dictionary usernamesDict = lobbyManagerNode.Call("get_remote_player_usernames").AsGodotDictionary();
+				foreach (KeyValuePair<Variant, Variant> kvp in usernamesDict)
+				{
+					string playerId = kvp.Key.ToString();
+					string username = kvp.Value.ToString();
+					Usernames[playerId] = username;
+					GD.Print($"📋 [MainGameScene] ユーザー名をロードしました: ID={playerId}, Name={username}");
+				}
+			}
+			else
+			{
+				GD.Print("⚠️ [MainGameScene] LobbyManager が見つからないか、メソッドが存在しません。");
+			}
 		}
 
 		public static string GetMyUserId()
