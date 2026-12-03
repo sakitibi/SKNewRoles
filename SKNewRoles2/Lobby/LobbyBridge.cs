@@ -10,6 +10,7 @@ namespace SKNewRoles2.Lobby
         private GodotObject _cppLobbyManager;
         private float _broadcastTimer = 0.0f;
         private const float BroadcastInterval = 0.1f;
+        private float _usernameBroadcastTimer = 0.0f;
 
         public override async void _Ready()
         {
@@ -49,13 +50,23 @@ namespace SKNewRoles2.Lobby
 
         private void OnPlayerUsernameReceived(string playerId, string username)
         {
-            GD.Print($"👤 [LobbyBridge] プレイヤー名を受信: ID={playerId}, Name={username}");
+            GD.Print($"👤 [受信デバッグ] ユーザー名パケット受信: PlayerID={playerId}, Name={username}");
+            
             if (_cppLobbyManager != null && IsInstanceValid(_cppLobbyManager))
             {
                 if (_cppLobbyManager.HasMethod("update_remote_player_username"))
                 {
                     _cppLobbyManager.Call("update_remote_player_username", playerId, username);
+                    GD.Print($"✅ [受信デバッグ] C++側へのユーザー名登録成功: {playerId} -> {username}");
                 }
+                else
+                {
+                    GD.PrintErr($"❌ [受信デバッグ] C++側で update_remote_player_username メソッドが見つかりません！");
+                }
+            }
+            else
+            {
+                GD.PrintErr($"❌ [受信デバッグ] _cppLobbyManager が null または無効です。");
             }
         }
 
@@ -92,6 +103,13 @@ namespace SKNewRoles2.Lobby
         public override void _Process(double delta)
         {
             RealtimeLobbyReceiver.PollRealtimeEvents();
+
+            _usernameBroadcastTimer += (float)delta;
+            if (_usernameBroadcastTimer >= 5.0f)
+            {
+                _usernameBroadcastTimer = 0.0f;
+                SendMyUsername();
+            }
 
             if (_cppLobbyManager is Node3D lobbyNode3D)
             {
