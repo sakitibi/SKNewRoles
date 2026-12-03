@@ -25,7 +25,7 @@ namespace SKNewRoles2.SessionManagerSystem
         [JsonIgnore]
         public string UserName 
         { 
-            get => UserMetadata?.Username; 
+            get => !string.IsNullOrEmpty(UserMetadata?.Username) ? UserMetadata.Username : UserMetadata?.User_Name; 
             set 
             { 
                 UserMetadata ??= new(); 
@@ -38,6 +38,9 @@ namespace SKNewRoles2.SessionManagerSystem
     {
         [JsonPropertyName("username")]
         public string Username { get; set; }
+
+        [JsonPropertyName("user_name")]
+        public string User_Name { get; set; }
     }
 
     public class SessionData
