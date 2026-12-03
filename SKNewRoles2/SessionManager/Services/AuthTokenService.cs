@@ -55,6 +55,7 @@ namespace SKNewRoles2.SessionManagerSystem.Services
             if (res == (long)HttpRequest.Result.Success && code == 200)
             {
                 string responseText = Encoding.UTF8.GetString(bodyData);
+                GD.Print("responseText: ", responseText);
                 try
                 {
                     SessionData newSession = JsonSerializer.Deserialize<SessionData>(responseText);

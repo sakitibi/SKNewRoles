@@ -152,8 +152,8 @@ namespace SKNewRoles2.SessionManagerSystem.Services
                 UserInfo freshUser = JsonSerializer.Deserialize<UserInfo>(jsonText);
                 if (freshUser != null)
                 {
-                    manager.CurrentSession ??= new SessionData();
-                    manager.CurrentSession.User ??= new UserInfo();
+                    manager.CurrentSession ??= new();
+                    manager.CurrentSession.User ??= new();
 
                     manager.CurrentSession.User.Id = freshUser.Id;
                     manager.CurrentSession.User.Email = freshUser.Email;
