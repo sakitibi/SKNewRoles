@@ -146,6 +146,7 @@ namespace SKNewRoles2.SessionManagerSystem.Services
             if (manager == null) return false;
 
             string jsonText = Encoding.UTF8.GetString(bodyData);
+            GD.Print("jsonText: ", jsonText);
 
             try
             {
