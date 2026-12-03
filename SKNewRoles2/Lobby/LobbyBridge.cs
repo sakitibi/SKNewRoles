@@ -7,6 +7,7 @@ namespace SKNewRoles2.Lobby
 {
     public partial class LobbyBridge : Node
     {
+        [Export] private Node3D _lobbyRoom3D;
         private GodotObject _cppLobbyManager;
         private float _broadcastTimer = 0.0f;
         private const float BroadcastInterval = 0.1f;
@@ -14,7 +15,7 @@ namespace SKNewRoles2.Lobby
 
         public override async void _Ready()
         {
-            _cppLobbyManager = GetParent(); 
+            _cppLobbyManager = _lobbyRoom3D.GetNode<Node3D>("LobbyManager");
 
             // イベントの購読登録
             RealtimeEvents.OnPlayerTransformReceivedAll += OnPlayerTransformReceivedAll;

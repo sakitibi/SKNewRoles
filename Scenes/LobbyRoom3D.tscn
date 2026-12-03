@@ -56,6 +56,7 @@ transform = Transform3D(1, 0, 0, 0, 3, 0, 0, 0, 8, -4.5, 1.5, 0)
 [node name="Stone4" parent="." unique_id=150535319 instance=ExtResource("3_6h38u")]
 transform = Transform3D(1, 0, 0, 0, 3, 0, 0, 0, 8, 4.5, 1.5, 0)
 
-[node name="LobbyManager" type="LobbyManager" parent="." unique_id=1950573728]
+[node name="LobbyManager" type="LobbyManager" parent="." unique_id=1950573728 node_paths=PackedStringArray("_lobbyRoom3D")]
 other_player_prefab = ExtResource("6_tm6sf")
 script = ExtResource("6_67ex4")
+_lobbyRoom3D = NodePath("..")
