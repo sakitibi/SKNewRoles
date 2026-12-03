@@ -127,9 +127,9 @@ namespace SKNewRoles2.Lobby
 				}
 			);
 		}
-private void OnRemotePlayerLeaveReceived(string playerId)
+
+		private void OnRemotePlayerLeaveReceived(string playerId)
 		{
-			// 3Dモデルの削除
 			if (_otherPlayers.TryGetValue(playerId, out Node3D playerNode))
 			{
 				if (IsInstanceValid(playerNode))

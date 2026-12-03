@@ -71,9 +71,6 @@ namespace SKNewRoles2.Lobby
             }
         }
 
-        /// <summary>
-        /// 保存された自分のスキンを読み込み、サーバーへブロードキャスト送信します。
-        /// </summary>
         private void SendMySkin()
         {
             if (_cppLobbyManager is Node3D lobbyNode3D)
@@ -122,9 +119,6 @@ namespace SKNewRoles2.Lobby
             }
         }
 
-        /// <summary>
-        /// 他プレイヤーのスキン情報を受信した際の処理
-        /// </summary>
         private void OnPlayerSkinReceived(string playerId, Dictionary<string, string> skinPresets)
         {
             if (_cppLobbyManager != null && IsInstanceValid(_cppLobbyManager))

@@ -5,6 +5,7 @@
 using namespace godot;
 
 LobbyManager* LobbyManager::singleton = nullptr;
+HashMap<String, String> LobbyManager::remote_player_usernames;
 
 void LobbyManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_other_player_prefab"), &LobbyManager::get_other_player_prefab);
@@ -14,6 +15,7 @@ void LobbyManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("update_remote_player_skin", "player_id", "skin_presets"), &LobbyManager::update_remote_player_skin);
     ClassDB::bind_method(D_METHOD("update_remote_player_username", "player_id", "username"), &LobbyManager::update_remote_player_username);
     ClassDB::bind_method(D_METHOD("remove_remote_player", "player_id"), &LobbyManager::remove_remote_player);
+    ClassDB::bind_method(D_METHOD("clear_remote_player_usernames"), &LobbyManager::clear_remote_player_usernames);
 
     ClassDB::bind_method(D_METHOD("get_remote_player_usernames"), &LobbyManager::get_remote_player_usernames);
     ClassDB::bind_method(D_METHOD("get_remote_player_skins"), &LobbyManager::get_remote_player_skins);
@@ -144,4 +146,9 @@ void LobbyManager::remove_remote_player(const String &player_id) {
     remote_player_usernames.erase(player_id);
 
     UtilityFunctions::print(String("[LobbyManager] Remote players have been completely removed.: ") + player_id);
+}
+
+void LobbyManager::clear_remote_player_usernames() {
+    remote_player_usernames.clear();
+    UtilityFunctions::print(String("[LobbyManager] Cleared all cached usernames."));
 }

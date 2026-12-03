@@ -13,7 +13,7 @@ namespace godot {
             Ref<PackedScene> other_player_prefab;
             HashMap<String, Node2D*> other_players;
             HashMap<String, Dictionary> remote_player_skins;
-            HashMap<String, String> remote_player_usernames;
+            static HashMap<String, String> remote_player_usernames;
 
             static LobbyManager* singleton;
 
@@ -39,5 +39,6 @@ namespace godot {
             void update_remote_player_skin(const String &player_id, const Dictionary &skin_presets);
             void update_remote_player_username(const String &player_id, const String &username);
             void remove_remote_player(const String &player_id);
+            void clear_remote_player_usernames();
     };
 }
