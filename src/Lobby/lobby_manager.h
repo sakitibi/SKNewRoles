@@ -24,7 +24,6 @@ namespace godot {
             LobbyManager();
             ~LobbyManager();
 
-            void _ready() override;
             void _exit_tree() override;
 
             static LobbyManager* get_singleton();
