@@ -82,7 +82,19 @@ namespace SKNewRoles2.Game.Player.Handler
                     string playerId = key.AsString();
                     Godot.Collections.Dictionary pData = rawDict[key].AsGodotDictionary();
 
-                    playersStatusMap[playerId] = new()
+                    string displayName = playerId;
+                    if (scene.Usernames != null && scene.Usernames.TryGetValue(playerId, out string name))
+                    {
+                        displayName = name;
+                    }
+                    else if (playerId == MainGameScene.GetMyUserId())
+                    {
+                        displayName = SessionManager.Instance?.CurrentSession?.User?.UserName 
+                                      ?? SessionManager.Instance?.CurrentSession?.User?.Email 
+                                      ?? playerId;
+                    }
+
+                    playersStatusMap[displayName] = new()
                     {
                         Role = pData.ContainsKey("role") ? pData["role"].AsUInt32() : 0,
                         Faction = pData.ContainsKey("faction") ? pData["faction"].AsUInt32() : 0,
