@@ -54,18 +54,19 @@ namespace SKNewRoles2.Game.UI
 					child.QueueFree();
 				}
 
-				foreach (var kvp in playersStatus)
+				foreach (KeyValuePair<string, PlayerStatusInfo> kvp in playersStatus)
 				{
 					string playerId = kvp.Key;
-					var status = kvp.Value;
+					PlayerStatusInfo status = kvp.Value;
 
+					string playerName = !string.IsNullOrEmpty(status.PlayerName) ? status.PlayerName : playerId;
 					string factionName = RoleInfo.GetFactionName(status.Faction);
 					string roleName = RoleInfo.GetRoleName(status.Role);
 					string aliveStatus = status.IsAlive ? "生存" : "死亡";
 
 					Label itemLabel = new()
 					{
-						Text = $"ID: {playerId} | 陣営: {factionName} | 役職: {roleName} | 状態: {aliveStatus}"
+						Text = $"プレイヤー: {playerName} | 陣営: {factionName} | 役職: {roleName} | 状態: {aliveStatus}"
 					};
 					_playerListContainer.AddChild(itemLabel);
 				}
@@ -84,6 +85,7 @@ namespace SKNewRoles2.Game.UI
 
 	public class PlayerStatusInfo
 	{
+		public string PlayerName { get; set; }
 		public uint Role { get; set; }
 		public uint Faction { get; set; }
 		public bool IsAlive { get; set; }

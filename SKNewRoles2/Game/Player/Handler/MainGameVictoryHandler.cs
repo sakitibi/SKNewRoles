@@ -90,12 +90,13 @@ namespace SKNewRoles2.Game.Player.Handler
                     else if (playerId == MainGameScene.GetMyUserId())
                     {
                         displayName = SessionManager.Instance?.CurrentSession?.User?.UserName 
-                                      ?? SessionManager.Instance?.CurrentSession?.User?.Email 
-                                      ?? playerId;
+                                    ?? SessionManager.Instance?.CurrentSession?.User?.Email 
+                                    ?? playerId;
                     }
 
-                    playersStatusMap[displayName] = new()
+                    playersStatusMap[playerId] = new()
                     {
+                        PlayerName = displayName,
                         Role = pData.ContainsKey("role") ? pData["role"].AsUInt32() : 0,
                         Faction = pData.ContainsKey("faction") ? pData["faction"].AsUInt32() : 0,
                         IsAlive = pData.ContainsKey("is_alive") && pData["is_alive"].AsBool()
