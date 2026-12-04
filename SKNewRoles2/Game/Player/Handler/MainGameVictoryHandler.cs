@@ -73,25 +73,47 @@ namespace SKNewRoles2.Game.Player.Handler
 
             GD.Print($"🏆 [MainGameVictoryHandler] ゲーム終了画面を表示します。勝者陣営 ID: {winningFaction}");
 
+            GD.Print("🔍 [Debug] --- scene.Usernames の中身 ---");
+            if (scene.Usernames != null)
+            {
+                foreach (var kvp in scene.Usernames)
+                {
+                    GD.Print($"  Key(ID): '{kvp.Key}' / Value(Name): '{kvp.Value}'");
+                }
+            }
+            else
+            {
+                GD.Print("  scene.Usernames が null です！");
+            }
+
             Dictionary<string, PlayerStatusInfo> playersStatusMap = [];
             if (_victoryManager != null && _victoryManager.HasMethod("get_all_players_status"))
             {
                 Godot.Collections.Dictionary rawDict = _victoryManager.Call("get_all_players_status").AsGodotDictionary();
+                
+                GD.Print("🔍 [Debug] --- rawDictの中身 ---");
                 foreach (var key in rawDict.Keys)
                 {
                     string playerId = key.AsString();
                     Godot.Collections.Dictionary pData = rawDict[key].AsGodotDictionary();
+                    GD.Print($"  rawDict Key(ID): '{playerId}'");
 
                     string displayName = playerId;
                     if (scene.Usernames != null && scene.Usernames.TryGetValue(playerId, out string name))
                     {
                         displayName = name;
+                        GD.Print($"    -> 🎯 Usernames から一致する名前を発見: '{name}'");
                     }
                     else if (playerId == MainGameScene.GetMyUserId())
                     {
                         displayName = SessionManager.Instance?.CurrentSession?.User?.UserName 
                                     ?? SessionManager.Instance?.CurrentSession?.User?.Email 
                                     ?? playerId;
+                        GD.Print($"    -> 👤 自分のIDと一致したためフォールバック名を使用: '{displayName}'");
+                    }
+                    else
+                    {
+                        GD.Print($"    -> ⚠️ 一致せず！IDがそのまま使われます。");
                     }
 
                     playersStatusMap[playerId] = new()
