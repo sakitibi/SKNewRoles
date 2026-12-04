@@ -120,9 +120,10 @@ namespace SKNewRoles2.Lobby
 					// スキンの再送
 					_ = LobbyPlayerSkinSyncHandler.SendMySkinResyncAsync(_myPlayerManager?.MyPlayerInstance);
 
+					await Task.Delay(500);
 					string username = SessionManager.Instance?.CurrentSession?.User?.UserName 
-					                  ?? SessionManager.Instance?.CurrentSession?.User?.Email 
-					                  ?? "Guest";
+									?? SessionManager.Instance?.CurrentSession?.User?.Email 
+									?? "Guest";
 					_ = RealtimeLobbySender.LobbySendUsernameBroadcast(username);
 				}
 			);

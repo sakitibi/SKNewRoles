@@ -2,6 +2,7 @@ using Godot;
 using System.Collections.Generic;
 using SKNewRoles2.Lobby.JOIN.Services.Realtime;
 using SKNewRoles2.SessionManagerSystem;
+using System.Threading.Tasks;
 
 namespace SKNewRoles2.Lobby
 {
@@ -15,6 +16,7 @@ namespace SKNewRoles2.Lobby
 
         public override async void _Ready()
         {
+            // 既存の取得処理
             _cppLobbyManager = _lobbyRoom3D.GetNode<LobbyBridge>("LobbyManager");
 
             // イベントの購読登録
@@ -27,6 +29,8 @@ namespace SKNewRoles2.Lobby
 
             await RealtimeConnectionService.EnsureConnectedAsync(5000);
             SendMySkin();
+            
+            await Task.Delay(1000);
             SendMyUsername();
         }
 
