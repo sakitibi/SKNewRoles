@@ -31,8 +31,8 @@ namespace SKNewRoles2.SNRSystem.Assets
         {
             if (!File.Exists(filePath)) return string.Empty;
 
-            using var sha512 = SHA512.Create();
-            using var archiveStream = new FileStream(filePath, FileMode.Open, System.IO.FileAccess.Read, FileShare.Read, bufferSize);
+            using SHA512 sha512 = SHA512.Create();
+            using FileStream archiveStream = new(filePath, FileMode.Open, System.IO.FileAccess.Read, FileShare.Read, bufferSize);
             byte[] hashBytes = sha512.ComputeHash(archiveStream);
             return Convert.ToHexString(hashBytes).ToLower();
         }

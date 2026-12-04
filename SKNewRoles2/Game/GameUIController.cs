@@ -163,8 +163,8 @@ namespace SKNewRoles2.Game
 		{
 			if (_gameOverSceneInstance == null && _gameOverScenePrefab != null)
 			{
-				_gameOverSceneInstance = (Control)_gameOverScenePrefab.Instantiate();
-				var uiLayer = _parentNode?.GetNodeOrNull("UILayer") ?? _parentNode;
+				_gameOverSceneInstance = _gameOverScenePrefab.Instantiate<Control>();
+				Node uiLayer = _parentNode?.GetNodeOrNull("UILayer") ?? _parentNode;
 				uiLayer?.AddChild(_gameOverSceneInstance);
 			}
 

@@ -142,18 +142,37 @@ namespace SKNewRoles2.Game
             {
                 if (_connection == null || !_connection.IsJoinedChannel)
                 {
-                    GD.Print($"⏳ [SendRoleWithRetry] チャンネル未参加のため待機中... (試行 {retry + 1}/10) [Target={targetUserId}]");
+                    GD.Print($"⏳ [SendRoleWithRetry] チャンネル未参加のため再接続を試行中... (試行 {retry + 1}/10) [Target={targetUserId}]");
+                    
+                    if (_connection != null)
+                    {
+                        await _connection.EnsureConnectedAsync();
+                    }
+
                     await Task.Delay(1000);
                     continue;
                 }
 
-                GD.Print($"📡 [SendRoleWithRetry] ゲスト (Target={targetUserId}) へ役職データを送信中 (試行 {retry + 1}/10)... Role={role}, Faction={faction}");
-                await RealtimeBroadcaster.SendRoleAsync(_connection, targetUserId, role, faction);
-                
-                return;
+                try
+                {
+                    GD.Print($"📡 [SendRoleWithRetry] ゲスト (Target={targetUserId}) へ役職データを送信中 (試行 {retry + 1}/10)... Role={role}, Faction={faction}");
+                    await RealtimeBroadcaster.SendRoleAsync(_connection, targetUserId, role, faction);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    GD.PrintErr($"⚠️ [SendRoleWithRetry] 送信失敗 ({ex.Message})。再接続してリトライします (試行 {retry + 1}/10)");
+                    
+                    if (_connection != null)
+                    {
+                        await _connection.EnsureConnectedAsync();
+                    }
+
+                    await Task.Delay(1000);
+                }
             }
             
-            GD.PrintErr($"❌ [SendRoleWithRetry] タイムアウト: チャンネルに参加できず、ゲスト ({targetUserId}) への役職送信に失敗しました。");
+            GD.PrintErr($"❌ [SendRoleWithRetry] タイムアウト: 接続およびチャンネル参加に失敗し、ゲスト ({targetUserId}) への役職送信ができませんでした。");
         }
         public async Task<bool> WaitForRoleAssignedAsync(int timeoutMs = 15000, int checkIntervalMs = 200)
         {

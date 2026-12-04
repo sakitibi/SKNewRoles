@@ -100,7 +100,7 @@ namespace SKNewRoles2.SNRSystem
             
             try
             {
-                var records = JsonSerializer.Deserialize<AppLinkRecord[]>(jsonText);
+                AppLinkRecord[] records = JsonSerializer.Deserialize<AppLinkRecord[]>(jsonText);
 
                 if (records != null && records.Length > 0)
                 {

@@ -30,8 +30,10 @@ namespace SKNewRoles2.SNRSystem.Assets
 
         public static async Task DownloadFileAsync(string downloadUrl, string savePath, int bufferSize, ulong updateIntervalMs, Action<float, string> progressCallback)
         {
-            var handler = new HttpClientHandler { AllowAutoRedirect = true };
-            using var client = new HttpClient(handler);
+            HttpClientHandler handler = new() {
+                AllowAutoRedirect = true
+            };
+            using HttpClient client = new(handler);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("GodotGame/1.0");
 
             using HttpResponseMessage response = await client.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead);

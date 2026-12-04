@@ -10,14 +10,14 @@ namespace SKNewRoles2.Game.Network
         {
             try
             {
-                using var doc = JsonDocument.Parse(rawJson);
-                var root = doc.RootElement;
-                if (!root.TryGetProperty("event", out var eventProp)) return;
+                using JsonDocument doc = JsonDocument.Parse(rawJson);
+                JsonElement root = doc.RootElement;
+                if (!root.TryGetProperty("event", out JsonElement eventProp)) return;
                 string eventName = eventProp.GetString();
                 if (eventName == "phx_reply")
                 {
-                    if (root.TryGetProperty("payload", out var payloadProp) &&
-                        payloadProp.TryGetProperty("status", out var statusProp) &&
+                    if (root.TryGetProperty("payload", out JsonElement payloadProp) &&
+                        payloadProp.TryGetProperty("status", out JsonElement statusProp) &&
                         statusProp.GetString() == "ok")
                     {
                         isJoinedChannel = true;

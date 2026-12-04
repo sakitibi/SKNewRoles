@@ -108,7 +108,7 @@ namespace SKNewRoles2.Lobby.JOIN.Services
             if (bodyData != null && bodyData.Length > 0)
             {
                 string rawJson = Encoding.UTF8.GetString(bodyData);
-                var service = GetCppService();
+                GodotObject service = GetCppService();
 
                 if (service != null)
                 {
@@ -116,7 +116,7 @@ namespace SKNewRoles2.Lobby.JOIN.Services
                     {
                         string userId = SessionManager.Instance.CurrentSession.User?.Id ?? "";
 
-                        var resultDict = service.Call("parse_lobby_status", rawJson, roomCode, userId).AsGodotDictionary();
+                        Godot.Collections.Dictionary resultDict = service.Call("parse_lobby_status", rawJson, roomCode, userId).AsGodotDictionary();
                         int statusCode = resultDict.ContainsKey("status_code") ? resultDict["status_code"].AsInt32() : -1;
 
                         if (statusCode == 0)

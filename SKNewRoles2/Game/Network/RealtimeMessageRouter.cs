@@ -118,7 +118,7 @@ namespace SKNewRoles2.Game.Network
 								Dictionary<string, string> skinsDict = [];
 								if (payload.TryGetProperty("skins", out JsonElement skinsElem))
 								{
-									foreach (var prop in skinsElem.EnumerateObject())
+									foreach (JsonProperty prop in skinsElem.EnumerateObject())
 									{
 										skinsDict[prop.Name] = prop.Value.GetString();
 									}
