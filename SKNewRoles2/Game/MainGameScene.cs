@@ -11,6 +11,7 @@ using SKNewRoles2.Game.Inventory.Item;
 using SKNewRoles2.Game.Skill;
 using SKNewRoles2.Game.Skill.Witch.Witch;
 using SKNewRoles2.Game.UI;
+using SKNewRoles2.Game.Role;
 using System.Threading.Tasks;
 
 namespace SKNewRoles2.Game
@@ -43,6 +44,7 @@ namespace SKNewRoles2.Game
 		public GameUIController UIController => _uiController;
 		private GameUIController _uiController;
 		private GameRoleManager _roleManager;
+		private GameRoleState _roleState;
 		private HotbarManager _hotbarManager;
 		private PlayerManager _playerManager;
 		private PlayerSpawner _playerSpawner;
@@ -98,6 +100,8 @@ namespace SKNewRoles2.Game
 			_roleManager = new(this);
 			AddChild(_roleManager);
 
+			_roleState = new();
+
 			_remotePlayerManager = new();
 			AddChild(_remotePlayerManager);
 
@@ -123,6 +127,7 @@ namespace SKNewRoles2.Game
 				this,
 				_connection,
 				_roleManager,
+				_roleState,
 				_remotePlayerManager,
 				_opponentScene,
 				_chunkManagerCpp,

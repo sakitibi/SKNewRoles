@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
+using SKNewRoles2.Game.Role;
 using SKNewRoles2.Game.Network;
 using SKNewRoles2.Game.Player;
 using SKNewRoles2.SessionManagerSystem;
@@ -13,6 +14,7 @@ namespace SKNewRoles2.Game
             MainGameScene scene,
             RealtimeConnection connection,
             GameRoleManager roleManager,
+            GameRoleState roleState,
             RemotePlayerManager remotePlayerManager,
             PackedScene opponentScene,
             Node3D chunkManager,
@@ -85,7 +87,7 @@ namespace SKNewRoles2.Game
                     if (!received)
                     {
                         GD.PrintErr("⚠️ [GameInitializer] 役職受信タイムアウトのため、デフォルト(生徒)を適用します。");
-                        roleManager.ApplyRole(0, 0);
+                        roleState.ApplyRole(0, 0);
                     }
                 }
             }
