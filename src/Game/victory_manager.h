@@ -38,5 +38,7 @@ namespace godot {
             int get_min_players() const { return min_players; }
 
             Dictionary get_all_players_status() const { return players_status; }
+            
+            void set_all_players_status(const Dictionary& p_status) { players_status = p_status; }
     };
 }

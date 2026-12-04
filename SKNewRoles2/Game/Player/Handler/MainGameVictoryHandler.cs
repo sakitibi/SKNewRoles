@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SKNewRoles2.SessionManagerSystem;
 using SKNewRoles2.Game.Network;
 using SKNewRoles2.Game.UI;
+using System.Linq;
 
 namespace SKNewRoles2.Game.Player.Handler
 {
@@ -23,6 +24,23 @@ namespace SKNewRoles2.Game.Player.Handler
                 if (isHost)
                 {
                     _victoryManager.Call("start_game");
+                }
+
+                if (scene.Usernames != null)
+                {
+                    foreach (KeyValuePair<string, string> kvp in scene.Usernames)
+                    {
+                        string playerId = kvp.Key;
+                        Godot.Collections.Dictionary rawDict = _victoryManager.HasMethod("get_all_players_status") 
+                            ? _victoryManager.Call("get_all_players_status").AsGodotDictionary() 
+                            : [];
+
+                        if (!rawDict.ContainsKey(playerId))
+                        {
+                            _victoryManager.Call("update_player_status", playerId, 0, 0, true);
+                            GD.Print($"[MainGameVictoryHandler] プレイヤーを VictoryManager に初期登録しました: {playerId} ({kvp.Value})");
+                        }
+                    }
                 }
 
                 _victoryManager.Connect("game_over", Callable.From<int>(async (winningFaction) =>
@@ -53,7 +71,7 @@ namespace SKNewRoles2.Game.Player.Handler
 
         public void HandleMyPlayerDied(string playerId, uint role, uint faction)
         {
-            GD.Print($"[MainGameVictoryHandler] 自己的プレイヤーの死亡を検知しました: {playerId}");
+            GD.Print($"[MainGameVictoryHandler] 自分のプレイヤーの死亡を検知しました: {playerId}");
 
             if (_victoryManager != null)
             {
@@ -73,54 +91,66 @@ namespace SKNewRoles2.Game.Player.Handler
 
             GD.Print($"🏆 [MainGameVictoryHandler] ゲーム終了画面を表示します。勝者陣営 ID: {winningFaction}");
 
-            GD.Print("🔍 [Debug] --- scene.Usernames の中身 ---");
+            Godot.Collections.Dictionary rawDict = [];
+            if (_victoryManager != null && _victoryManager.HasMethod("get_all_players_status"))
+            {
+                rawDict = _victoryManager.Call("get_all_players_status").AsGodotDictionary();
+            }
+
+            Dictionary<string, PlayerStatusInfo> playersStatusMap = [];
+
             if (scene.Usernames != null)
             {
-                foreach (var kvp in scene.Usernames)
+                Godot.Collections.Dictionary allStatuses = [];
+                foreach (KeyValuePair<string, string> kvp in scene.Usernames)
                 {
-                    GD.Print($"  Key(ID): '{kvp.Key}' / Value(Name): '{kvp.Value}'");
+                    string playerId = kvp.Key;
+                    Godot.Collections.Dictionary pData = new()
+                    {
+                        { "role", (uint)0 },
+                        { "faction", (uint)0 },
+                        { "is_alive", true }
+                    };
+                    allStatuses.Add(playerId, pData);
+                }
+
+                if (_victoryManager.HasMethod("set_all_players_status"))
+                {
+                    _victoryManager.Call("set_all_players_status", allStatuses);
+                    GD.Print($"[MainGameVictoryHandler] VictoryManager に全プレイヤーのステータスを一括登録しました（総数: {scene.Usernames.Count}件）");
+                }
+                else
+                {
+                    foreach (KeyValuePair<string, string> kvp in scene.Usernames)
+                    {
+                        string playerId = kvp.Key;
+                        _victoryManager.Call("update_player_status", playerId, 0, 0, true);
+                        GD.Print($"[MainGameVictoryHandler] プレイヤーを個別に初期登録しました: {playerId} ({kvp.Value})");
+                    }
                 }
             }
             else
             {
-                GD.Print("  scene.Usernames が null です！");
-            }
-
-            Dictionary<string, PlayerStatusInfo> playersStatusMap = [];
-            if (_victoryManager != null && _victoryManager.HasMethod("get_all_players_status"))
-            {
-                Godot.Collections.Dictionary rawDict = _victoryManager.Call("get_all_players_status").AsGodotDictionary();
+                List<string> dictKeys = [.. rawDict.Keys.Select(v => v.ToString())];
                 
-                GD.Print("🔍 [Debug] --- rawDictの中身 ---");
-                foreach (var key in rawDict.Keys)
+                for (int i = 0; i < dictKeys.Count; i++)
                 {
-                    string playerId = key.AsString();
-                    Godot.Collections.Dictionary pData = rawDict[key].AsGodotDictionary();
-                    GD.Print($"  rawDict Key(ID): '{playerId}'");
+                    string playerId = dictKeys[i];
+                    Godot.Collections.Dictionary pData = rawDict[playerId].AsGodotDictionary();
 
                     string displayName = playerId;
-                    if (scene.Usernames != null && scene.Usernames.TryGetValue(playerId, out string name))
-                    {
-                        displayName = name;
-                        GD.Print($"    -> 🎯 Usernames から一致する名前を発見: '{name}'");
-                    }
-                    else if (playerId == MainGameScene.GetMyUserId())
+                    if (playerId == MainGameScene.GetMyUserId())
                     {
                         displayName = SessionManager.Instance?.CurrentSession?.User?.UserName 
                                     ?? SessionManager.Instance?.CurrentSession?.User?.Email 
                                     ?? playerId;
-                        GD.Print($"    -> 👤 自分のIDと一致したためフォールバック名を使用: '{displayName}'");
-                    }
-                    else
-                    {
-                        GD.Print($"    -> ⚠️ 一致せず！IDがそのまま使われます。");
                     }
 
                     playersStatusMap[playerId] = new()
                     {
                         PlayerName = displayName,
-                        Role = pData.ContainsKey("role") ? pData["role"].AsUInt32() : 0,
-                        Faction = pData.ContainsKey("faction") ? pData["faction"].AsUInt32() : 0,
+                        Role = pData.ContainsKey("role") ? pData["role"].AsUInt32() : 0U,
+                        Faction = pData.ContainsKey("faction") ? pData["faction"].AsUInt32() : 0U,
                         IsAlive = pData.ContainsKey("is_alive") && pData["is_alive"].AsBool()
                     };
                 }

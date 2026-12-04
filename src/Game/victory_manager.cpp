@@ -13,6 +13,7 @@ void VictoryManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_min_players", "min_players"), &VictoryManager::set_min_players);
     ClassDB::bind_method(D_METHOD("get_min_players"), &VictoryManager::get_min_players);
     ClassDB::bind_method(D_METHOD("get_all_players_status"), &VictoryManager::get_all_players_status);
+    ClassDB::bind_method(D_METHOD("set_all_players_status", "p_status"), &VictoryManager::set_all_players_status);
 
     ADD_SIGNAL(MethodInfo("game_over", PropertyInfo(Variant::INT, "winning_faction")));
 }
