@@ -41,6 +41,18 @@ corner_radius_top_right = 40
 corner_radius_bottom_right = 40
 corner_radius_bottom_left = 40
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_igjas"]
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_j3gl1"]
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0iane"]
 bg_color = Color(1, 0, 0, 1)
 corner_radius_top_left = 40
@@ -107,6 +119,12 @@ corner_radius_top_right = 40
 corner_radius_bottom_right = 40
 corner_radius_bottom_left = 40
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yfwr6"]
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qbopc"]
 bg_color = Color(0, 0.6117647, 1, 1)
 corner_radius_top_left = 40
@@ -123,6 +141,12 @@ corner_radius_bottom_left = 40
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_d45k3"]
 bg_color = Color(0.43529412, 1, 1, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_s2y4i"]
 corner_radius_top_left = 40
 corner_radius_top_right = 40
 corner_radius_bottom_right = 40
@@ -176,6 +200,7 @@ theme_override_font_sizes/font_size = 60
 theme_override_styles/normal = SubResource("StyleBoxFlat_jrcml")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_411oe")
 theme_override_styles/hover = SubResource("StyleBoxFlat_lceui")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_igjas")
 text = "部屋を作成する"
 
 [node name="SkinEditButton" type="Button" parent="MarginContainer/VBoxContainer/LobbySelectPanel" unique_id=1704071077]
@@ -190,6 +215,7 @@ theme_override_font_sizes/font_size = 40
 theme_override_styles/normal = SubResource("StyleBoxFlat_jrcml")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_411oe")
 theme_override_styles/hover = SubResource("StyleBoxFlat_lceui")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_j3gl1")
 text = "スキン編集"
 
 [node name="LogoutButton" type="Button" parent="MarginContainer/VBoxContainer/LobbySelectPanel" unique_id=2139914990]
@@ -237,6 +263,7 @@ theme_override_font_sizes/font_size = 60
 theme_override_styles/normal = SubResource("StyleBoxFlat_1dar7")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_3sqh0")
 theme_override_styles/hover = SubResource("StyleBoxFlat_lbo2f")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_yfwr6")
 text = "プライベート部屋に参加する
 "
 
@@ -252,6 +279,7 @@ theme_override_font_sizes/font_size = 60
 theme_override_styles/normal = SubResource("StyleBoxFlat_qbopc")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_oihaf")
 theme_override_styles/hover = SubResource("StyleBoxFlat_d45k3")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_s2y4i")
 text = "部屋に参加する
 "
 

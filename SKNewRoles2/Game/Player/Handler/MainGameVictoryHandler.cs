@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using SKNewRoles2.SessionManagerSystem;
 using SKNewRoles2.Game.Network;
 using SKNewRoles2.Game.UI;
-using System.Linq;
 
 namespace SKNewRoles2.Game.Player.Handler
 {
@@ -99,60 +98,55 @@ namespace SKNewRoles2.Game.Player.Handler
 
             Dictionary<string, PlayerStatusInfo> playersStatusMap = [];
 
+            foreach (Variant key in rawDict.Keys)
+            {
+                string playerId = key.AsString();
+                Godot.Collections.Dictionary pData = rawDict[key].AsGodotDictionary();
+
+                string displayName = playerId;
+                if (scene.Usernames != null && scene.Usernames.TryGetValue(playerId, out string name) && !string.IsNullOrEmpty(name))
+                {
+                    displayName = name;
+                }
+                else if (playerId == MainGameScene.GetMyUserId())
+                {
+                    displayName = SessionManager.Instance?.CurrentSession?.User?.UserName 
+                        ?? SessionManager.Instance?.CurrentSession?.User?.Email 
+                        ?? playerId;
+                }
+
+                playersStatusMap[playerId] = new()
+                {
+                    PlayerName = displayName,
+                    Role = pData.ContainsKey("role") ? pData["role"].AsUInt32() : 0U,
+                    Faction = pData.ContainsKey("faction") ? pData["faction"].AsUInt32() : 0U,
+                    IsAlive = pData.ContainsKey("is_alive") && pData["is_alive"].AsBool()
+                };
+            }
+
             if (scene.Usernames != null)
             {
-                Godot.Collections.Dictionary allStatuses = [];
                 foreach (KeyValuePair<string, string> kvp in scene.Usernames)
                 {
                     string playerId = kvp.Key;
-                    Godot.Collections.Dictionary pData = new()
+                    if (!playersStatusMap.ContainsKey(playerId))
                     {
-                        { "role", (uint)0 },
-                        { "faction", (uint)0 },
-                        { "is_alive", true }
-                    };
-                    allStatuses.Add(playerId, pData);
-                }
+                        string displayName = !string.IsNullOrEmpty(kvp.Value) ? kvp.Value : playerId;
+                        if (playerId == MainGameScene.GetMyUserId() && displayName == playerId)
+                        {
+                            displayName = SessionManager.Instance?.CurrentSession?.User?.UserName 
+                                        ?? SessionManager.Instance?.CurrentSession?.User?.Email 
+                                        ?? playerId;
+                        }
 
-                if (_victoryManager.HasMethod("set_all_players_status"))
-                {
-                    _victoryManager.Call("set_all_players_status", allStatuses);
-                    GD.Print($"[MainGameVictoryHandler] VictoryManager に全プレイヤーのステータスを一括登録しました（総数: {scene.Usernames.Count}件）");
-                }
-                else
-                {
-                    foreach (KeyValuePair<string, string> kvp in scene.Usernames)
-                    {
-                        string playerId = kvp.Key;
-                        _victoryManager.Call("update_player_status", playerId, 0, 0, true);
-                        GD.Print($"[MainGameVictoryHandler] プレイヤーを個別に初期登録しました: {playerId} ({kvp.Value})");
+                        playersStatusMap[playerId] = new()
+                        {
+                            PlayerName = displayName,
+                            Role = 0U,
+                            Faction = 0U,
+                            IsAlive = true
+                        };
                     }
-                }
-            }
-            else
-            {
-                List<string> dictKeys = [.. rawDict.Keys.Select(v => v.ToString())];
-                
-                for (int i = 0; i < dictKeys.Count; i++)
-                {
-                    string playerId = dictKeys[i];
-                    Godot.Collections.Dictionary pData = rawDict[playerId].AsGodotDictionary();
-
-                    string displayName = playerId;
-                    if (playerId == MainGameScene.GetMyUserId())
-                    {
-                        displayName = SessionManager.Instance?.CurrentSession?.User?.UserName 
-                                    ?? SessionManager.Instance?.CurrentSession?.User?.Email 
-                                    ?? playerId;
-                    }
-
-                    playersStatusMap[playerId] = new()
-                    {
-                        PlayerName = displayName,
-                        Role = pData.ContainsKey("role") ? pData["role"].AsUInt32() : 0U,
-                        Faction = pData.ContainsKey("faction") ? pData["faction"].AsUInt32() : 0U,
-                        IsAlive = pData.ContainsKey("is_alive") && pData["is_alive"].AsBool()
-                    };
                 }
             }
 
