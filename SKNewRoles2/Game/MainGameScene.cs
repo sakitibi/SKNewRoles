@@ -192,6 +192,11 @@ namespace SKNewRoles2.Game
 		{
 			if (@event.IsActionPressed("ui_cancel"))
 			{
+				if (_menuManager != null && _menuManager.IsLocked)
+				{
+					return;
+				}
+
 				GD.Print("🔑 [MainGameScene] _UnhandledInput で ESCキー（ui_cancel）を検知しました。");
 				_menuManager?.ToggleMenu();
 				GetViewport().SetInputAsHandled();

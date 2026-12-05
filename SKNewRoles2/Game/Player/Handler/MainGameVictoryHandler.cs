@@ -25,23 +25,6 @@ namespace SKNewRoles2.Game.Player.Handler
                     _victoryManager.Call("start_game");
                 }
 
-                if (scene.Usernames != null)
-                {
-                    foreach (KeyValuePair<string, string> kvp in scene.Usernames)
-                    {
-                        string playerId = kvp.Key;
-                        Godot.Collections.Dictionary rawDict = _victoryManager.HasMethod("get_all_players_status") 
-                            ? _victoryManager.Call("get_all_players_status").AsGodotDictionary() 
-                            : [];
-
-                        if (!rawDict.ContainsKey(playerId))
-                        {
-                            _victoryManager.Call("update_player_status", playerId, 0, 0, true);
-                            GD.Print($"[MainGameVictoryHandler] プレイヤーを VictoryManager に初期登録しました: {playerId} ({kvp.Value})");
-                        }
-                    }
-                }
-
                 _victoryManager.Connect("game_over", Callable.From<int>(async (winningFaction) =>
                 {
                     GD.Print($"[MainGameVictoryHandler] VictoryManager から game_over シグナルを受信しました (勝者陣営: {winningFaction})");
@@ -88,71 +71,109 @@ namespace SKNewRoles2.Game.Player.Handler
             if (_isGameOverShown) return;
             _isGameOverShown = true;
 
+            gameMenuManager?.DestroyMenu();
+            if (gameMenuManager != null) gameMenuManager?.IsLocked = true;
+
             GD.Print($"🏆 [MainGameVictoryHandler] ゲーム終了画面を表示します。勝者陣営 ID: {winningFaction}");
+
+            if (scene.Usernames != null)
+            {
+                GD.Print($"📋 [ShowGameOverUI] scene.Usernames の登録数: {scene.Usernames.Count}");
+                foreach (KeyValuePair<string, string> kvp in scene.Usernames)
+                {
+                    GD.Print($"   -> Usernames ID: {kvp.Key}, Name: {kvp.Value}");
+                }
+            }
+            else
+            {
+                GD.PrintErr("❌ [ShowGameOverUI] scene.Usernames が null です！");
+            }
 
             Godot.Collections.Dictionary rawDict = [];
             if (_victoryManager != null && _victoryManager.HasMethod("get_all_players_status"))
             {
                 rawDict = _victoryManager.Call("get_all_players_status").AsGodotDictionary();
+                GD.Print($"📦 [ShowGameOverUI] VictoryManager rawDict の登録数: {rawDict.Count}");
+            }
+            else
+            {
+                GD.PrintErr("❌ [ShowGameOverUI] _victoryManager が null または get_all_players_status がありません。");
             }
 
             Dictionary<string, PlayerStatusInfo> playersStatusMap = [];
 
-            foreach (Variant key in rawDict.Keys)
-            {
-                string playerId = key.AsString();
-                Godot.Collections.Dictionary pData = rawDict[key].AsGodotDictionary();
-
-                string displayName = playerId;
-                if (scene.Usernames != null && scene.Usernames.TryGetValue(playerId, out string name) && !string.IsNullOrEmpty(name))
-                {
-                    displayName = name;
-                }
-                else if (playerId == MainGameScene.GetMyUserId())
-                {
-                    displayName = SessionManager.Instance?.CurrentSession?.User?.UserName 
-                        ?? SessionManager.Instance?.CurrentSession?.User?.Email 
-                        ?? playerId;
-                }
-
-                playersStatusMap[playerId] = new()
-                {
-                    PlayerName = displayName,
-                    Role = pData.ContainsKey("role") ? pData["role"].AsUInt32() : 0U,
-                    Faction = pData.ContainsKey("faction") ? pData["faction"].AsUInt32() : 0U,
-                    IsAlive = pData.ContainsKey("is_alive") && pData["is_alive"].AsBool()
-                };
-            }
-
-            if (scene.Usernames != null)
+            if (scene.Usernames != null && scene.Usernames.Count > 0)
             {
                 foreach (KeyValuePair<string, string> kvp in scene.Usernames)
                 {
                     string playerId = kvp.Key;
-                    if (!playersStatusMap.ContainsKey(playerId))
-                    {
-                        string displayName = !string.IsNullOrEmpty(kvp.Value) ? kvp.Value : playerId;
-                        if (playerId == MainGameScene.GetMyUserId() && displayName == playerId)
-                        {
-                            displayName = SessionManager.Instance?.CurrentSession?.User?.UserName 
-                                        ?? SessionManager.Instance?.CurrentSession?.User?.Email 
-                                        ?? playerId;
-                        }
+                    string displayName = kvp.Value;
 
-                        playersStatusMap[playerId] = new()
-                        {
-                            PlayerName = displayName,
-                            Role = 0U,
-                            Faction = 0U,
-                            IsAlive = true
-                        };
+                    if (playerId == MainGameScene.GetMyUserId() && (string.IsNullOrEmpty(displayName) || displayName == playerId))
+                    {
+                        displayName = SessionManager.Instance?.CurrentSession?.User?.UserName 
+                            ?? SessionManager.Instance?.CurrentSession?.User?.Email 
+                            ?? playerId;
                     }
+
+                    uint role = 0;
+                    uint faction = 0;
+                    bool isAlive = true;
+
+                    if (rawDict.ContainsKey(playerId) && rawDict[playerId].AsGodotDictionary() is Godot.Collections.Dictionary pData)
+                    {
+                        role = pData.ContainsKey("role") ? pData["role"].AsUInt32() : 0U;
+                        faction = pData.ContainsKey("faction") ? pData["faction"].AsUInt32() : 0U;
+                        isAlive = pData.ContainsKey("is_alive") && pData["is_alive"].AsBool();
+                    }
+
+                    playersStatusMap[playerId] = new()
+                    {
+                        PlayerName = displayName,
+                        Role = role,
+                        Faction = faction,
+                        IsAlive = isAlive
+                    };
+                    GD.Print($"➕ [ShowGameOverUI] リザルト追加: ID={playerId}, Name={displayName}, Role={role}, Alive={isAlive}");
+                }
+            }
+            else
+            {
+                foreach (Variant key in rawDict.Keys)
+                {
+                    string playerId = key.AsString();
+                    Godot.Collections.Dictionary pData = rawDict[key].AsGodotDictionary();
+
+                    string displayName = playerId;
+                    if (playerId == MainGameScene.GetMyUserId())
+                    {
+                        displayName = SessionManager.Instance?.CurrentSession?.User?.UserName 
+                            ?? SessionManager.Instance?.CurrentSession?.User?.Email 
+                            ?? playerId;
+                    }
+
+                    playersStatusMap[playerId] = new()
+                    {
+                        PlayerName = displayName,
+                        Role = pData.ContainsKey("role") ? pData["role"].AsUInt32() : 0U,
+                        Faction = pData.ContainsKey("faction") ? pData["faction"].AsUInt32() : 0U,
+                        IsAlive = pData.ContainsKey("is_alive") && pData["is_alive"].AsBool()
+                    };
+                    GD.Print($"➕ [ShowGameOverUI(Fallback)] リザルト追加: ID={playerId}, Name={displayName}");
                 }
             }
 
-            scene.UIController?.ShowGameOverScreen(winningFaction, playersStatusMap);
-            gameMenuManager?.DestroyMenu();
-            gameMenuManager.IsLocked = true;
+            GD.Print($"🖥️ [ShowGameOverUI] UIController へ画面表示を指示します (プレイヤー数: {playersStatusMap.Count}件)");
+            
+            if (scene.UIController != null)
+            {
+                scene.UIController.ShowGameOverScreen(winningFaction, playersStatusMap);
+                GD.Print("✅ [ShowGameOverUI] ShowGameOverScreen 呼び出し完了。");
+            }
+            else
+            {
+                GD.PrintErr("❌ [ShowGameOverUI] scene.UIController が null です！");
+            }
         }
     }
 }
