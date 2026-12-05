@@ -152,6 +152,7 @@ namespace SKNewRoles2.Game.Player.Handler
 
             scene.UIController?.ShowGameOverScreen(winningFaction, playersStatusMap);
             gameMenuManager?.DestroyMenu();
+            gameMenuManager.IsLocked = true;
         }
     }
 }

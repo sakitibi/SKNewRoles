@@ -9,10 +9,14 @@ namespace SKNewRoles2.Game.UI
     {
         private Control _activeMenuInstance;
 
-        public bool IsMenuOpen => _activeMenuInstance != null && GodotObject.IsInstanceValid(_activeMenuInstance) && _activeMenuInstance.Visible;
+        public bool IsMenuOpen =>
+            _activeMenuInstance != null && GodotObject.IsInstanceValid(_activeMenuInstance) && _activeMenuInstance.Visible;
+        public bool IsLocked { get; set; } = false;
 
         public void ToggleMenu()
         {
+            if (IsLocked) return;
+
             GD.Print($"🔄 [GameMenuManager] ToggleMenu 呼び出し. 現在のメニュー状態(IsMenuOpen): {IsMenuOpen}");
             if (IsMenuOpen)
             {
@@ -26,6 +30,8 @@ namespace SKNewRoles2.Game.UI
 
         public void OpenMenu()
         {
+            if (IsLocked) return;
+
             GD.Print("📂 [GameMenuManager] OpenMenu 実行開始...");
             if (_activeMenuInstance == null && menuScene != null)
             {
