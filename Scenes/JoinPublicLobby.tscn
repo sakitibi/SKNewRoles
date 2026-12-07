@@ -51,6 +51,12 @@ corner_radius_top_right = 30
 corner_radius_bottom_right = 30
 corner_radius_bottom_left = 30
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_iy0ux"]
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+
 [node name="JoinPublicLobby" type="Control" unique_id=748822483]
 layout_mode = 3
 anchors_preset = 15
@@ -122,4 +128,5 @@ theme_override_font_sizes/font_size = 60
 theme_override_styles/normal = SubResource("StyleBoxFlat_yjsn2")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_7t4nk")
 theme_override_styles/hover = SubResource("StyleBoxFlat_7lc51")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_iy0ux")
 text = "キャンセル"
