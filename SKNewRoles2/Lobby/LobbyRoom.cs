@@ -1,4 +1,5 @@
 using Godot;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using SKNewRoles2.Lobby.JOIN.Services.Realtime;
@@ -11,7 +12,7 @@ namespace SKNewRoles2.Lobby
 	public partial class LobbyRoom : Node3D
 	{
 		internal Label RoomInfoLabel;
-		
+
 		[Export] private PackedScene _lobbyMenuScene;
 
 		internal Dictionary<string, Node3D> _otherPlayers = [];
@@ -26,6 +27,7 @@ namespace SKNewRoles2.Lobby
 
 		private RoomUI _roomUIInstance;
 		internal bool _isTransitioning = false;
+		private bool _eventsRegistered = false;
 		private readonly BGMManager _bgmManager = new();
 
 		public Color GrassBlockColor { get; set; } = new Color(0.3f, 0.85f, 0.15f, 1.0f);
@@ -33,7 +35,8 @@ namespace SKNewRoles2.Lobby
 		public override async void _Ready()
 		{
 			GD.Print("🏠 [LobbyRoom] LobbyRoom が _Ready になりました。");
-			RoomInfoLabel = GetNodeOrNull<Label>("%RoomInfoLabel");
+			_isTransitioning = false;
+			RoomInfoLabel = GetNode<Label>("%RoomInfoLabel");
 
 			if (ResourceLoader.Exists("res://Scenes/Prefabs/Player.tscn"))
 			{
@@ -50,13 +53,10 @@ namespace SKNewRoles2.Lobby
 
 			_roomUIInstance = new(this);
 			_menuManager = new(this, _lobbyMenuScene, _myPlayerManager);
-			
-			LobbyMenu.isLobby = true;
-			
-			RealtimeEvents.OnGameStartReceived += HandleGameStartReceived;
-			RealtimeEvents.OnPlayerLeaveReceived += OnRemotePlayerLeaveReceived;
-			RealtimeEvents.OnPlayerSkinReceived += _skinSyncHandler.OnRemotePlayerSkinReceived;
 
+			LobbyMenu.isLobby = true;
+
+			RegisterEvents();
 			await LobbyRealtimeHelper.RegisterListeners(OnRoomSettingsChangedFromServer, OnRemotePlayerTransformReceived);
 
 			_roomUIInstance.UpdateRoomInfoUI();
@@ -66,6 +66,15 @@ namespace SKNewRoles2.Lobby
 			_bgmManager?.StopBgm();
 
 			Input.MouseMode = Input.MouseModeEnum.Captured;
+		}
+
+		private void RegisterEvents()
+		{
+			if (_eventsRegistered) return;
+			RealtimeEvents.OnGameStartReceived += HandleGameStartReceived;
+			RealtimeEvents.OnPlayerLeaveReceived += OnRemotePlayerLeaveReceived;
+			RealtimeEvents.OnPlayerSkinReceived += _skinSyncHandler.OnRemotePlayerSkinReceived;
+			_eventsRegistered = true;
 		}
 
 		public override void _UnhandledInput(InputEvent @event)
@@ -88,15 +97,23 @@ namespace SKNewRoles2.Lobby
 			if (_isTransitioning || !IsInstanceValid(this) || !IsInsideTree()) return;
 			_isTransitioning = true;
 
-			_menuManager.DestroyMenu(_roomUIInstance);
+			try
+			{
+				_menuManager?.DestroyMenu(_roomUIInstance);
 
-			await LobbyCountdownManager.StartCountdownAndTransitionAsync(
-				this, 
-				null,
-				null, 
-				_otherPlayers.Keys, 
-				CleanupEvents
-			);
+				await LobbyCountdownManager.StartCountdownAndTransitionAsync(
+					this,
+					null,
+					null,
+					_otherPlayers.Keys,
+					CleanupEvents
+				);
+			}
+			catch (Exception ex)
+			{
+				GD.PrintErr($"❌ [LobbyRoom] ゲーム開始遷移中に例外が発生しました: {ex.Message}");
+				_isTransitioning = false;
+			}
 		}
 
 		private void OnRoomSettingsChangedFromServer()
@@ -108,21 +125,20 @@ namespace SKNewRoles2.Lobby
 		private void OnRemotePlayerTransformReceived(string playerId, float px, float py, float pz, float rx, float ry, float rz)
 		{
 			_remotePlayerManager.HandleTransformReceived(
-				playerId, px, py, pz, rx, ry, rz, 
+				playerId, px, py, pz, rx, ry, rz,
 				async (id, x, y, z, rxVal, ryVal, rzVal) =>
 				{
 					await _remotePlayerManager.SpawnRemotePlayerAsync(
-						id, x, y, z, rxVal, ryVal, rzVal, 
-						_remotePlayerSkins, 
+						id, x, y, z, rxVal, ryVal, rzVal,
+						_remotePlayerSkins,
 						_myPlayerManager?.MyPlayerInstance
 					);
-					
-					// スキンの再送
+
 					_ = LobbyPlayerSkinSyncHandler.SendMySkinResyncAsync(_myPlayerManager?.MyPlayerInstance);
 
 					await Task.Delay(500);
-					string username = SessionManager.Instance?.CurrentSession?.User?.UserName 
-									?? SessionManager.Instance?.CurrentSession?.User?.Email 
+					string username = SessionManager.Instance?.CurrentSession?.User?.UserName
+									?? SessionManager.Instance?.CurrentSession?.User?.Email
 									?? "Guest";
 					_ = RealtimeLobbySender.LobbySendUsernameBroadcast(username);
 				}
@@ -136,7 +152,7 @@ namespace SKNewRoles2.Lobby
 				if (IsInstanceValid(playerNode))
 				{
 					playerNode.QueueFree();
-				}
+			}
 				_otherPlayers.Remove(playerId);
 			}
 
@@ -156,9 +172,12 @@ namespace SKNewRoles2.Lobby
 
 		private async void CleanupEvents()
 		{
+			if (!_eventsRegistered) return;
+			_eventsRegistered = false;
+
 			RealtimeEvents.OnGameStartReceived -= HandleGameStartReceived;
 			RealtimeEvents.OnPlayerLeaveReceived -= OnRemotePlayerLeaveReceived;
-			
+
 			if (_skinSyncHandler != null)
 			{
 				RealtimeEvents.OnPlayerSkinReceived -= _skinSyncHandler.OnRemotePlayerSkinReceived;
@@ -175,7 +194,7 @@ namespace SKNewRoles2.Lobby
 			{
 				RealtimeLobbySender.LobbySendLeave();
 			}
-			catch {}
+			catch { }
 			CleanupEvents();
 			base._ExitTree();
 		}

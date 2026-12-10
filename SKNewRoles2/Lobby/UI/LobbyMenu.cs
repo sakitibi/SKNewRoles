@@ -17,19 +17,21 @@ namespace SKNewRoles2.Lobby.UI
         internal static bool isLobby = false;
 
         private RoomUI _roomUI;
+        private LobbyRoom _lobbyRoom;
+        private bool _isLobbyInitialized = false;
 
         public override void _Ready()
         {
             GD.Print("🖥️ [LobbyMenu] メニューシーンが _Ready になりました。");
-            PrivacyToggleButton = GetNodeOrNull<Button>("CanvasLayer/PrivacyToggleButton");
-            LeaveButton = GetNodeOrNull<Button>("CanvasLayer/LeaveButton");
-            StartGameButton = GetNodeOrNull<Button>("CanvasLayer/StartGameButton");
-            
+            PrivacyToggleButton = GetNode<Button>("CanvasLayer/PrivacyToggleButton");
+            LeaveButton = GetNode<Button>("CanvasLayer/LeaveButton");
+            StartGameButton = GetNode<Button>("CanvasLayer/StartGameButton");
+
             Input.MouseMode = Input.MouseModeEnum.Visible;
             if (!isLobby)
             {
-                PrivacyToggleButton.Disabled = true;
-                StartGameButton.Disabled = true;
+                if (PrivacyToggleButton != null) PrivacyToggleButton?.Disabled = true;
+                if (StartGameButton != null) StartGameButton?.Disabled = true;
             }
         }
 
@@ -43,42 +45,98 @@ namespace SKNewRoles2.Lobby.UI
 
         public void InitMenu(RoomUI roomUI, LobbyRoom lobbyRoom)
         {
+            isLobby = true;
             _roomUI = roomUI;
-            GD.Print("🖥️ [LobbyMenu] InitMenu (Lobby) が呼び出されました。");
+            _lobbyRoom = lobbyRoom;
+
+            bool isHost = SessionManager.Instance != null && SessionManager.Instance.IsHost;
+            GD.Print($"🖥️ [LobbyMenu] InitMenu (Lobby) 呼び出し: IsHost={isHost}, _isTransitioning={_lobbyRoom?._isTransitioning}");
+
+            if (!_isLobbyInitialized)
+            {
+                if (PrivacyToggleButton != null && _roomUI != null)
+                {
+                    PrivacyToggleButton.Pressed += _roomUI.OnPrivacyToggleButtonPressed;
+                }
+
+                if (StartGameButton != null)
+                {
+                    StartGameButton?.Pressed += OnStartGameButtonPressed;
+                }
+
+                if (LeaveButton != null)
+                {
+                    LeaveButton?.Pressed += OnLeaveButtonPressed;
+                }
+
+                _isLobbyInitialized = true;
+            }
 
             if (PrivacyToggleButton != null)
             {
-                PrivacyToggleButton.Pressed += _roomUI.OnPrivacyToggleButtonPressed;
-                PrivacyToggleButton.Disabled = !SessionManager.Instance.IsHost;
+                PrivacyToggleButton.Visible = true;
+                PrivacyToggleButton.Disabled = !isHost;
             }
 
             if (StartGameButton != null)
             {
-                StartGameButton.Pressed += async () => {
-                    GD.Print("🖱️ [LobbyMenu] スタートボタンが押されました。");
-                    if (SessionManager.Instance.IsHost && !lobbyRoom._isTransitioning)
-                    {
-                        RealtimeLobbySender.LobbySendStartGame();
-                        await lobbyRoom.TriggerCountdownAndTransition(); 
-                    }
-                };
-                StartGameButton.Disabled = !SessionManager.Instance.IsHost;
+                StartGameButton.Visible = true;
+                StartGameButton.Disabled = !isHost;
             }
 
             if (LeaveButton != null)
             {
-                LeaveButton?.Pressed += async () => {
-                    GD.Print("🖱️ [LobbyMenu] 退出ボタンが押されました。");
-                    RealtimeLobbySender.LobbySendLeave();
-                    await LobbyNavigation.LeaveLobbyAsync(GetTree(), LeaveButton, lobbyRoom.CleanupEventsPublic);
-                };
+                LeaveButton.Visible = true;
+                LeaveButton.Disabled = false;
             }
 
-            _ = _roomUI.UpdatePrivacyButtonVisual(SessionManager.Instance.IsPublic);
+            if (_roomUI != null && SessionManager.Instance != null)
+            {
+                _ = _roomUI.UpdatePrivacyButtonVisual(SessionManager.Instance.IsPublic);
+            }
+        }
+
+        private async void OnStartGameButtonPressed()
+        {
+            bool isHost = SessionManager.Instance != null && SessionManager.Instance.IsHost;
+            bool isTransitioning = _lobbyRoom != null && _lobbyRoom._isTransitioning;
+            GD.Print($"🖱️ [LobbyMenu] スタートボタンが押されました: IsHost={isHost}, _isTransitioning={isTransitioning}, Disabled={StartGameButton?.Disabled}");
+
+            if (!isHost)
+            {
+                GD.Print("⚠️ [LobbyMenu] ホストではないためゲーム開始できません。");
+                return;
+            }
+
+            if (_lobbyRoom == null)
+            {
+                GD.PrintErr("❌ [LobbyMenu] _lobbyRoom が null です。");
+                return;
+            }
+
+            if (isTransitioning)
+            {
+                GD.Print("⚠️ [LobbyMenu] すでに遷移処理中（_isTransitioning == true）のため無視されました。");
+                return;
+            }
+
+            RealtimeLobbySender.LobbySendStartGame();
+            await _lobbyRoom.TriggerCountdownAndTransition();
+        }
+
+        private async void OnLeaveButtonPressed()
+        {
+            GD.Print("🖱️ [LobbyMenu] 退出ボタンが押されました。");
+            RealtimeLobbySender.LobbySendLeave();
+            if (_lobbyRoom != null && LeaveButton != null)
+            {
+                await LobbyNavigation.LeaveLobbyAsync(GetTree(), LeaveButton, _lobbyRoom.CleanupEventsPublic);
+            }
         }
 
         public void InitMenuForGame(RealtimeConnection connection, string myPlayerId)
         {
+            isLobby = false;
             GD.Print("🖥️ [LobbyMenu] InitMenuForGame (MainGame) が呼び出されました。");
 
             if (PrivacyToggleButton != null) PrivacyToggleButton?.Visible = false;
@@ -88,7 +146,7 @@ namespace SKNewRoles2.Lobby.UI
             {
                 LeaveButton?.Pressed += async () => {
                     GD.Print("🖱️ [LobbyMenu] ゲーム本番から退出します。退出ブロードキャストを送信します。");
-                    
+
                     Node currentScene = GetTree()?.CurrentScene;
                     Node victoryManager = currentScene?.GetNode<Node>("VictoryManager");
                     if (victoryManager != null && !string.IsNullOrEmpty(myPlayerId))
@@ -100,7 +158,7 @@ namespace SKNewRoles2.Lobby.UI
                     if (connection != null && !string.IsNullOrEmpty(myPlayerId))
                     {
                         await RealtimeBroadcaster.SendLeaveAsync(connection, myPlayerId);
-                        await Task.Delay(100); 
+                        await Task.Delay(100);
                     }
 
                     LobbyNavigation.LeaveLobbyCleanup(GetTree(), () => {}, "res://Scenes/LobbySelect.tscn");

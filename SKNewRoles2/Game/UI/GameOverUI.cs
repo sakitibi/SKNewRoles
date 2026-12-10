@@ -76,11 +76,18 @@ namespace SKNewRoles2.Game.UI
 			MoveToFront();
 			Input.MouseMode = Input.MouseModeEnum.Visible;
 		}
-		private void OnBackToLobbyPressed()
-		{
-			GD.Print("[GameOverUI] LobbyRoom3Dへ直接戻ります。");
-			GetTree().ChangeSceneToFile("res://Scenes/LobbyRoom3D.tscn");
-		}
+			private void OnBackToLobbyPressed()
+			{
+				if (_backToLobbyButton != null)
+				{
+					_backToLobbyButton?.Disabled = true;
+				}
+
+				Visible = false;
+				GD.Print("[GameOverUI] LobbyRoom3Dへ戻ります。");
+
+				GetTree().ChangeSceneToFile("res://Scenes/LobbyRoom3D.tscn");
+			}
 	}
 
 	public class PlayerStatusInfo
