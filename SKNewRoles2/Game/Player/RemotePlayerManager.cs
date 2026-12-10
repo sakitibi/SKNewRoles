@@ -215,7 +215,7 @@ namespace SKNewRoles2.Game.Player
 
 		private void UpdateAllPlayersVisibility()
 		{
-			foreach (var kvp in _otherPlayers)
+			foreach (KeyValuePair<string, Node3D> kvp in _otherPlayers)
 			{
 				if (IsInstanceValid(kvp.Value))
 				{

@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Threading.Tasks;
 using Godot;
 using SKNewRoles2.Game.Role;
@@ -24,9 +23,6 @@ namespace SKNewRoles2.Game
             PlayerManager playerManager
         )
         {
-            Stopwatch totalSw = Stopwatch.StartNew();
-            Stopwatch stepSw = new();
-
             try
             {
                 if (connection == null) GD.PrintErr("❌ [GameInitializer] 引数 'connection' が null です！");
@@ -38,10 +34,7 @@ namespace SKNewRoles2.Game
                 // WebSocket 接続 / チャンネル参加
                 if (connection != null)
                 {
-                    stepSw.Restart();
                     bool isConnected = await connection.EnsureConnectedAsync();
-                    stepSw.Stop();
-                    GD.Print($"⏱️ [Perf][GameInitializer] 1. EnsureConnectedAsync: {stepSw.ElapsedMilliseconds} ms (connected={isConnected})");
 
                     if (!isConnected)
                     {
@@ -50,7 +43,6 @@ namespace SKNewRoles2.Game
                 }
 
                 // RoleManager / PlayerManager 初期化
-                stepSw.Restart();
                 Node roleNode = scene?.GetNodeOrNull<Node>("RoleManager");
                 if (roleNode == null)
                 {
@@ -59,8 +51,6 @@ namespace SKNewRoles2.Game
 
                 roleManager?.Initialize(roleNode, connection);
                 playerManager?.InitializePlayerManager();
-                stepSw.Stop();
-                GD.Print($"⏱️ [Perf][GameInitializer] 2. Role & PlayerManager 初期化: {stepSw.ElapsedMilliseconds} ms");
 
                 string myUserId = MainGameScene.GetMyUserId();
                 if (string.IsNullOrEmpty(myUserId))
@@ -71,19 +61,13 @@ namespace SKNewRoles2.Game
                 // RemotePlayerManager 初期化
                 if (remotePlayerManager != null)
                 {
-                    stepSw.Restart();
                     await remotePlayerManager.Initialize(opponentScene, myUserId, connection, scene, playerSpawner);
-                    stepSw.Stop();
-                    GD.Print($"⏱️ [Perf][GameInitializer] 3. RemotePlayerManager.Initialize: {stepSw.ElapsedMilliseconds} ms");
                 }
 
                 // 初期チャンク読み込み待機
                 if (chunkManager != null)
                 {
-                    stepSw.Restart();
                     await ChunkLoader.WaitForInitialChunksLoadedAsync(chunkManager);
-                    stepSw.Stop();
-                    GD.Print($"⏱️ [Perf][GameInitializer] 4. WaitForInitialChunksLoadedAsync: {stepSw.ElapsedMilliseconds} ms");
                 }
                 else
                 {
@@ -97,10 +81,7 @@ namespace SKNewRoles2.Game
                     GD.Print("👑 [GameInitializer] ホストとして全員の役職割り当てを開始します。");
                     if (roleManager != null)
                     {
-                        stepSw.Restart();
                         await roleManager.AssignRolesToAllPlayers(myUserId);
-                        stepSw.Stop();
-                        GD.Print($"⏱️ [Perf][GameInitializer] 5. AssignRolesToAllPlayers (Host): {stepSw.ElapsedMilliseconds} ms");
                     }
                 }
                 else
@@ -111,10 +92,7 @@ namespace SKNewRoles2.Game
                 // 役職受信待機
                 if (roleManager != null)
                 {
-                    stepSw.Restart();
                     bool received = await roleManager.WaitForRoleAssignedAsync(timeoutMs: 1000000);
-                    stepSw.Stop();
-                    GD.Print($"⏱️ [Perf][GameInitializer] 6. WaitForRoleAssignedAsync: {stepSw.ElapsedMilliseconds} ms (received={received})");
 
                     if (!received)
                     {
@@ -129,12 +107,7 @@ namespace SKNewRoles2.Game
             }
             finally
             {
-                stepSw.Restart();
                 uiController?.HideLoadingScene();
-                stepSw.Stop();
-                totalSw.Stop();
-                GD.Print($"[Perf][GameInitializer] 7. HideLoadingScene: {stepSw.ElapsedMilliseconds} ms");
-                GD.Print($"[Perf][GameInitializer] InitializeAsync 合計時間: {totalSw.ElapsedMilliseconds} ms");
             }
         }
     }
