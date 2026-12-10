@@ -7,16 +7,16 @@ namespace SKNewRoles2.Lobby
 {
     public static class LobbyCountdownManager
     {
-        public static Control Overlay { set; get; } = new()
+        private static Control CreateOverlay() => new()
         {
             AnchorLeft = 0,
             AnchorTop = 0,
             AnchorRight = 1,
-            AnchorBottom = 1
+            AnchorBottom = 1,
+            MouseFilter = Control.MouseFilterEnum.Stop
         };
 
-        // 中央に配置するカウントダウン用画像
-        public static TextureRect CountdownTextureRect { set; get; } = new()
+        private static TextureRect CreateCountdownTextureRect() => new()
         {
             AnchorLeft = 0.5f,
             AnchorTop = 0.5f,
@@ -26,52 +26,85 @@ namespace SKNewRoles2.Lobby
             GrowVertical = Control.GrowDirection.Both,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            CustomMinimumSize = new Vector2(700, 700),
-            PivotOffset = new Vector2(350, 350),
+            CustomMinimumSize = new(700, 700),
+            PivotOffset = new(350, 350),
         };
+
         /// <summary>
         /// 画面中央に3秒間のカウントダウン画像を順番に表示し、その後にゲームステージへ遷移します
         /// </summary>
         public static async Task StartCountdownAndTransitionAsync(
-            Node3D lobbyRoomNode, 
-            Button startGameButton, 
-            Button leaveButton, 
-            IEnumerable<string> remotePlayerIds, 
+            Node3D lobbyRoomNode,
+            Button startGameButton,
+            Button leaveButton,
+            IEnumerable<string> remotePlayerIds,
             Action cleanupAction
         )
         {
             if (!GodotObject.IsInstanceValid(lobbyRoomNode) || !lobbyRoomNode.IsInsideTree()) return;
             GD.Print("開始カウントダウンを始めます。");
 
-            // ボタンなどを無効化
             if (startGameButton != null && GodotObject.IsInstanceValid(startGameButton)) startGameButton.Disabled = true;
             if (leaveButton != null && GodotObject.IsInstanceValid(leaveButton)) leaveButton.Disabled = true;
 
-            Overlay.AddChild(CountdownTextureRect);
-            lobbyRoomNode.AddChild(Overlay);
+            Control overlay = CreateOverlay();
+            TextureRect countdownTextureRect = CreateCountdownTextureRect();
+            overlay.AddChild(countdownTextureRect);
+            lobbyRoomNode.AddChild(overlay);
 
-            string[] counts = ["3", "2", "1"];
-            foreach (string countStr in counts)
+            try
             {
-                if (!GodotObject.IsInstanceValid(lobbyRoomNode)) break;
-
-                string imagePath = $"user://game_asset/UI/countdown_{countStr}.png";
-
-                if (FileAccess.FileExists(imagePath))
+                string[] counts = ["3", "2", "1"];
+                foreach (string countStr in counts)
                 {
-                    Image img = Image.LoadFromFile(ProjectSettings.GlobalizePath(imagePath));
-                    CountdownTextureRect.Texture = ImageTexture.CreateFromImage(img);
+                    if (!GodotObject.IsInstanceValid(lobbyRoomNode) || !lobbyRoomNode.IsInsideTree())
+                    {
+                        GD.Print("⚠️ [LobbyCountdownManager] カウントダウン中に lobbyRoomNode が無効になったため中断します。");
+                        return;
+                    }
+
+                    string imagePath = $"user://game_asset/UI/countdown_{countStr}.png";
+
+                    if (FileAccess.FileExists(imagePath))
+                    {
+                        string globalPath = ProjectSettings.GlobalizePath(imagePath);
+                        Image img = Image.LoadFromFile(globalPath);
+                        if (img != null && !img.IsEmpty() && GodotObject.IsInstanceValid(countdownTextureRect))
+                        {
+                            countdownTextureRect.Texture = ImageTexture.CreateFromImage(img);
+                        }
+                        else
+                        {
+                            GD.PrintErr($"⚠️ [LobbyCountdownManager] 画像の読み込みに失敗しました: {imagePath}");
+                        }
+                    }
+                    else
+                    {
+                        GD.PrintErr($"⚠️ [LobbyCountdownManager] ファイルが存在しません: {imagePath}");
+                    }
+
+                    SceneTree tree = lobbyRoomNode.GetTree();
+                    if (tree == null) return;
+
+                    await lobbyRoomNode.ToSignal(tree.CreateTimer(1.0f), SceneTreeTimer.SignalName.Timeout);
                 }
-                else
+
+                if (!GodotObject.IsInstanceValid(lobbyRoomNode) || !lobbyRoomNode.IsInsideTree())
                 {
-                    GD.PrintErr($"⚠️ [LobbyCountdownManager] ファイルが存在しません: {imagePath}");
+                    GD.Print("⚠️ [LobbyCountdownManager] カウントダウン完了時に lobbyRoomNode が無効なため遷移をスキップします。");
+                    return;
                 }
-                
-                // 1秒待機
-                await lobbyRoomNode.ToSignal(lobbyRoomNode.GetTree().CreateTimer(1.0f), SceneTreeTimer.SignalName.Timeout);
+
+                GD.Print("🚀 [LobbyCountdownManager] カウントダウン完了。ゲームステージへ遷移します。");
+                LobbyNavigation.TransitionToGameStage(lobbyRoomNode.GetTree(), remotePlayerIds, cleanupAction);
             }
-
-            LobbyNavigation.TransitionToGameStage(lobbyRoomNode.GetTree(), remotePlayerIds, cleanupAction);
+            finally
+            {
+                if (GodotObject.IsInstanceValid(overlay))
+                {
+                    overlay.QueueFree();
+                }
+            }
         }
     }
 }
