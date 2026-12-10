@@ -138,8 +138,8 @@ namespace SKNewRoles2.Game
 
 			LoadUsernamesFromLobbyManager();
 
-			_hotbarManager = GetNodeOrNull<HotbarManager>("HotbarManager");
-			_hotbarNode = GetNodeOrNull<Node>("Hotbar");
+			_hotbarManager = GetNode<HotbarManager>("HotbarManager");
+			_hotbarNode = GetNode<Node>("Hotbar");
 			if (_hotbarManager != null)
 			{
 				_hotbarManager.Initialize(this, _hotbarNode);

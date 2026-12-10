@@ -5,11 +5,13 @@ using SKNewRoles2.Game.Role;
 using SKNewRoles2.Game.Network;
 using SKNewRoles2.Game.Player;
 using SKNewRoles2.SessionManagerSystem;
+using System.Diagnostics;
 
 namespace SKNewRoles2.Game
 {
     public class GameInitializer
     {
+        private static readonly Stopwatch _sw;
         public static async Task InitializeAsync(
             MainGameScene scene,
             RealtimeConnection connection,
@@ -30,6 +32,8 @@ namespace SKNewRoles2.Game
                 if (remotePlayerManager == null) GD.PrintErr("❌ [GameInitializer] 引数 'remotePlayerManager' が null です！");
                 if (scene == null) GD.PrintErr("❌ [GameInitializer] 引数 'scene' が null です！");
                 if (chunkManager == null) GD.PrintErr("❌ [GameInitializer] 引数 'chunkManager' が null です！");
+
+                _sw.Start();
 
                 if (connection != null)
                 {
@@ -90,6 +94,9 @@ namespace SKNewRoles2.Game
                         roleState.ApplyRole(0, 0);
                     }
                 }
+
+                _sw.Stop();
+                GD.Print($"MainGame初期化時間: {_sw.ElapsedMilliseconds}ミリ秒");
             }
             catch (Exception ex)
             {
