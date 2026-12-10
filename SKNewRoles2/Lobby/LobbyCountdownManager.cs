@@ -41,6 +41,7 @@ namespace SKNewRoles2.Lobby
         )
         {
             if (!GodotObject.IsInstanceValid(lobbyRoomNode) || !lobbyRoomNode.IsInsideTree()) return;
+            GD.Print("開始カウントダウンを始めます。");
 
             // ボタンなどを無効化
             if (startGameButton != null && GodotObject.IsInstanceValid(startGameButton)) startGameButton.Disabled = true;

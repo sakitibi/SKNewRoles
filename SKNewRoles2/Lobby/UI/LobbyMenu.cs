@@ -54,12 +54,12 @@ namespace SKNewRoles2.Lobby.UI
 
             if (StartGameButton != null)
             {
-                StartGameButton.Pressed += () => {
+                StartGameButton.Pressed += async () => {
                     GD.Print("🖱️ [LobbyMenu] スタートボタンが押されました。");
                     if (SessionManager.Instance.IsHost && !lobbyRoom._isTransitioning)
                     {
                         RealtimeLobbySender.LobbySendStartGame();
-                        _ = lobbyRoom.TriggerCountdownAndTransition(); 
+                        await lobbyRoom.TriggerCountdownAndTransition(); 
                     }
                 };
                 StartGameButton.Disabled = !SessionManager.Instance.IsHost;

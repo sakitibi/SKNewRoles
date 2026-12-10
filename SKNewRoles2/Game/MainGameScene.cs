@@ -120,7 +120,7 @@ namespace SKNewRoles2.Game
 			}
 
 			_menuManager = new(this, _menuScene, _playerHandler, _connection, myId);
-			_victoryHandler = new(this, _connection, _menuManager);
+			_victoryHandler = new(this, _connection, _menuManager, _playerHandler);
 			_victoryHandler.Initialize();
 
 			await GameInitializer.InitializeAsync(

@@ -6,7 +6,7 @@ using SKNewRoles2.Game.UI;
 
 namespace SKNewRoles2.Game.Player.Handler
 {
-    public class MainGameVictoryHandler(MainGameScene scene, RealtimeConnection connection, GameMenuManager gameMenuManager)
+    public class MainGameVictoryHandler(MainGameScene scene, RealtimeConnection connection, GameMenuManager gameMenuManager, MainGamePlayerHandler playerHandler)
     {
         private Node _victoryManager;
         private bool _isGameOverShown = false;
@@ -164,6 +164,15 @@ namespace SKNewRoles2.Game.Player.Handler
             }
 
             GD.Print($"🖥️ [ShowGameOverUI] UIController へ画面表示を指示します (プレイヤー数: {playersStatusMap.Count}件)");
+
+            if (playerHandler.MyPlayerInstance != null)
+            {
+                playerHandler.MyPlayerInstance?.Call("set_movement_enabled", false);
+            }
+            else
+            {
+                GD.PrintErr("エラー: MyPlayerInstanceがnullです!");
+            }
             
             if (scene.UIController != null)
             {
