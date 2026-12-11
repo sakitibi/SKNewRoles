@@ -8,7 +8,10 @@
 using namespace godot;
 
 SkinPainter::SkinPainter() {}
-SkinPainter::~SkinPainter() {}
+
+SkinPainter::~SkinPainter() {
+    clear_resources(true);
+}
 
 void SkinPainter::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_atlas_shader", "p_shader"), &SkinPainter::set_atlas_shader);
@@ -20,6 +23,72 @@ void SkinPainter::_bind_methods() {
     ClassDB::bind_method(D_METHOD("apply_preset_to_all_parts", "equipped_presets"), &SkinPainter::apply_preset_to_all_parts);
 }
 
+void SkinPainter::_notification(int p_what) {
+    if (p_what == NOTIFICATION_EXIT_TREE || p_what == NOTIFICATION_PREDELETE) {
+        clear_resources(p_what == NOTIFICATION_PREDELETE);
+    }
+}
+
+void SkinPainter::clear_resources(bool clear_shader) {
+    for (auto &pair : part_meshes) {
+        MeshInstance3D *mesh = pair.second;
+        if (mesh != nullptr && mesh->is_inside_tree()) {
+            Ref<Material> current_override = mesh->get_material_override();
+            auto mat_it = part_materials.find(pair.first);
+            if (mat_it != part_materials.end() && current_override == mat_it->second) {
+                mesh->set_material_override(Ref<Material>());
+            }
+        }
+    }
+
+    part_meshes.clear();
+
+    for (auto &pair : part_materials) {
+        if (pair.second.is_valid()) {
+            pair.second->set_shader_parameter("texture_albedo", Variant());
+            pair.second.unref();
+        }
+    }
+    part_materials.clear();
+
+    for (auto &pair : part_textures) {
+        if (pair.second.is_valid()) {
+            pair.second.unref();
+        }
+    }
+    part_textures.clear();
+
+    for (auto &pair : part_images) {
+        if (pair.second.is_valid()) {
+            pair.second.unref();
+        }
+    }
+    part_images.clear();
+
+    if (clear_shader && atlas_shader.is_valid()) {
+        atlas_shader.unref();
+    }
+}
+
+void SkinPainter::get_part_spec(const String &part_name, Vector2i &out_res, Vector2 &out_box_size) const {
+    out_res = Vector2i(32, 16);
+    out_box_size = Vector2(8.0f, 8.0f);
+
+    if (part_name == "Head") {
+        out_res = Vector2i(32, 16);
+        out_box_size = Vector2(8.0f, 8.0f);
+    } else if (part_name == "Body") {
+        out_res = Vector2i(24, 16);
+        out_box_size = Vector2(4.0f, 8.0f);
+    } else if (part_name == "RightArm" || part_name == "LeftArm") {
+        out_res = Vector2i(16, 16);
+        out_box_size = Vector2(4.0f, 4.0f);
+    } else if (part_name == "RightLeg" || part_name == "LeftLeg") {
+        out_res = Vector2i(16, 16);
+        out_box_size = Vector2(4.0f, 4.0f);
+    }
+}
+
 void SkinPainter::set_atlas_shader(const Ref<Shader> &p_shader) {
     atlas_shader = p_shader;
 }
@@ -29,6 +98,8 @@ Ref<Shader> SkinPainter::get_atlas_shader() const {
 }
 
 void SkinPainter::initialize(Node3D *target_model) {
+    clear_resources(false);
+
     setup_part(target_model, "SkinModel/Head");
     setup_part(target_model, "SkinModel/Body");
     setup_part(target_model, "SkinModel/RightArm");
@@ -39,24 +110,15 @@ void SkinPainter::initialize(Node3D *target_model) {
 
 void SkinPainter::setup_part(Node3D *root, const String &node_path) {
     if (!root) return;
-    
+
     MeshInstance3D *mesh_instance = Object::cast_to<MeshInstance3D>(root->get_node_or_null(node_path));
     if (!mesh_instance) return;
 
     String part_name = mesh_instance->get_name();
 
-    Vector2i res(32, 16);
-    Vector2 box_size(8.0f, 8.0f);
-
-    if (part_name == "Head") {
-        res = Vector2i(32, 16); box_size = Vector2(8.0f, 8.0f);
-    } else if (part_name == "Body") {
-        res = Vector2i(24, 16); box_size = Vector2(4.0f, 8.0f);
-    } else if (part_name == "RightArm" || part_name == "LeftArm") {
-        res = Vector2i(16, 16); box_size = Vector2(4.0f, 4.0f);
-    } else if (part_name == "RightLeg" || part_name == "LeftLeg") {
-        res = Vector2i(16, 16); box_size = Vector2(4.0f, 4.0f);
-    }
+    Vector2i res;
+    Vector2 box_size;
+    get_part_spec(part_name, res, box_size);
 
     Ref<Image> image = Image::create_empty(res.x, res.y, false, Image::FORMAT_RGBA8);
     if (image.is_valid()) {
@@ -86,6 +148,7 @@ void SkinPainter::setup_part(Node3D *root, const String &node_path) {
 
         mesh_instance->set_material_override(mat);
 
+        part_meshes[part_name] = mesh_instance;
         part_images[part_name] = image;
         part_textures[part_name] = dyn_texture;
         part_materials[part_name] = mat;
@@ -119,32 +182,29 @@ bool SkinPainter::apply_preset_to_part(const String &part_name, const String &re
         loaded_image->convert(Image::FORMAT_RGBA8);
     }
 
-    Vector2i target_res(32, 16);
-    Vector2 box_size(8.0f, 8.0f);
-
-    if (part_name == "Head") {
-        target_res = Vector2i(32, 16); box_size = Vector2(8.0f, 8.0f);
-    } else if (part_name == "Body") {
-        target_res = Vector2i(24, 16); box_size = Vector2(4.0f, 8.0f);
-    } else if (part_name == "RightArm" || part_name == "LeftArm") {
-        target_res = Vector2i(16, 16); box_size = Vector2(4.0f, 4.0f);
-    } else if (part_name == "RightLeg" || part_name == "LeftLeg") {
-        target_res = Vector2i(16, 16); box_size = Vector2(4.0f, 4.0f);
-    }
+    Vector2i target_res;
+    Vector2 box_size;
+    get_part_spec(part_name, target_res, box_size);
 
     if (loaded_image->get_width() != target_res.x || loaded_image->get_height() != target_res.y) {
         loaded_image->resize(target_res.x, target_res.y, Image::INTERPOLATE_NEAREST);
     }
 
-    Ref<ImageTexture> new_texture = ImageTexture::create_from_image(loaded_image);
-
     part_images[part_name] = loaded_image;
-    part_textures[part_name] = new_texture;
+
+    Ref<ImageTexture> existing_tex = part_textures[part_name];
+    if (existing_tex.is_valid() && existing_tex->get_width() == loaded_image->get_width() && existing_tex->get_height() == loaded_image->get_height() && existing_tex->get_format() == loaded_image->get_format()) {
+        existing_tex->update(loaded_image);
+    } else {
+        Ref<ImageTexture> new_texture = ImageTexture::create_from_image(loaded_image);
+        part_textures[part_name] = new_texture;
+        existing_tex = new_texture;
+    }
 
     auto it = part_materials.find(part_name);
     if (it != part_materials.end() && it->second.is_valid()) {
         Ref<ShaderMaterial> mat = it->second;
-        mat->set_shader_parameter("texture_albedo", new_texture);
+        mat->set_shader_parameter("texture_albedo", existing_tex);
         mat->set_shader_parameter("texture_size", Vector2(target_res.x, target_res.y));
         mat->set_shader_parameter("box_size", box_size);
     }
