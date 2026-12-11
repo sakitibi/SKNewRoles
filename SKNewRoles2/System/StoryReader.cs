@@ -2,7 +2,6 @@ using Godot;
 using SKNewRoles2.Game.BGM;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
@@ -18,12 +17,10 @@ namespace SKNewRoles2.SNRSystem
         private Button _skipButton;
         private BGMManager _bgmManager;
         private ButtonAnimation _buttonAnimation;
-        private static MemoryStream _inputStream;
-        private static BrotliStream _brotliStream;
-        private static MemoryStream _outputStream;
 
         private List<string> _storyPages = [];
         private int _currentPageIndex = 0;
+        private bool _isTransitioning = false;
 
         private const string DefaultStoryPath = "res://Resources/Stories/first_story.txt.br";
         private const string ModStoryPath = "user://mods/first_story.br";
@@ -36,11 +33,17 @@ namespace SKNewRoles2.SNRSystem
             _bgmManager = GetNode<BGMManager>("BGMManager");
             _buttonAnimation = GetNode<ButtonAnimation>("ButtonAnimation");
 
-            _nextButton.Pressed += OnNextButtonPressed;
-            _skipButton.Pressed += OnSkipButtonPressed;
+            if (_nextButton != null)
+            {
+                _nextButton.Pressed += OnNextButtonPressed;
+                _buttonAnimation?.SetupButtonAnimation(_nextButton);
+            }
 
-            _buttonAnimation.SetupButtonAnimation(_nextButton);
-            _buttonAnimation.SetupButtonAnimation(_skipButton);
+            if (_skipButton != null)
+            {
+                _skipButton.Pressed += OnSkipButtonPressed;
+                _buttonAnimation?.SetupButtonAnimation(_skipButton);
+            }
 
             await LoadStoryData();
             ShowCurrentPage();
@@ -50,13 +53,13 @@ namespace SKNewRoles2.SNRSystem
         {
             string targetPath = DefaultStoryPath;
 
-            if (Godot.FileAccess.FileExists(ModStoryPath))
+            if (FileAccess.FileExists(ModStoryPath))
             {
                 targetPath = ModStoryPath;
                 GD.Print("[StoryReader] MODストーリー(.br)を検知しました: " + ModStoryPath);
             }
 
-            if (!Godot.FileAccess.FileExists(targetPath))
+            if (!FileAccess.FileExists(targetPath))
             {
                 GD.PrintErr("[StoryReader] ストーリーファイルが見つかりません: " + targetPath);
                 _storyPages = ["ストーリーファイルの読み込みに失敗しました。"];
@@ -65,10 +68,20 @@ namespace SKNewRoles2.SNRSystem
 
             try
             {
-                Godot.FileAccess file = Godot.FileAccess.Open(targetPath, Godot.FileAccess.ModeFlags.Read);
-                byte[] compressedBytes = file.GetBuffer((long)file.GetLength());
+                byte[] compressedBytes;
+                using (FileAccess file = FileAccess.Open(targetPath, FileAccess.ModeFlags.Read))
+                {
+                    if (file == null)
+                    {
+                        GD.PrintErr("[StoryReader] ストーリーファイルを開けませんでした: " + targetPath);
+                        _storyPages = ["ストーリーファイルの読み込みに失敗しました。"];
+                        return;
+                    }
 
-                string decompressedText = await DecompressBrotli(compressedBytes);
+                    compressedBytes = file.GetBuffer((long)file.GetLength());
+                }
+
+                string decompressedText = await DecompressBrotliAsync(compressedBytes);
 
                 _storyPages.Clear();
 
@@ -96,14 +109,14 @@ namespace SKNewRoles2.SNRSystem
             }
         }
 
-        private static async Task<string> DecompressBrotli(byte[] compressedData)
+        private static async Task<string> DecompressBrotliAsync(byte[] compressedData)
         {
-            _inputStream = new MemoryStream(compressedData);
-            _brotliStream = new BrotliStream(_inputStream, CompressionMode.Decompress);
-            _outputStream = new();
-            
-            _brotliStream.CopyTo(_outputStream);
-            byte[] decompressedBytes = _outputStream.ToArray();
+            using System.IO.MemoryStream inputStream = new(compressedData);
+            using BrotliStream brotliStream = new(inputStream, CompressionMode.Decompress);
+            using System.IO.MemoryStream outputStream = new();
+
+            await brotliStream.CopyToAsync(outputStream);
+            byte[] decompressedBytes = outputStream.ToArray();
 
             return Encoding.UTF8.GetString(decompressedBytes);
         }
@@ -112,9 +125,12 @@ namespace SKNewRoles2.SNRSystem
         {
             if (_currentPageIndex < _storyPages.Count)
             {
-                _storyLabel.Text = _storyPages[_currentPageIndex];
+                if (_storyLabel != null)
+                {
+                    _storyLabel?.Text = _storyPages[_currentPageIndex];
+                }
 
-                if (_currentPageIndex == _storyPages.Count - 1)
+                if (_currentPageIndex == _storyPages.Count - 1 && _nextButton != null)
                 {
                     _nextButton.Text = "次へ進む";
                 }
@@ -125,29 +141,57 @@ namespace SKNewRoles2.SNRSystem
             }
         }
 
-        private async void OnNextButtonPressed()
+        private void OnNextButtonPressed()
         {
-            uint[] buttonClickSoundIdx = [5];
-            _ = _bgmManager.PlayBgm(2.0f, buttonClickSoundIdx, false);
+            if (_isTransitioning) return;
+
+            uint[] buttonClickSoundIdx = [5U];
+            _ = _bgmManager?.PlayBgm(2.0f, buttonClickSoundIdx, false);
             _currentPageIndex++;
             ShowCurrentPage();
         }
 
         private async void OnSkipButtonPressed()
         {
+            if (_isTransitioning) return;
+            _isTransitioning = true;
+
+            if (_nextButton != null) _nextButton?.Disabled = true;
+            if (_skipButton != null) _skipButton?.Disabled = true;
+
             uint[] buttonClickSoundIdx = [5];
-            _ = _bgmManager.PlayBgm(2.0f, buttonClickSoundIdx, false);
-            await Task.Delay(250); // クリック音を鳴らす為
+            _ = _bgmManager?.PlayBgm(2.0f, buttonClickSoundIdx, false);
+            await Task.Delay(250);
             ProceedToLobbySelect();
         }
 
         private void ProceedToLobbySelect()
         {
+            if (!IsInsideTree()) return;
+
             Error error = GetTree().ChangeSceneToFile("res://Scenes/LobbySelect.tscn");
             if (error != Error.Ok)
             {
+                _isTransitioning = false;
+                if (_nextButton != null) _nextButton?.Disabled = false;
+                if (_skipButton != null) _skipButton?.Disabled = false;
                 GD.PrintErr("ロビー選択画面への遷移に失敗しました: " + error);
             }
+        }
+
+        public override void _ExitTree()
+        {
+            if (_nextButton != null && IsInstanceValid(_nextButton))
+            {
+                _nextButton.Pressed -= OnNextButtonPressed;
+            }
+
+            if (_skipButton != null && IsInstanceValid(_skipButton))
+            {
+                _skipButton.Pressed -= OnSkipButtonPressed;
+            }
+
+            base._ExitTree();
         }
     }
 }
