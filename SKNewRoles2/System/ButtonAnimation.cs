@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 
 namespace SKNewRoles2.SNRSystem
 {
@@ -12,31 +13,78 @@ namespace SKNewRoles2.SNRSystem
         public float MouseExitedDuration = 0.1f;
         public float ButtonDownDuration = 0.05f;
         public float ButtonUpDuration = 0.05f;
-        
-        /// <summary>
-        /// ボタンにホバー時・押下時の滑らかな拡大縮小アニメーションを設定
-        /// </summary>
-        public void SetupButtonAnimation(Button button)
-        {
-            button.PivotOffset = button.Size / 2;
 
-            // マウスホバー時
-            button.MouseEntered += () => AnimateScale(button, MouseEnteredScale, MouseEnteredDuration);
-            // マウス離脱時
-            button.MouseExited += () => AnimateScale(button, MouseExitedScale, MouseExitedDuration);
-            // ボタンを押した瞬間
-            button.ButtonDown += () => AnimateScale(button, ButtonDownScale, ButtonDownDuration);
-            // ボタンを離した時
-            button.ButtonUp += () => AnimateScale(button, ButtonUpScale, ButtonUpDuration);
+        private sealed class ButtonBinding
+        {
+            public Button Button;
+            public System.Action OnMouseEntered;
+            public System.Action OnMouseExited;
+            public System.Action OnButtonDown;
+            public System.Action OnButtonUp;
+            public Tween ActiveTween;
         }
 
-        /// <summary>
-        /// Tweenを使ってスケールを変更する共通メソッド
-        /// </summary>
-        private void AnimateScale(Button button, Vector2 targetScale, double duration)
+        private readonly List<ButtonBinding> _bindings = [];
+
+        public void SetupButtonAnimation(Button button)
         {
-            Tween tween = CreateTween().SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
-            tween.TweenProperty(button, "scale", targetScale, duration);
+            if (button == null || !GodotObject.IsInstanceValid(button)) return;
+
+            button.PivotOffset = button.Size / 2;
+
+            ButtonBinding binding = new() { Button = button };
+            binding.OnMouseEntered = () => AnimateScale(binding, MouseEnteredScale, MouseEnteredDuration);
+            binding.OnMouseExited = () => AnimateScale(binding, MouseExitedScale, MouseExitedDuration);
+            binding.OnButtonDown = () => AnimateScale(binding, ButtonDownScale, ButtonDownDuration);
+            binding.OnButtonUp = () => AnimateScale(binding, ButtonUpScale, ButtonUpDuration);
+
+            button.MouseEntered += binding.OnMouseEntered;
+            button.MouseExited += binding.OnMouseExited;
+            button.ButtonDown += binding.OnButtonDown;
+            button.ButtonUp += binding.OnButtonUp;
+
+            _bindings.Add(binding);
+        }
+
+        private void AnimateScale(ButtonBinding binding, Vector2 targetScale, double duration)
+        {
+            if (!IsInsideTree() || binding?.Button == null || !GodotObject.IsInstanceValid(binding.Button))
+            {
+                return;
+            }
+
+            if (binding.ActiveTween != null && binding.ActiveTween.IsValid())
+            {
+                binding.ActiveTween.Kill();
+            }
+
+            Tween tween = CreateTween()
+                .SetTrans(Tween.TransitionType.Sine)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(binding.Button, "scale", targetScale, duration);
+            binding.ActiveTween = tween;
+        }
+
+        public override void _ExitTree()
+        {
+            foreach (ButtonBinding binding in _bindings)
+            {
+                if (binding.ActiveTween != null && binding.ActiveTween.IsValid())
+                {
+                    binding.ActiveTween.Kill();
+                }
+
+                if (binding.Button != null && GodotObject.IsInstanceValid(binding.Button))
+                {
+                    binding.Button.MouseEntered -= binding.OnMouseEntered;
+                    binding.Button.MouseExited -= binding.OnMouseExited;
+                    binding.Button.ButtonDown -= binding.OnButtonDown;
+                    binding.Button.ButtonUp -= binding.OnButtonUp;
+                }
+            }
+
+            _bindings.Clear();
+            base._ExitTree();
         }
     }
 }

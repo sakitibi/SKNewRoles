@@ -181,6 +181,8 @@ namespace SKNewRoles2.SNRSystem
 
         public override void _ExitTree()
         {
+            _isTransitioning = true;
+
             if (_nextButton != null && IsInstanceValid(_nextButton))
             {
                 _nextButton.Pressed -= OnNextButtonPressed;
@@ -190,6 +192,13 @@ namespace SKNewRoles2.SNRSystem
             {
                 _skipButton.Pressed -= OnSkipButtonPressed;
             }
+
+            _storyPages.Clear();
+            _storyLabel = null;
+            _nextButton = null;
+            _skipButton = null;
+            _bgmManager = null;
+            _buttonAnimation = null;
 
             base._ExitTree();
         }

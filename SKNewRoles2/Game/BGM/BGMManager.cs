@@ -15,6 +15,7 @@ namespace SKNewRoles2.Game.BGM
         private uint[] _currentCandidateIndices = null;
         private bool _isStopping = false;
         private bool _isLoop = true;
+        private int _generation = 0;
 
         public List<string> BgmPaths { get; set; } =
         [
@@ -37,12 +38,12 @@ namespace SKNewRoles2.Game.BGM
 
             if (_bgmPlayer == null)
             {
-                _bgmPlayer = new AudioStreamPlayer
+                _bgmPlayer = new()
                 {
                     Name = "BGMPlayer",
                     Bus = "Master"
                 };
-                
+
                 _bgmPlayer.Finished += OnBgmFinishedLambda;
                 AddChild(_bgmPlayer);
             }
@@ -50,13 +51,20 @@ namespace SKNewRoles2.Game.BGM
 
         private async Task OnBgmFinished()
         {
+            int gen = _generation;
             GD.Print($"🎵 [BGMManager] BGM終了。{WaitDelaySeconds}秒待機してから次の曲を再生します...");
-
-            await ToSignal(GetTree().CreateTimer(WaitDelaySeconds), SceneTreeTimer.SignalName.Timeout);
 
             if (!_isStopping && IsInsideTree() && _isLoop)
             {
-                _ = PlayBgm(_currentVolumeDb, candidates: _currentCandidateIndices, _isLoop);
+                SceneTree tree = GetTree();
+                if (tree == null) return;
+
+                await ToSignal(tree.CreateTimer(WaitDelaySeconds), SceneTreeTimer.SignalName.Timeout);
+
+                if (!_isStopping && gen == _generation && IsInsideTree() && IsInstanceValid(this) && _isLoop)
+                {
+                    _ = PlayBgm(_currentVolumeDb, candidates: _currentCandidateIndices, _isLoop);
+                }
             }
         }
 
@@ -85,6 +93,7 @@ namespace SKNewRoles2.Game.BGM
 
         public async Task PlayBgm(float volumeDb = 0.0f, uint[] candidates = null, bool isLoop = true)
         {
+            _generation++;
             _isStopping = false;
             _currentVolumeDb = volumeDb;
             _currentCandidateIndices = candidates;
@@ -120,7 +129,7 @@ namespace SKNewRoles2.Game.BGM
 
             EnsurePlayerExists(isLoop);
 
-            if (!IsInsideTree())
+            if (!IsInsideTree() || _bgmPlayer == null || !IsInstanceValid(_bgmPlayer))
             {
                 GD.PrintErr("⚠️ [BGMManager] BGMManager 自身がシーンツリーに追加されていません。");
                 return;
@@ -136,24 +145,44 @@ namespace SKNewRoles2.Game.BGM
 
         public void StopBgm()
         {
+            _generation++;
             _isStopping = true;
-            if (_bgmPlayer != null && _bgmPlayer.Playing)
+            if (_bgmPlayer != null && IsInstanceValid(_bgmPlayer))
             {
-                _bgmPlayer.Stop();
-                GD.Print("🎵 [BGMManager] BGMを停止しました。");
+                if (_bgmPlayer.Playing)
+                {
+                    _bgmPlayer.Stop();
+                    GD.Print("🎵 [BGMManager] BGMを停止しました。");
+                }
+                _bgmPlayer.Stream = null;
             }
         }
 
         public void SetVolume(float volumeDb)
         {
             _currentVolumeDb = volumeDb;
-            _bgmPlayer?.VolumeDb = volumeDb;
+            if (_bgmPlayer != null && IsInstanceValid(_bgmPlayer))
+            {
+                _bgmPlayer.VolumeDb = volumeDb;
+            }
         }
+
         public override void _ExitTree()
         {
+            _generation++;
             _isStopping = true;
 
-            _bgmPlayer?.Finished -= OnBgmFinishedLambda;
+            if (_bgmPlayer != null && IsInstanceValid(_bgmPlayer))
+            {
+                _bgmPlayer.Finished -= OnBgmFinishedLambda;
+                _bgmPlayer.Stop();
+                _bgmPlayer.Stream = null;
+            }
+
+            _currentCandidateIndices = null;
+            BgmPaths.Clear();
+
+            base._ExitTree();
         }
 
         private void OnBgmFinishedLambda()
