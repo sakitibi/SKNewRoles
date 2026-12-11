@@ -30,7 +30,7 @@ namespace SKNewRoles2.Lobby
 		private bool _eventsRegistered = false;
 		private readonly BGMManager _bgmManager = new();
 
-		public Color GrassBlockColor { get; set; } = new Color(0.3f, 0.85f, 0.15f, 1.0f);
+		public Color GrassBlockColor { get; set; } = new(0.3f, 0.85f, 0.15f, 1.0f);
 
 		public override async void _Ready()
 		{

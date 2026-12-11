@@ -23,10 +23,10 @@ namespace SKNewRoles2.Lobby.JOIN.Services.Realtime
             string topicName = RealtimeTopicProvider.GetCurrentTopic();
 
             string wsUrl = $"{SessionManager.SupabaseUrl.Replace("https://", "wss://")}/realtime/v1/websocket?apikey={SessionManager.SupabaseAnonKey}&vsn=1.0.0";
-           
-            RealtimeClient = new WebSocketPeer();
+
+            RealtimeClient = new();
             Error err = RealtimeClient.ConnectToUrl(wsUrl);
-           
+
             if (err != Error.Ok)
             {
                 GD.PrintErr("❌ [RealtimeConnection] Supabase Realtime へのWebSocket接続初期化に失敗しました。");

@@ -169,23 +169,7 @@ namespace SKNewRoles2.Game
 				PlayerSpawner.SetPlayerPhysicsEnabled(_playerHandler.MyPlayerInstance, true);
 			}
 
-			if (CustomModLogicAsyncs != null && CustomModLogicAsyncs.Count > 0)
-			{
-				for (int i = 0; i < CustomModLogicAsyncs.Count; i++)
-				{
-					try
-					{
-						if (CustomModLogicAsyncs[i] != null)
-						{
-							await CustomModLogicAsyncs[i].Invoke();
-						}
-					}
-					catch (Exception ex)
-					{
-						GD.PrintErr($"⚠️ [ModLoader] カスタムMOD処理の実行中に例外が発生しました: {ex.Message}");
-					}
-				}
-			}
+			await CustomModLogic.RunCustomModLogic(CustomModLogicAsyncs);
 		}
 
 		public override void _UnhandledInput(InputEvent @event)
