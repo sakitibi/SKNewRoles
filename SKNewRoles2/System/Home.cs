@@ -14,60 +14,98 @@ namespace SKNewRoles2.SNRSystem
             1U, 2U, 3U,
         ];
 
+        private bool _isBusy = false;
+
         public override void _Ready()
         {
             string basePath = "MarginContainer/VBoxContainer/HomePanel/";
-            
-            // 各ボタンノードを取得
+
             _buttonAnimation = GetNode<ButtonAnimation>("ButtonAnimation");
             _startButton = GetNode<Button>(basePath + "StartButton");
             _exitButton = GetNode<Button>(basePath + "ExitButton");
 
-            // ボタンアニメーションのセットアップ
-            _buttonAnimation.SetupButtonAnimation(_startButton);
-            _buttonAnimation.SetupButtonAnimation(_exitButton);
+            if (_startButton != null)
+            {
+                _buttonAnimation?.SetupButtonAnimation(_startButton);
+                _startButton.Pressed += OnStartButtonPressed;
+            }
 
-            // ボタンのクリックイベントを紐付け
-            _startButton.Pressed += OnStartButtonPressed;
-            _exitButton.Pressed += QuitGame;
+            if (_exitButton != null)
+            {
+                _buttonAnimation?.SetupButtonAnimation(_exitButton);
+                _exitButton.Pressed += QuitGame;
+            }
 
             AddChild(_bgmManager);
-
             _ = _bgmManager.PlayBgm(1.0f, BGMList);
         }
 
         private async void OnStartButtonPressed()
         {
-            uint[] buttonClickSoundIdx = [5];
-            _ = _bgmManager.PlayBgm(2.0f, buttonClickSoundIdx, false);
-            await Task.Delay(250); // クリック音を鳴らす為
-            string storyScenePath = "res://Scenes/StoryReader.tscn";
+            if (_isBusy) return;
+            _isBusy = true;
 
+            if (_startButton != null) _startButton?.Disabled = true;
+            if (_exitButton != null) _exitButton?.Disabled = true;
+
+            uint[] buttonClickSoundIdx = [5U];
+            _ = _bgmManager.PlayBgm(2.0f, buttonClickSoundIdx, false);
+            await Task.Delay(250);
+
+            if (!IsInsideTree()) return;
+
+            string storyScenePath = "res://Scenes/StoryReader.tscn";
             Error error = GetTree().ChangeSceneToFile(storyScenePath);
-            
+
             if (error != Error.Ok)
             {
+                _isBusy = false;
+                if (_startButton != null) _startButton?.Disabled = false;
+                if (_exitButton != null) _exitButton?.Disabled = false;
                 GD.PrintErr("シーンの切り替えに失敗しました: " + error);
             }
         }
 
         private async void QuitGame()
         {
-            uint[] buttonClickSoundIdx = [5];
+            if (_isBusy) return;
+            _isBusy = true;
+
+            if (_startButton != null) _startButton?.Disabled = true;
+            if (_exitButton != null) _exitButton?.Disabled = true;
+
+            uint[] buttonClickSoundIdx = [5U];
             _ = _bgmManager.PlayBgm(2.0f, buttonClickSoundIdx, false);
-            await Task.Delay(250); // クリック音を鳴らす為
+            await Task.Delay(250);
+
+            if (!IsInsideTree()) return;
             GetTree().Quit();
         }
 
         public override void _ExitTree()
         {
-            _startButton?.Pressed -= OnStartButtonPressed;
-            _exitButton?.Pressed -= QuitGame;
+            _isBusy = true;
 
-            if(_bgmManager != null && _bgmManager.IsInsideTree())
+            if (_startButton != null && IsInstanceValid(_startButton))
             {
-                _bgmManager.QueueFree();
+                _startButton.Pressed -= OnStartButtonPressed;
             }
+
+            if (_exitButton != null && IsInstanceValid(_exitButton))
+            {
+                _exitButton.Pressed -= QuitGame;
+            }
+
+            if (_bgmManager != null && IsInstanceValid(_bgmManager))
+            {
+                _bgmManager.StopBgm();
+                if (_bgmManager.IsInsideTree())
+                {
+                    _bgmManager.QueueFree();
+                }
+            }
+
+            base._ExitTree();
         }
     }
 }
