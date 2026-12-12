@@ -128,7 +128,7 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
 ) {
     auto start_time = std::chrono::high_resolution_clock::now();
 
-    std::unordered_set<Vector3i, NativeVector3iHash> local_neighbor_stairs;
+    LocalStairSet local_neighbor_stairs;
     if (world_stair_blocks && stair_mutex) {
         std::lock_guard<std::mutex> lock(*stair_mutex);
         int min_x = chunk_origin.x - 1;
