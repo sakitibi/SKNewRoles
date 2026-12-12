@@ -106,22 +106,52 @@ BlockMeshData BlockMeshCache::load_single_block_mesh(const String &scene_path) {
     }
 
     if (!found_any_named_face) {
-        TypedArray<Node> meshes = inst->find_children("*", "MeshInstance3D", true, false);
-        std::vector<Ref<Material>> collected;
-        for (int i = 0; i < meshes.size(); ++i) {
-            MeshInstance3D *mi = Object::cast_to<MeshInstance3D>(meshes[i]);
+        static const char* STAIR_SLOT_NODE_NAMES[7] = {
+            "BaseDown",
+            "BaseUpLeft",
+            "BaseNorth",
+            "StepUp",
+            "StepNorth",
+            "StepSouth",
+            "StepWestRiser"
+        };
+
+        std::vector<Ref<Material>> stair_mats(7);
+        bool found_any_stair_node = false;
+
+        for (int s = 0; s < 7; ++s) {
+            Node *child = inst->find_child(STAIR_SLOT_NODE_NAMES[s], true, false);
+            MeshInstance3D *mi = Object::cast_to<MeshInstance3D>(child);
             if (!mi) continue;
+
+            found_any_stair_node = true;
             Ref<Material> mat = mi->get_material_override();
             if (mat.is_null()) {
                 mat = mi->get_active_material(0);
             }
-            Ref<Material> deduped = register_material(mat);
-            if (deduped.is_valid()) {
-                collected.push_back(deduped);
-            }
+            stair_mats[s] = register_material(mat);
         }
-        if (!collected.empty()) {
-            data.materials = std::move(collected);
+
+        if (found_any_stair_node) {
+            data.materials = std::move(stair_mats);
+        } else {
+            TypedArray<Node> meshes = inst->find_children("*", "MeshInstance3D", true, false);
+            std::vector<Ref<Material>> collected;
+            for (int i = 0; i < meshes.size(); ++i) {
+                MeshInstance3D *mi = Object::cast_to<MeshInstance3D>(meshes[i]);
+                if (!mi) continue;
+                Ref<Material> mat = mi->get_material_override();
+                if (mat.is_null()) {
+                    mat = mi->get_active_material(0);
+                }
+                Ref<Material> deduped = register_material(mat);
+                if (deduped.is_valid()) {
+                    collected.push_back(deduped);
+                }
+            }
+            if (!collected.empty()) {
+                data.materials = std::move(collected);
+            }
         }
     }
 
