@@ -1,8 +1,10 @@
 #include "block_surface_emitter.h"
 #include "stair_mesh_builder.h"
+#include "chunk_mesh_processor.h"
 #include "../../cube_mesh_utils.h"
 #include "../block_collision_shape.h"
 #include <cmath>
+#include <vector>
 
 using namespace godot;
 
@@ -178,3 +180,11 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
 
     return surfaces_list;
 }
+
+template std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces<Vector3iHash>(
+    const std::string &block_id,
+    const std::vector<Vector3> &positions,
+    const HashMap<String, String> &registry_map,
+    const std::unordered_set<Vector3i, Vector3iHash> &occupied_blocks,
+    const std::unordered_set<Vector3i, Vector3iHash> &dirt_path_blocks
+);
