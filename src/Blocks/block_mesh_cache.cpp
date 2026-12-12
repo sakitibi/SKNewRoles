@@ -55,49 +55,73 @@ BlockMeshData BlockMeshCache::load_single_block_mesh(const String &scene_path) {
     Node3D *inst = Object::cast_to<Node3D>(scene->instantiate());
     if (!inst) return data;
 
+    auto register_material = [&](Ref<Material> mat) -> Ref<Material> {
+        if (mat.is_null()) return Ref<Material>();
+
+        Ref<BaseMaterial3D> base_mat = mat;
+        std::ostringstream oss;
+        if (base_mat.is_valid()) {
+            Ref<Texture2D> tex = base_mat->get_texture(BaseMaterial3D::TEXTURE_ALBEDO);
+            Color c = base_mat->get_albedo();
+            Vector3 uv_scale = base_mat->get_uv1_scale();
+            Vector3 uv_offset = base_mat->get_uv1_offset();
+
+            if (tex.is_valid() && !tex->get_path().is_empty()) {
+                oss << std::string(String(tex->get_path()).utf8().get_data());
+            } else {
+                oss << "no_tex";
+            }
+            oss << "_col_" << c.r << "_" << c.g << "_" << c.b << "_" << c.a
+                << "_s_" << uv_scale.x << "_" << uv_scale.y << "_" << uv_scale.z
+                << "_o_" << uv_offset.x << "_" << uv_offset.y << "_" << uv_offset.z;
+        } else if (!mat->get_path().is_empty()) {
+            oss << std::string(String(mat->get_path()).utf8().get_data());
+        }
+
+        std::string mat_key = oss.str();
+        if (!mat_key.empty()) {
+            auto it = material_dedup_map.find(mat_key);
+            if (it != material_dedup_map.end()) {
+                return it->second;
+            }
+            material_dedup_map[mat_key] = mat;
+        }
+        return mat;
+    };
+
     data.materials.resize(6);
+    bool found_any_named_face = false;
 
     for (uint8_t i = 0; i < 6; ++i) {
         Node *child = inst->find_child(FACE_NODE_NAMES[i], true, false);
         MeshInstance3D *mi = Object::cast_to<MeshInstance3D>(child);
-
         if (mi) {
+            found_any_named_face = true;
             Ref<Material> mat = mi->get_material_override();
             if (mat.is_null()) {
                 mat = mi->get_active_material(0);
             }
+            data.materials[i] = register_material(mat);
+        }
+    }
 
-            if (mat.is_valid()) {
-                std::string mat_key;
-                Ref<BaseMaterial3D> base_mat = mat;
-                if (base_mat.is_valid()) {
-                    Ref<Texture2D> tex = base_mat->get_texture(BaseMaterial3D::TEXTURE_ALBEDO);
-                    Color c = base_mat->get_albedo();
-                    
-                    std::ostringstream oss;
-                    if (tex.is_valid() && !tex->get_path().is_empty()) {
-                        std::string tex_path = std::string(String(tex->get_path()).utf8().get_data());
-                        oss << tex_path << "_col_" << c.r << "_" << c.g << "_" << c.b << "_" << c.a;
-                    } else {
-                        oss << "col_" << c.r << "_" << c.g << "_" << c.b << "_" << c.a;
-                    }
-                    mat_key = oss.str();
-                }
-
-                if (mat_key.empty() && !mat->get_path().is_empty()) {
-                    mat_key = std::string(String(mat->get_path()).utf8().get_data());
-                }
-
-                if (!mat_key.empty()) {
-                    auto it = material_dedup_map.find(mat_key);
-                    if (it != material_dedup_map.end()) {
-                        mat = it->second;
-                    } else {
-                        material_dedup_map[mat_key] = mat;
-                    }
-                }
+    if (!found_any_named_face) {
+        TypedArray<Node> meshes = inst->find_children("*", "MeshInstance3D", true, false);
+        std::vector<Ref<Material>> collected;
+        for (int i = 0; i < meshes.size(); ++i) {
+            MeshInstance3D *mi = Object::cast_to<MeshInstance3D>(meshes[i]);
+            if (!mi) continue;
+            Ref<Material> mat = mi->get_material_override();
+            if (mat.is_null()) {
+                mat = mi->get_active_material(0);
             }
-            data.materials[i] = mat;
+            Ref<Material> deduped = register_material(mat);
+            if (deduped.is_valid()) {
+                collected.push_back(deduped);
+            }
+        }
+        if (!collected.empty()) {
+            data.materials = std::move(collected);
         }
     }
 

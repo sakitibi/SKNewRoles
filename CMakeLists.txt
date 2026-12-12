@@ -68,8 +68,10 @@ set(SOURCES
     src/Game/world/chunk/player_finder.cpp
     src/Game/world/chunk/builders/chunk_data_parser.cpp
     src/Game/world/chunk/builders/chunk_mesh_builder_new.cpp
+    src/Game/world/chunk/builders/block_surface_emitter.cpp
     src/Game/world/chunk/builders/chunk_mesh_processor.cpp
     src/Game/world/chunk/builders/chunk_node_applier.cpp
+    src/Game/world/chunk/builders/stair_mesh_builder.cpp
     src/Game/world/nbt/mca_parser.cpp
     src/Game/world/nbt/nbt_types.cpp
     src/Game/world/nbt/nbt_reader.cpp
