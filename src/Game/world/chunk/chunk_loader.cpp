@@ -130,8 +130,16 @@ void ChunkLoader::async_load_worker(void *p_userdata) {
     }
 
     // メッシュ生成処理へ渡す
+    Vector3i chunk_origin(chunk_origin_x, chunk_origin_y, chunk_origin_z);
+    int chunk_size_int = static_cast<int>(std::round(data->chunk_size));
+
+    // メッシュ生成処理へ渡す
     data->built_data = ChunkMeshBuilder::build_chunk_data_async(
-        data->categorized_positions
+        data->categorized_positions,
+        chunk_origin,
+        chunk_size_int,
+        data->world_stair_blocks,
+        data->stair_mutex
     );
     data->has_data = true;
     
