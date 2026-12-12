@@ -1,0 +1,123 @@
+[gd_scene format=3 uid="uid://gn3w82qri4ws"]
+
+[ext_resource type="Texture2D" uid="uid://d1j5724gytjy1" path="res://Resources/Blocks/stone_bricks.png" id="1_0ktbo"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1x1"]
+albedo_texture = ExtResource("1_0ktbo")
+texture_filter = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_1x1"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_base_up_left"]
+albedo_texture = ExtResource("1_0ktbo")
+uv1_scale = Vector3(1, 0.5, 1)
+uv1_offset = Vector3(0, 0.5, 0)
+texture_filter = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_1x05"]
+size = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_base_side"]
+albedo_texture = ExtResource("1_0ktbo")
+uv1_scale = Vector3(1, 0.5, 1)
+uv1_offset = Vector3(0, 0.5, 0)
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_step_up"]
+albedo_texture = ExtResource("1_0ktbo")
+uv1_scale = Vector3(0.5, 1, 1)
+uv1_offset = Vector3(0.5, 0, 0)
+texture_filter = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_05x1"]
+size = Vector2(0.5, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cap_nw"]
+albedo_texture = ExtResource("1_0ktbo")
+uv1_scale = Vector3(0.5, 0.5, 1)
+texture_filter = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_05x05"]
+size = Vector2(0.5, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cap_sw"]
+albedo_texture = ExtResource("1_0ktbo")
+uv1_scale = Vector3(0.5, 0.5, 1)
+uv1_offset = Vector3(0.5, 0, 0)
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_step_side"]
+albedo_texture = ExtResource("1_0ktbo")
+uv1_scale = Vector3(1, 0.5, 1)
+texture_filter = 2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_base"]
+size = Vector3(1, 0.5, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_step"]
+size = Vector3(0.5, 0.5, 1)
+
+[node name="StoneBrickStairs" type="StaticBody3D" unique_id=255358791]
+
+[node name="BaseDown" type="MeshInstance3D" parent="." unique_id=1960716338]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, -0.5, 0)
+material_override = SubResource("StandardMaterial3D_1x1")
+mesh = SubResource("QuadMesh_1x1")
+
+[node name="BaseUpLeft" type="MeshInstance3D" parent="." unique_id=1850811934]
+transform = Transform3D(0, 1, 4.371139e-08, 0, -4.371139e-08, 1, 1, 0, 0, -0.25, 0, 0)
+material_override = SubResource("StandardMaterial3D_base_up_left")
+mesh = SubResource("QuadMesh_1x05")
+
+[node name="BaseNorth" type="MeshInstance3D" parent="." unique_id=1346033125]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.25, -0.5)
+material_override = SubResource("StandardMaterial3D_base_side")
+mesh = SubResource("QuadMesh_1x05")
+
+[node name="BaseSouth" type="MeshInstance3D" parent="." unique_id=1034930140]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0.5)
+material_override = SubResource("StandardMaterial3D_base_side")
+mesh = SubResource("QuadMesh_1x05")
+
+[node name="BaseWest" type="MeshInstance3D" parent="." unique_id=1722086930]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -0.5, -0.25, 0)
+material_override = SubResource("StandardMaterial3D_base_side")
+mesh = SubResource("QuadMesh_1x05")
+
+[node name="BaseEast" type="MeshInstance3D" parent="." unique_id=161587205]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.5, -0.25, 0)
+material_override = SubResource("StandardMaterial3D_base_side")
+mesh = SubResource("QuadMesh_1x05")
+
+[node name="StepUp" type="MeshInstance3D" parent="." unique_id=1016253023]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0.25, 0.5, 0)
+material_override = SubResource("StandardMaterial3D_step_up")
+mesh = SubResource("QuadMesh_05x1")
+
+[node name="StepNorth" type="MeshInstance3D" parent="." unique_id=904020478]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.25, 0.25, -0.5)
+material_override = SubResource("StandardMaterial3D_cap_nw")
+mesh = SubResource("QuadMesh_05x05")
+
+[node name="StepSouth" type="MeshInstance3D" parent="." unique_id=1983152797]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.25, 0.5)
+material_override = SubResource("StandardMaterial3D_cap_sw")
+mesh = SubResource("QuadMesh_05x05")
+
+[node name="StepWestRiser" type="MeshInstance3D" parent="." unique_id=478652448]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0.25, 0)
+material_override = SubResource("StandardMaterial3D_step_side")
+mesh = SubResource("QuadMesh_1x05")
+
+[node name="StepEast" type="MeshInstance3D" parent="." unique_id=1699391821]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.5, 0.25, 0)
+material_override = SubResource("StandardMaterial3D_step_side")
+mesh = SubResource("QuadMesh_1x05")
+
+[node name="BaseCollision" type="CollisionShape3D" parent="." unique_id=288699587]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+shape = SubResource("BoxShape3D_base")
+
+[node name="StepCollision" type="CollisionShape3D" parent="." unique_id=1507284659]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.25, 0)
+shape = SubResource("BoxShape3D_step")

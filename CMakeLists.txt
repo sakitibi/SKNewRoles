@@ -60,6 +60,7 @@ set(SOURCES
     src/Game/world/chunk/chunk_queue_processor.cpp
     src/Game/world/chunk/chunk_updater.cpp
     src/Game/world/chunk/chunk_mesh_builder.cpp
+    src/Game/world/chunk/block_collision_shape.cpp
     src/Game/world/chunk/chunk_collision_builder.cpp
     src/Game/world/chunk/chunk_loader.cpp
     src/Game/world/chunk/chunk_spawner.cpp

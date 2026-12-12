@@ -17,22 +17,26 @@ void BlockRegistry::_bind_methods() {
 
 const HashMap<String, String>& BlockRegistry::get_block_scene_map() {
     if (block_scene_map.is_empty()) {
-        block_scene_map["minecraft:grass_block"]   = "res://Scenes/Prefabs/Blocks/GrassBlock.tscn";
-        block_scene_map["minecraft:dirt"]          = "res://Scenes/Prefabs/Blocks/Dirt.tscn";
-        block_scene_map["minecraft:coarse_dirt"]   = "res://Scenes/Prefabs/Blocks/CoarseDirt.tscn";
-        block_scene_map["minecraft:dirt_path"]     = "res://Scenes/Prefabs/Blocks/DirtPath.tscn";
-        block_scene_map["minecraft:stone"]         = "res://Scenes/Prefabs/Blocks/Stone.tscn";
-        block_scene_map["minecraft:stone_bricks"]  = "res://Scenes/Prefabs/Blocks/StoneBricks.tscn";
-        block_scene_map["minecraft:deepslate"]     = "res://Scenes/Prefabs/Blocks/Deepslate.tscn";
-        block_scene_map["minecraft:bedrock"]       = "res://Scenes/Prefabs/Blocks/Bedrock.tscn";
-        block_scene_map["minecraft:andsite"]       = "res://Scenes/Prefabs/Blocks/Andsite.tscn";
-        block_scene_map["minecraft:diorite"]       = "res://Scenes/Prefabs/Blocks/Diorite.tscn";
-        block_scene_map["minecraft:granite"]       = "res://Scenes/Prefabs/Blocks/Granite.tscn";
-        block_scene_map["minecraft:coal_ore"]      = "res://Scenes/Prefabs/Blocks/CoalOre.tscn";
-        block_scene_map["minecraft:oak_planks"]    = "res://Scenes/Prefabs/Blocks/OakPlanks.tscn";
-        block_scene_map["minecraft:spruce_planks"] = "res://Scenes/Prefabs/Blocks/SprucePlanks.tscn";
-        block_scene_map["minecraft:gold_block"]    = "res://Scenes/Prefabs/Blocks/GoldBlock.tscn";
-        block_scene_map["minecraft:gravel"]        = "res://Scenes/Prefabs/Blocks/Gravel.tscn";
+        block_scene_map["minecraft:grass_block"]         = "res://Scenes/Prefabs/Blocks/GrassBlock.tscn";
+        block_scene_map["minecraft:dirt"]                = "res://Scenes/Prefabs/Blocks/Dirt.tscn";
+        block_scene_map["minecraft:coarse_dirt"]         = "res://Scenes/Prefabs/Blocks/CoarseDirt.tscn";
+        block_scene_map["minecraft:dirt_path"]           = "res://Scenes/Prefabs/Blocks/DirtPath.tscn";
+        block_scene_map["minecraft:stone"]               = "res://Scenes/Prefabs/Blocks/Stone.tscn";
+        block_scene_map["minecraft:stone_bricks"]        = "res://Scenes/Prefabs/Blocks/StoneBricks.tscn";
+        block_scene_map["minecraft:stone_brick_stairs"]  = "res://Scenes/Prefabs/Blocks/StoneBrickStairs.tscn";
+        block_scene_map["minecraft:deepslate"]           = "res://Scenes/Prefabs/Blocks/Deepslate.tscn";
+        block_scene_map["minecraft:bedrock"]             = "res://Scenes/Prefabs/Blocks/Bedrock.tscn";
+        block_scene_map["minecraft:andsite"]             = "res://Scenes/Prefabs/Blocks/Andsite.tscn";
+        block_scene_map["minecraft:diorite"]             = "res://Scenes/Prefabs/Blocks/Diorite.tscn";
+        block_scene_map["minecraft:granite"]             = "res://Scenes/Prefabs/Blocks/Granite.tscn";
+        block_scene_map["minecraft:coal_ore"]            = "res://Scenes/Prefabs/Blocks/CoalOre.tscn";
+        block_scene_map["minecraft:oak_planks"]          = "res://Scenes/Prefabs/Blocks/OakPlanks.tscn";
+        block_scene_map["minecraft:spruce_planks"]       = "res://Scenes/Prefabs/Blocks/SprucePlanks.tscn";
+        block_scene_map["minecraft:oak_log"]             = "res://Scenes/Prefabs/Blocks/OakLog.tscn";
+        block_scene_map["minecraft:spruce_log"]          = "res://Scenes/Prefabs/Blocks/SpruceLog.tscn";
+        block_scene_map["minecraft:gold_block"]          = "res://Scenes/Prefabs/Blocks/GoldBlock.tscn";
+        block_scene_map["minecraft:sand"]                = "res://Scenes/Prefabs/Blocks/Sand.tscn";
+        block_scene_map["minecraft:gravel"]             = "res://Scenes/Prefabs/Blocks/Gravel.tscn";
     }
     return block_scene_map;
 }

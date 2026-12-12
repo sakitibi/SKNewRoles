@@ -1,0 +1,62 @@
+[gd_scene format=3 uid="uid://bshtnfsggbbfe"]
+
+[ext_resource type="Texture2D" uid="uid://d204d54jvjei" path="res://Resources/Blocks/sand.png" id="1_prnm2"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o4wg0"]
+albedo_texture = ExtResource("1_prnm2")
+texture_filter = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_0iane"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6nnxi"]
+albedo_color = Color(0.2, 0.8, 0.2, 1)
+albedo_texture = ExtResource("2_wgl1r")
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cty71"]
+albedo_texture = ExtResource("1_prnm2")
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bsme7"]
+albedo_texture = ExtResource("1_prnm2")
+texture_filter = 2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1fclr"]
+
+[node name="Sand" type="SNR2FallingBlock" unique_id=323733759]
+block_type = "sand"
+block_types = PackedStringArray("sand")
+
+[node name="Top" type="MeshInstance3D" parent="." unique_id=1904126623]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0.5, 0)
+material_override = SubResource("StandardMaterial3D_o4wg0")
+mesh = SubResource("QuadMesh_0iane")
+surface_material_override/0 = SubResource("StandardMaterial3D_6nnxi")
+
+[node name="Bottom" type="MeshInstance3D" parent="." unique_id=1546003871]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, -0.5, 0)
+material_override = SubResource("StandardMaterial3D_cty71")
+mesh = SubResource("QuadMesh_0iane")
+
+[node name="Front" type="MeshInstance3D" parent="." unique_id=1283196184]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.5)
+material_override = SubResource("StandardMaterial3D_bsme7")
+mesh = SubResource("QuadMesh_0iane")
+
+[node name="Back" type="MeshInstance3D" parent="." unique_id=457112839]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, -0.5)
+material_override = SubResource("StandardMaterial3D_bsme7")
+mesh = SubResource("QuadMesh_0iane")
+
+[node name="Left" type="MeshInstance3D" parent="." unique_id=528814788]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.5, 0, 0)
+material_override = SubResource("StandardMaterial3D_bsme7")
+mesh = SubResource("QuadMesh_0iane")
+
+[node name="Right" type="MeshInstance3D" parent="." unique_id=1839050622]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -0.5, 0, 0)
+material_override = SubResource("StandardMaterial3D_bsme7")
+mesh = SubResource("QuadMesh_0iane")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1592779791]
+shape = SubResource("BoxShape3D_1fclr")

@@ -27,6 +27,7 @@ void SNR2FallingBlock::_bind_methods() {
 
 SNR2FallingBlock::SNR2FallingBlock() {
     set_lock_rotation_enabled(true);
+    block_types.push_back("sand");
     block_types.push_back("gravel");
 }
 
