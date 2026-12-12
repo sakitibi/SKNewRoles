@@ -5,6 +5,36 @@
 
 using namespace godot;
 
+bool ChunkDataParser::is_stair_block_name(const String &block_name) {
+    return block_name.to_lower().contains("stair");
+}
+
+String ChunkDataParser::build_stair_category_key(const String &block_name, const Dictionary &b_entry) {
+    if (!b_entry.has("Properties")) {
+        return block_name;
+    }
+
+    Dictionary props = b_entry["Properties"];
+    String facing = props.has("facing") ? String(props["facing"]).to_lower() : "";
+    String half = props.has("half") ? String(props["half"]).to_lower() : "";
+
+    String prop_part = "";
+    if (facing == "north" || facing == "south" || facing == "east" || facing == "west") {
+        prop_part += vformat("facing=%s", facing);
+    }
+    if (half == "top" || half == "bottom") {
+        if (!prop_part.is_empty()) {
+            prop_part += ",";
+        }
+        prop_part += vformat("half=%s", half);
+    }
+
+    if (prop_part.is_empty()) {
+        return block_name;
+    }
+    return vformat("%s[%s]", block_name, prop_part);
+}
+
 int ChunkDataParser::get_palette_index(const PackedInt64Array &data, int palette_size, int x, int y, int z) {
     if (palette_size <= 1) return 0;
 
@@ -72,10 +102,15 @@ HashMap<String, Vector<Vector3>> ChunkDataParser::parse_chunk_positions(
                         String block_name = b_entry.get("Name", "minecraft:air");
 
                         if (block_name != "minecraft:air" && BlockRegistry::has_block(block_name)) {
+                            String category_key = block_name;
+                            if (is_stair_block_name(block_name)) {
+                                category_key = build_stair_category_key(block_name, b_entry);
+                            }
+
                             float world_y = static_cast<float>(section_y * 16 + y);
                             Vector3 pos(static_cast<float>(x), world_y, static_cast<float>(z));
                             
-                            categorized_positions[block_name].append(pos);
+                            categorized_positions[category_key].append(pos);
                         }
                     }
                 }

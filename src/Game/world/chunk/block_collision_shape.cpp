@@ -16,41 +16,56 @@ namespace {
     bool contains_token(const std::string &id, const std::string &token) {
         return id.find(token) != std::string::npos;
     }
+
+    std::string extract_facing(const std::string &lower) {
+        if (contains_token(lower, "facing=north") || contains_token(lower, "\"facing\":\"north\"")) return "north";
+        if (contains_token(lower, "facing=south") || contains_token(lower, "\"facing\":\"south\"")) return "south";
+        if (contains_token(lower, "facing=east")  || contains_token(lower, "\"facing\":\"east\""))  return "east";
+        if (contains_token(lower, "facing=west")  || contains_token(lower, "\"facing\":\"west\""))  return "west";
+
+        if (contains_token(lower, "north")) return "north";
+        if (contains_token(lower, "south")) return "south";
+        if (contains_token(lower, "east"))  return "east";
+        if (contains_token(lower, "west"))  return "west";
+        return "north";
+    }
+
+    bool is_top_stair(const std::string &lower) {
+        if (contains_token(lower, "half=top") || contains_token(lower, "\"half\":\"top\"")) {
+            return true;
+        }
+        if (contains_token(lower, "half=bottom") || contains_token(lower, "\"half\":\"bottom\"")) {
+            return false;
+        }
+        if (contains_token(lower, "upside_down") ||
+            contains_token(lower, "upside-down") ||
+            contains_token(lower, "inverted") ||
+            contains_token(lower, "reverse") ||
+            contains_token(lower, "top")) {
+            return true;
+        }
+        return false;
+    }
 }
 
 BlockShapeKind BlockCollisionShape::detect_shape_kind(const std::string &block_id) {
     std::string lower = to_lower_ascii(block_id);
 
     if (contains_token(lower, "stair")) {
-        bool is_bottom =
-            contains_token(lower, "half=bottom") ||
-            contains_token(lower, "\"half\":\"bottom\"") ||
-            contains_token(lower, "bottom");
+        std::string facing = extract_facing(lower);
+        bool top = is_top_stair(lower);
 
-        bool is_top =
-            !is_bottom && (
-                contains_token(lower, "half=top") ||
-                contains_token(lower, "\"half\":\"top\"") ||
-                contains_token(lower, "upside_down") ||
-                contains_token(lower, "upside-down") ||
-                contains_token(lower, "inverted") ||
-                contains_token(lower, "reverse") ||
-                contains_token(lower, "top")
-            );
-
-        if (is_top) {
-            if (contains_token(lower, "north")) return BlockShapeKind::TopStairNorth;
-            if (contains_token(lower, "south")) return BlockShapeKind::TopStairSouth;
-            if (contains_token(lower, "east"))  return BlockShapeKind::TopStairEast;
-            if (contains_token(lower, "west"))  return BlockShapeKind::TopStairWest;
+        if (top) {
+            if (facing == "south") return BlockShapeKind::TopStairSouth;
+            if (facing == "east")  return BlockShapeKind::TopStairEast;
+            if (facing == "west")  return BlockShapeKind::TopStairWest;
             return BlockShapeKind::TopStairNorth;
+        } else {
+            if (facing == "south") return BlockShapeKind::StairSouth;
+            if (facing == "east")  return BlockShapeKind::StairEast;
+            if (facing == "west")  return BlockShapeKind::StairWest;
+            return BlockShapeKind::StairNorth;
         }
-
-        if (contains_token(lower, "north")) return BlockShapeKind::StairNorth;
-        if (contains_token(lower, "south")) return BlockShapeKind::StairSouth;
-        if (contains_token(lower, "east"))  return BlockShapeKind::StairEast;
-        if (contains_token(lower, "west"))  return BlockShapeKind::StairWest;
-        return BlockShapeKind::StairNorth;
     }
 
     if (contains_token(lower, "slab") || contains_token(lower, "half")) {
