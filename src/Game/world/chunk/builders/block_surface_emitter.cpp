@@ -28,7 +28,13 @@ String BlockSurfaceEmitter::resolve_scene_path(
     const std::string &block_id,
     const HashMap<String, String> &registry_map
 ) {
-    String godot_block_id = String::utf8(block_id.c_str());
+    std::string base_id = block_id;
+    size_t bracket_pos = base_id.find('[');
+    if (bracket_pos != std::string::npos) {
+        base_id = base_id.substr(0, bracket_pos);
+    }
+
+    String godot_block_id = String::utf8(base_id.c_str());
     String lookup_id = godot_block_id.replace("minecraft:", "");
 
     if (registry_map.has(godot_block_id)) {

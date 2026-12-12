@@ -22,6 +22,30 @@ BlockShapeKind BlockCollisionShape::detect_shape_kind(const std::string &block_i
     std::string lower = to_lower_ascii(block_id);
 
     if (contains_token(lower, "stair")) {
+        bool is_bottom =
+            contains_token(lower, "half=bottom") ||
+            contains_token(lower, "\"half\":\"bottom\"") ||
+            contains_token(lower, "bottom");
+
+        bool is_top =
+            !is_bottom && (
+                contains_token(lower, "half=top") ||
+                contains_token(lower, "\"half\":\"top\"") ||
+                contains_token(lower, "upside_down") ||
+                contains_token(lower, "upside-down") ||
+                contains_token(lower, "inverted") ||
+                contains_token(lower, "reverse") ||
+                contains_token(lower, "top")
+            );
+
+        if (is_top) {
+            if (contains_token(lower, "north")) return BlockShapeKind::TopStairNorth;
+            if (contains_token(lower, "south")) return BlockShapeKind::TopStairSouth;
+            if (contains_token(lower, "east"))  return BlockShapeKind::TopStairEast;
+            if (contains_token(lower, "west"))  return BlockShapeKind::TopStairWest;
+            return BlockShapeKind::TopStairNorth;
+        }
+
         if (contains_token(lower, "north")) return BlockShapeKind::StairNorth;
         if (contains_token(lower, "south")) return BlockShapeKind::StairSouth;
         if (contains_token(lower, "east"))  return BlockShapeKind::StairEast;
@@ -56,27 +80,51 @@ std::vector<SubBox> BlockCollisionShape::get_sub_boxes(BlockShapeKind kind) {
             break;
         }
         case BlockShapeKind::StairNorth: {
-            // 下段全面 + 北(-Z)側の上段ステップ
+            // half=bottom: 下段全面 + 北(-Z)側の上段ステップ
             boxes.push_back({ Vector3(-0.5f, -0.5f, -0.5f), Vector3(0.5f, 0.0f, 0.5f) });
             boxes.push_back({ Vector3(-0.5f,  0.0f, -0.5f), Vector3(0.5f, 0.5f, 0.0f) });
             break;
         }
         case BlockShapeKind::StairSouth: {
-            // 下段全面 + 南(+Z)側の上段ステップ
+            // half=bottom: 下段全面 + 南(+Z)側の上段ステップ
             boxes.push_back({ Vector3(-0.5f, -0.5f, -0.5f), Vector3(0.5f, 0.0f, 0.5f) });
             boxes.push_back({ Vector3(-0.5f,  0.0f,  0.0f), Vector3(0.5f, 0.5f, 0.5f) });
             break;
         }
         case BlockShapeKind::StairEast: {
-            // 下段全面 + 東(+X)側の上段ステップ
+            // half=bottom: 下段全面 + 東(+X)側の上段ステップ
             boxes.push_back({ Vector3(-0.5f, -0.5f, -0.5f), Vector3(0.5f, 0.0f, 0.5f) });
             boxes.push_back({ Vector3( 0.0f,  0.0f, -0.5f), Vector3(0.5f, 0.5f, 0.5f) });
             break;
         }
         case BlockShapeKind::StairWest: {
-            // 下段全面 + 西(-X)側の上段ステップ
+            // half=bottom: 下段全面 + 西(-X)側の上段ステップ
             boxes.push_back({ Vector3(-0.5f, -0.5f, -0.5f), Vector3(0.5f, 0.0f, 0.5f) });
             boxes.push_back({ Vector3(-0.5f,  0.0f, -0.5f), Vector3(0.0f, 0.5f, 0.5f) });
+            break;
+        }
+        case BlockShapeKind::TopStairNorth: {
+            // half=top: 上段全面 + 北(-Z)側の下段ステップ
+            boxes.push_back({ Vector3(-0.5f,  0.0f, -0.5f), Vector3(0.5f, 0.5f, 0.5f) });
+            boxes.push_back({ Vector3(-0.5f, -0.5f, -0.5f), Vector3(0.5f, 0.0f, 0.0f) });
+            break;
+        }
+        case BlockShapeKind::TopStairSouth: {
+            // half=top: 上段全面 + 南(+Z)側の下段ステップ
+            boxes.push_back({ Vector3(-0.5f,  0.0f, -0.5f), Vector3(0.5f, 0.5f, 0.5f) });
+            boxes.push_back({ Vector3(-0.5f, -0.5f,  0.0f), Vector3(0.5f, 0.0f, 0.5f) });
+            break;
+        }
+        case BlockShapeKind::TopStairEast: {
+            // half=top: 上段全面 + 東(+X)側の下段ステップ
+            boxes.push_back({ Vector3(-0.5f,  0.0f, -0.5f), Vector3(0.5f, 0.5f, 0.5f) });
+            boxes.push_back({ Vector3( 0.0f, -0.5f, -0.5f), Vector3(0.5f, 0.0f, 0.5f) });
+            break;
+        }
+        case BlockShapeKind::TopStairWest: {
+            // half=top: 上段全面 + 西(-X)側の下段ステップ
+            boxes.push_back({ Vector3(-0.5f,  0.0f, -0.5f), Vector3(0.5f, 0.5f, 0.5f) });
+            boxes.push_back({ Vector3(-0.5f, -0.5f, -0.5f), Vector3(0.0f, 0.0f, 0.5f) });
             break;
         }
         case BlockShapeKind::FullCube:

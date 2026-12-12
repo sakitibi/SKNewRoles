@@ -7,7 +7,11 @@ bool StairMeshBuilder::is_stair_shape(BlockShapeKind kind) {
     return kind == BlockShapeKind::StairNorth ||
            kind == BlockShapeKind::StairSouth ||
            kind == BlockShapeKind::StairEast ||
-           kind == BlockShapeKind::StairWest;
+           kind == BlockShapeKind::StairWest ||
+           kind == BlockShapeKind::TopStairNorth ||
+           kind == BlockShapeKind::TopStairSouth ||
+           kind == BlockShapeKind::TopStairEast ||
+           kind == BlockShapeKind::TopStairWest;
 }
 
 Vector3 StairMeshBuilder::rotate_stair_local(const Vector3 &p, BlockShapeKind kind) {
@@ -20,6 +24,15 @@ Vector3 StairMeshBuilder::rotate_stair_local(const Vector3 &p, BlockShapeKind ki
             return Vector3(p.z, p.y, -p.x);
         case BlockShapeKind::StairSouth:
             return Vector3(-p.z, p.y, p.x);
+
+        case BlockShapeKind::TopStairEast:
+            return Vector3(p.x, -p.y, -p.z);
+        case BlockShapeKind::TopStairWest:
+            return Vector3(-p.x, -p.y, p.z);
+        case BlockShapeKind::TopStairNorth:
+            return Vector3(p.z, -p.y, p.x);
+        case BlockShapeKind::TopStairSouth:
+            return Vector3(-p.z, -p.y, -p.x);
         default:
             return p;
     }

@@ -12,7 +12,11 @@ namespace godot {
         StairNorth,
         StairSouth,
         StairEast,
-        StairWest
+        StairWest,
+        TopStairNorth,
+        TopStairSouth,
+        TopStairEast,
+        TopStairWest
     };
 
     struct SubBox {
