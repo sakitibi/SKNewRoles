@@ -158,8 +158,12 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
                 const CubeFaceData &face = cube_faces[f];
                 Vector3i neighbor_pos = grid_pos + face.dir;
 
-                if (occupied_blocks.find(neighbor_pos) != occupied_blocks.end() &&
-                    dirt_path_blocks.find(neighbor_pos) == dirt_path_blocks.end()) {
+                bool is_occluded =
+                    occupied_blocks.find(neighbor_pos) != occupied_blocks.end() &&
+                    dirt_path_blocks.find(neighbor_pos) == dirt_path_blocks.end() &&
+                    stair_blocks.find(neighbor_pos) == stair_blocks.end();
+
+                if (is_occluded) {
                     continue;
                 }
 

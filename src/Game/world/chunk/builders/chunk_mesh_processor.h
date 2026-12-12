@@ -26,10 +26,16 @@ namespace godot {
                 std::string block_id;
                 std::vector<Vector3> positions;
             };
+
+            static Vector3i to_grid_pos(const Vector3 &v);
+            static bool is_dirt_path_id(const std::string &block_id);
+            static bool is_stair_id(const std::string &block_id);
         
         public:
+            template <typename ExtraHashT>
             static PureChunkData process_chunk(
-                const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized
+                const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
+                const std::unordered_set<Vector3i, ExtraHashT> &extra_stair_blocks
             );
     };
 }

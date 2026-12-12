@@ -120,11 +120,38 @@ std::unordered_map<Vector3i, std::string, NativeVector3iHash> ChunkMeshBuilder::
 }
 
 PureChunkData ChunkMeshBuilder::build_chunk_data_async(
-    const HashMap<String, Vector<Vector3>> &categorized_positions
+    const HashMap<String, Vector<Vector3>> &categorized_positions,
+    const Vector3i &chunk_origin,
+    int chunk_size,
+    const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
+    const std::shared_ptr<std::mutex> &stair_mutex
 ) {
     auto start_time = std::chrono::high_resolution_clock::now();
 
-    PureChunkData result = ChunkMeshBuilderNew::build_chunk_data_async(categorized_positions);
+    std::unordered_set<Vector3i, NativeVector3iHash> local_neighbor_stairs;
+    if (world_stair_blocks && stair_mutex) {
+        std::lock_guard<std::mutex> lock(*stair_mutex);
+        int min_x = chunk_origin.x - 1;
+        int max_x = chunk_origin.x + chunk_size;
+        int min_z = chunk_origin.z - 1;
+        int max_z = chunk_origin.z + chunk_size;
+
+        for (const Vector3i &w_pos : *world_stair_blocks) {
+            if (w_pos.x >= min_x && w_pos.x <= max_x &&
+                w_pos.z >= min_z && w_pos.z <= max_z) {
+                local_neighbor_stairs.insert(Vector3i(
+                    w_pos.x - chunk_origin.x,
+                    w_pos.y - chunk_origin.y,
+                    w_pos.z - chunk_origin.z
+                ));
+            }
+        }
+    }
+
+    PureChunkData result = ChunkMeshBuilderNew::build_chunk_data_async(
+        categorized_positions,
+        local_neighbor_stairs
+    );
 
     auto end_time = std::chrono::high_resolution_clock::now();
     auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
@@ -132,8 +159,4 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
     UtilityFunctions::print(vformat("Chunk build time: %d ms", (int)duration_ms));
 
     return result;
-}
-
-void ChunkMeshBuilder::apply_chunk_data_to_node(Node3D *parent_node, const PureChunkData &built_data) {
-    ChunkNodeApplier::apply_chunk_data_to_node(parent_node, built_data);
 }

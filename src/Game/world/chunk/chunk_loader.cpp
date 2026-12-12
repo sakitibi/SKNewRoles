@@ -2,8 +2,13 @@
 #include "../nbt/mca_parser.h"
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <chrono>
+#include <cmath>
 
 using namespace godot;
+
+bool ChunkLoader::is_stair_block_type(const String &block_type) {
+    return block_type.to_lower().contains("stair");
+}
 
 void ChunkLoader::async_load_worker(void *p_userdata) {
     auto start_time = std::chrono::high_resolution_clock::now();
@@ -103,6 +108,26 @@ void ChunkLoader::async_load_worker(void *p_userdata) {
 
     data->categorized_positions = filtered_positions;
     data->block_biomes = block_biomes;
+
+    int chunk_origin_x = static_cast<int>(std::round(data->coord.x * data->chunk_size));
+    int chunk_origin_y = static_cast<int>(std::round(data->base_y_position));
+    int chunk_origin_z = static_cast<int>(std::round(data->coord.y * data->chunk_size));
+
+    if (data->world_stair_blocks && data->stair_mutex) {
+        std::lock_guard<std::mutex> lock(*data->stair_mutex);
+        for (const KeyValue<String, Vector<Vector3>> &entry : filtered_positions) {
+            if (!is_stair_block_type(entry.key)) continue;
+
+            const Vector<Vector3> &pos_list = entry.value;
+            for (uint32_t i = 0; i < static_cast<uint32_t>(pos_list.size()); ++i) {
+                const Vector3 &p = pos_list[i];
+                int wx = chunk_origin_x + static_cast<int>(std::round(p.x));
+                int wy = chunk_origin_y + static_cast<int>(std::round(p.y));
+                int wz = chunk_origin_z + static_cast<int>(std::round(p.z));
+                data->world_stair_blocks->insert(Vector3i(wx, wy, wz));
+            }
+        }
+    }
 
     // メッシュ生成処理へ渡す
     data->built_data = ChunkMeshBuilder::build_chunk_data_async(

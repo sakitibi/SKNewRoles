@@ -7,6 +7,9 @@
 #include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/vector3i.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
+#include <memory>
+#include <mutex>
+#include <unordered_set>
 #include <vector>
 #include <string>
 #include <unordered_map>
@@ -21,6 +24,8 @@ namespace godot {
             return h1 ^ (h2 << 1) ^ (h3 << 2);
         }
     };
+
+    using SharedWorldStairSet = std::unordered_set<Vector3i, NativeVector3iHash>;
 
     struct PureSurfaceData {
         Ref<Material> material;
@@ -59,7 +64,11 @@ namespace godot {
             );
 
             static PureChunkData build_chunk_data_async(
-                const HashMap<String, Vector<Vector3>> &categorized_positions
+                const HashMap<String, Vector<Vector3>> &categorized_positions,
+                const Vector3i &chunk_origin,
+                int chunk_size,
+                const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
+                const std::shared_ptr<std::mutex> &stair_mutex
             );
 
             static void apply_chunk_data_to_node(Node3D *parent_node, const PureChunkData &built_data);
