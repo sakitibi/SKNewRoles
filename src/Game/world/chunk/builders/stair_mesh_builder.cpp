@@ -26,13 +26,13 @@ Vector3 StairMeshBuilder::rotate_stair_local(const Vector3 &p, BlockShapeKind ki
             return Vector3(-p.z, p.y, p.x);
 
         case BlockShapeKind::TopStairEast:
-            return Vector3(p.x, -p.y, -p.z);
+            return Vector3(p.x, -p.y, p.z);
         case BlockShapeKind::TopStairWest:
-            return Vector3(-p.x, -p.y, p.z);
+            return Vector3(-p.x, -p.y, -p.z);
         case BlockShapeKind::TopStairNorth:
-            return Vector3(p.z, -p.y, p.x);
+            return Vector3(p.z, -p.y, -p.x);
         case BlockShapeKind::TopStairSouth:
-            return Vector3(-p.z, -p.y, -p.x);
+            return Vector3(-p.z, -p.y, p.x);
         default:
             return p;
     }
