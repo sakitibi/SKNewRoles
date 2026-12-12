@@ -36,15 +36,32 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
     auto push_quad = [&](
         const Vector3 &p0, const Vector3 &p1, const Vector3 &p2, const Vector3 &p3,
         const Vector3 &n,
-        const Vector2 &u0, const Vector2 &u1, const Vector2 &u2, const Vector2 &u3,
+        Vector2 u0, Vector2 u1, Vector2 u2, Vector2 u3,
         int mat_slot
     ) {
+        Vector3 rv0 = rotate_stair_local(p0, kind);
+        Vector3 rv1 = rotate_stair_local(p1, kind);
+        Vector3 rv2 = rotate_stair_local(p2, kind);
+        Vector3 rv3 = rotate_stair_local(p3, kind);
+        Vector3 rn = rotate_stair_dir(n, kind);
+
+        Vector3 cross_v = (rv1 - rv0).cross(rv2 - rv0);
+        if (cross_v.dot(rn) < 0.0f) {
+            Vector3 tmp_v = rv1;
+            rv1 = rv3;
+            rv3 = tmp_v;
+
+            Vector2 tmp_uv = u1;
+            u1 = u3;
+            u3 = tmp_uv;
+        }
+
         StairQuad q;
-        q.v[0] = rotate_stair_local(p0, kind);
-        q.v[1] = rotate_stair_local(p1, kind);
-        q.v[2] = rotate_stair_local(p2, kind);
-        q.v[3] = rotate_stair_local(p3, kind);
-        q.normal = rotate_stair_dir(n, kind);
+        q.v[0] = rv0;
+        q.v[1] = rv1;
+        q.v[2] = rv2;
+        q.v[3] = rv3;
+        q.normal = rn;
         q.uv[0] = u0;
         q.uv[1] = u1;
         q.uv[2] = u2;
@@ -53,6 +70,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         out_quads.push_back(q);
     };
 
+    // 1. BaseDown (-Y)
     push_quad(
         Vector3(-0.5f, -0.5f, -0.5f), Vector3(0.5f, -0.5f, -0.5f),
         Vector3(0.5f, -0.5f,  0.5f), Vector3(-0.5f, -0.5f, 0.5f),
@@ -62,6 +80,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         0
     );
 
+    // 2. BaseUpLeft (+Y)
     push_quad(
         Vector3(-0.5f, 0.0f,  0.5f), Vector3(0.0f, 0.0f,  0.5f),
         Vector3(0.0f, 0.0f, -0.5f), Vector3(-0.5f, 0.0f, -0.5f),
@@ -71,6 +90,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         1
     );
 
+    // 3. BaseNorth (-Z)
     push_quad(
         Vector3( 0.5f, -0.5f, -0.5f), Vector3(-0.5f, -0.5f, -0.5f),
         Vector3(-0.5f, 0.0f, -0.5f), Vector3( 0.5f,  0.0f, -0.5f),
@@ -80,6 +100,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         2
     );
 
+    // 4. BaseSouth (+Z)
     push_quad(
         Vector3(-0.5f, -0.5f, 0.5f), Vector3( 0.5f, -0.5f, 0.5f),
         Vector3( 0.5f,  0.0f, 0.5f), Vector3(-0.5f,  0.0f, 0.5f),
@@ -89,6 +110,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         2
     );
 
+    // 5. BaseWest (-X)
     push_quad(
         Vector3(-0.5f, -0.5f, -0.5f), Vector3(-0.5f, -0.5f,  0.5f),
         Vector3(-0.5f,  0.0f,  0.5f), Vector3(-0.5f,  0.0f, -0.5f),
@@ -98,6 +120,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         2
     );
 
+    // 6. BaseEast (+X)
     push_quad(
         Vector3(0.5f, -0.5f,  0.5f), Vector3(0.5f, -0.5f, -0.5f),
         Vector3(0.5f,  0.0f, -0.5f), Vector3(0.5f,  0.0f,  0.5f),
@@ -107,6 +130,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         2
     );
 
+    // 7. StepUp (+Y)
     push_quad(
         Vector3(0.0f, 0.5f,  0.5f), Vector3(0.5f, 0.5f,  0.5f),
         Vector3(0.5f, 0.5f, -0.5f), Vector3(0.0f, 0.5f, -0.5f),
@@ -116,6 +140,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         3
     );
 
+    // 8. StepNorth (-Z)
     push_quad(
         Vector3(0.5f, 0.0f, -0.5f), Vector3(0.0f, 0.0f, -0.5f),
         Vector3(0.0f, 0.5f, -0.5f), Vector3(0.5f, 0.5f, -0.5f),
@@ -125,6 +150,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         4
     );
 
+    // 9. StepSouth (+Z)
     push_quad(
         Vector3(0.0f, 0.0f, 0.5f), Vector3(0.5f, 0.0f, 0.5f),
         Vector3(0.5f, 0.5f, 0.5f), Vector3(0.0f, 0.5f, 0.5f),
@@ -134,6 +160,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         5
     );
 
+    // 10. StepWestRiser (-X)
     push_quad(
         Vector3(0.0f, 0.0f, -0.5f), Vector3(0.0f, 0.0f,  0.5f),
         Vector3(0.0f, 0.5f,  0.5f), Vector3(0.0f, 0.5f, -0.5f),
@@ -143,6 +170,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         6
     );
 
+    // 11. StepEast (+X)
     push_quad(
         Vector3(0.5f, 0.0f,  0.5f), Vector3(0.5f, 0.0f, -0.5f),
         Vector3(0.5f, 0.5f, -0.5f), Vector3(0.5f, 0.5f,  0.5f),
