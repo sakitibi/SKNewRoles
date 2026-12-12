@@ -47,13 +47,13 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         Vector3 desired_n = rotate_stair_dir(n, kind);
 
         Vector3 cross_v = (rv1 - rv0).cross(rv2 - rv0);
-        if (cross_v.length_squared() > 1e-8f && cross_v.dot(desired_n) < 0.0f) {
+        if (cross_v.length_squared() > 1e-8f && cross_v.dot(desired_n) > 0.0f) {
             std::swap(rv1, rv3);
             std::swap(u1, u3);
             cross_v = (rv1 - rv0).cross(rv2 - rv0);
         }
 
-        Vector3 rn = (cross_v.length_squared() > 1e-8f) ? cross_v.normalized() : desired_n;
+        Vector3 rn = (cross_v.length_squared() > 1e-8f) ? (-cross_v).normalized() : desired_n;
 
         StairQuad q;
         q.v[0] = rv0;
