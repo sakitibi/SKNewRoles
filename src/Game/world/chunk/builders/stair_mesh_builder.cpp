@@ -1,4 +1,5 @@
 #include "stair_mesh_builder.h"
+#include <utility>
 
 using namespace godot;
 
@@ -43,16 +44,15 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         Vector3 rv1 = rotate_stair_local(p1, kind);
         Vector3 rv2 = rotate_stair_local(p2, kind);
         Vector3 rv3 = rotate_stair_local(p3, kind);
-        Vector3 rn = rotate_stair_dir(n, kind);
 
-        Vector3 cross_v = (rv1 - rv0).cross(rv2 - rv0);
-        if (cross_v.length_squared() > 1e-8f && cross_v.dot(rn) < 0.0f) {
-            std::swap(rv1, rv3);
-            std::swap(u1, u3);
-            cross_v = (rv1 - rv0).cross(rv2 - rv0);
-        }
-        if (cross_v.length_squared() > 1e-8f) {
-            rn = cross_v.normalized();
+        std::swap(rv1, rv3);
+        std::swap(u1, u3);
+
+        Vector3 rn = (rv1 - rv0).cross(rv2 - rv0);
+        if (rn.length_squared() > 1e-8f) {
+            rn.normalize();
+        } else {
+            rn = rotate_stair_dir(n, kind);
         }
 
         StairQuad q;
