@@ -2,11 +2,11 @@
 
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/node3d.hpp>
-#include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include "chunk_mesh_builder.h"
 
 namespace godot {
     class ChunkBlockEditor : public Object {
@@ -24,14 +24,18 @@ namespace godot {
                 HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
                 float chunk_size,
                 const Vector3 &world_pos,
-                const String &block_type
+                const String &block_type,
+                const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks = nullptr,
+                const std::shared_ptr<std::mutex> &stair_mutex = nullptr
             );
 
             static void rebuild_chunk_mesh(
                 HashMap<Vector2i, Node3D*> &loaded_chunks,
                 HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
                 float chunk_size,
-                const Vector2i &chunk_coord
+                const Vector2i &chunk_coord,
+                const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks = nullptr,
+                const std::shared_ptr<std::mutex> &stair_mutex = nullptr
             );
     };
 }

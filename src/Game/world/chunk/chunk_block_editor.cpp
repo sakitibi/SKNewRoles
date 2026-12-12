@@ -6,6 +6,50 @@
 
 using namespace godot;
 
+namespace {
+    inline bool is_stair_block_name(const String &block_type) {
+        return block_type.to_lower().contains("stair");
+    }
+
+    void sync_chunk_stairs_to_world(
+        const Vector2i &chunk_coord,
+        float chunk_size,
+        const HashMap<String, Vector<Vector3>> &positions,
+        const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
+        const std::shared_ptr<std::mutex> &stair_mutex
+    ) {
+        if (!world_stair_blocks || !stair_mutex) return;
+
+        int origin_x = static_cast<int>(std::floor(chunk_coord.x * chunk_size));
+        int origin_z = static_cast<int>(std::floor(chunk_coord.y * chunk_size));
+        int max_x = origin_x + static_cast<int>(std::floor(chunk_size));
+        int max_z = origin_z + static_cast<int>(std::floor(chunk_size));
+
+        std::lock_guard<std::mutex> lock(*stair_mutex);
+
+        for (auto it = world_stair_blocks->begin(); it != world_stair_blocks->end(); ) {
+            if (it->x >= origin_x && it->x < max_x && it->z >= origin_z && it->z < max_z) {
+                it = world_stair_blocks->erase(it);
+            } else {
+                ++it;
+            }
+        }
+
+        for (const KeyValue<String, Vector<Vector3>> &entry : positions) {
+            if (!is_stair_block_name(entry.key)) continue;
+
+            const Vector<Vector3> &pos_list = entry.value;
+            for (int i = 0; i < pos_list.size(); ++i) {
+                const Vector3 &p = pos_list[i];
+                int wx = origin_x + static_cast<int>(std::floor(p.x));
+                int wy = static_cast<int>(std::floor(p.y));
+                int wz = origin_z + static_cast<int>(std::floor(p.z));
+                world_stair_blocks->insert(Vector3i(wx, wy, wz));
+            }
+        }
+    }
+}
+
 ChunkBlockEditor::ChunkBlockEditor() {}
 ChunkBlockEditor::~ChunkBlockEditor() {}
 
@@ -17,7 +61,9 @@ void ChunkBlockEditor::add_block_at_world_pos(
     HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
     float chunk_size,
     const Vector3 &world_pos,
-    const String &block_type
+    const String &block_type,
+    const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
+    const std::shared_ptr<std::mutex> &stair_mutex
 ) {
     int gx = Math::floor(world_pos.x);
     int gy = Math::floor(world_pos.y);
@@ -39,25 +85,68 @@ void ChunkBlockEditor::add_block_at_world_pos(
 
     chunk_block_data_map[target_coord][block_type].push_back(local_block_pos);
 
-    /* UtilityFunctions::print(vformat("[ChunkBlockEditor] Chunk (%d, %d) Block (%s) Added (Local: %.1f, %.1f, %.1f)", 
-        target_coord.x, target_coord.y, block_type, local_block_pos.x, local_block_pos.y, local_block_pos.z)); */
+    if (is_stair_block_name(block_type)) {
+        sync_chunk_stairs_to_world(
+            target_coord,
+            chunk_size,
+            chunk_block_data_map[target_coord],
+            world_stair_blocks,
+            stair_mutex
+        );
+    }
 
-    rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, target_coord);
+    rebuild_chunk_mesh(
+        loaded_chunks,
+        chunk_block_data_map,
+        chunk_size,
+        target_coord,
+        world_stair_blocks,
+        stair_mutex
+    );
+
+    int local_x = gx - (chunk_x * static_cast<int>(chunk_size));
+    int local_z = gz - (chunk_z * static_cast<int>(chunk_size));
+    int chunk_int = static_cast<int>(chunk_size);
+
+    if (local_x == 0) {
+        rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, Vector2i(chunk_x - 1, chunk_z), world_stair_blocks, stair_mutex);
+    } else if (local_x == chunk_int - 1) {
+        rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, Vector2i(chunk_x + 1, chunk_z), world_stair_blocks, stair_mutex);
+    }
+
+    if (local_z == 0) {
+        rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, Vector2i(chunk_x, chunk_z - 1), world_stair_blocks, stair_mutex);
+    } else if (local_z == chunk_int - 1) {
+        rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, Vector2i(chunk_x, chunk_z + 1), world_stair_blocks, stair_mutex);
+    }
 }
 
 void ChunkBlockEditor::rebuild_chunk_mesh(
     HashMap<Vector2i, Node3D*> &loaded_chunks,
     HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
     float chunk_size,
-    const Vector2i &chunk_coord
+    const Vector2i &chunk_coord,
+    const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
+    const std::shared_ptr<std::mutex> &stair_mutex
 ) {
     if (!loaded_chunks.has(chunk_coord) || !chunk_block_data_map.has(chunk_coord)) return;
 
     Node3D *old_chunk_node = loaded_chunks[chunk_coord];
-
     HashMap<String, Vector<Vector3>> &positions = chunk_block_data_map[chunk_coord];
-    
-    PureChunkData new_built_data = ChunkMeshBuilder::build_chunk_data_async(positions);
+
+    Vector3i chunk_origin(
+        static_cast<int>(std::floor(chunk_coord.x * chunk_size)),
+        0,
+        static_cast<int>(std::floor(chunk_coord.y * chunk_size))
+    );
+
+    PureChunkData new_built_data = ChunkMeshBuilder::build_chunk_data_async(
+        positions,
+        chunk_origin,
+        static_cast<int>(std::floor(chunk_size)),
+        world_stair_blocks,
+        stair_mutex
+    );
 
     Node3D *new_chunk_node = memnew(Node3D);
     new_chunk_node->set_name(vformat("Chunk_%d_%d", chunk_coord.x, chunk_coord.y));
@@ -71,6 +160,4 @@ void ChunkBlockEditor::rebuild_chunk_mesh(
     }
 
     loaded_chunks[chunk_coord] = new_chunk_node;
-
-    // UtilityFunctions::print(vformat("[ChunkBlockEditor] Chunk (%d, %d) Mesh rebuilt successfully", chunk_coord.x, chunk_coord.y));
 }
