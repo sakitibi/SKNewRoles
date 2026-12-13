@@ -1,7 +1,58 @@
 #include "player_movement.h"
 #include <godot_cpp/classes/viewport.hpp>
+#include <godot_cpp/variant/transform3d.hpp>
+#include <godot_cpp/core/math.hpp>
 
 using namespace godot;
+
+bool PlayerMovement::try_step_up(CharacterBody3D *body, const Vector3 &horizontal_vel, float delta, float max_step_height) {
+    if (!body || max_step_height <= 0.0f) return false;
+    if (!body->is_on_floor()) return false;
+
+    Vector3 horiz_dir = Vector3(horizontal_vel.x, 0.0f, horizontal_vel.z);
+    if (horiz_dir.length_squared() < 0.0001f) return false;
+
+    int slide_count = body->get_slide_collision_count();
+    if (slide_count <= 0) return false;
+
+    bool hit_step_wall = false;
+    for (int i = 0; i < slide_count; ++i) {
+        Ref<KinematicCollision3D> col = body->get_slide_collision(i);
+        if (!col.is_valid()) continue;
+
+        Vector3 normal = col->get_normal();
+        if (Math::abs(normal.y) < 0.25f) {
+            Vector3 horiz_normal = Vector3(normal.x, 0.0f, normal.z);
+            if (horiz_normal.length_squared() > 0.0001f) {
+                horiz_normal.normalize();
+                Vector3 move_norm = horiz_dir.normalized();
+                if (move_norm.dot(horiz_normal) < -0.2f) {
+                    hit_step_wall = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    if (!hit_step_wall) return false;
+
+    Transform3D start_xform = body->get_global_transform();
+    Vector3 up_motion(0.0f, max_step_height, 0.0f);
+
+    if (body->test_move(start_xform, up_motion)) {
+        return false;
+    }
+
+    Transform3D raised_xform = start_xform.translated(up_motion);
+    Vector3 step_horiz_motion = horiz_dir * static_cast<float>(delta);
+
+    if (body->test_move(raised_xform, step_horiz_motion)) {
+        return false;
+    }
+
+    body->set_global_transform(raised_xform.translated(step_horiz_motion));
+    return true;
+}
 
 void PlayerMovement::process_physics(
     CharacterBody3D *body,
@@ -12,7 +63,8 @@ void PlayerMovement::process_physics(
     float gravity,
     float speed,
     float jump_velocity,
-    bool is_spectator
+    bool is_spectator,
+    float max_step_height
 ) {
     if (!body || !input || is_spectator) return;
 
@@ -61,4 +113,8 @@ void PlayerMovement::process_physics(
 
     body->set_velocity(velocity);
     body->move_and_slide();
+
+    if (try_step_up(body, velocity, delta, max_step_height)) {
+        body->move_and_collide(Vector3(0.0f, -0.05f, 0.0f));
+    }
 }

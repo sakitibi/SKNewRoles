@@ -7,6 +7,13 @@
 
 namespace godot {
     class PlayerMovement {
+        private:
+            static bool try_step_up(
+                CharacterBody3D *body,
+                const Vector3 &horizontal_vel,
+                float delta,
+                float max_step_height
+            );
         public:
             static void process_physics(
                 CharacterBody3D *body,
@@ -17,7 +24,8 @@ namespace godot {
                 float gravity,
                 float speed,
                 float jump_velocity,
-                bool is_spectator
+                bool is_spectator,
+                float max_step_height = 0.55f
             );
     };
 }
