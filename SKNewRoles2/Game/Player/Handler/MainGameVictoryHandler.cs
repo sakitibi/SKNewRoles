@@ -10,11 +10,14 @@ namespace SKNewRoles2.Game.Player.Handler
     public class MainGameVictoryHandler(MainGameScene scene, RealtimeConnection connection, GameMenuManager gameMenuManager, MainGamePlayerHandler playerHandler)
     {
         private Node _victoryManager;
+        private CanvasLayer _hudManager;
         private bool _isGameOverShown = false;
 
         public void Initialize()
         {
-            _victoryManager = scene.GetNodeOrNull<Node>("VictoryManager");
+            _victoryManager = scene.GetNode<Node>("VictoryManager");
+            _hudManager = scene.GetNode<CanvasLayer>("HUDManager");
+
             if (_victoryManager != null)
             {
                 bool isHost = SessionManager.Instance != null && SessionManager.Instance.IsHost;
@@ -74,6 +77,8 @@ namespace SKNewRoles2.Game.Player.Handler
 
             gameMenuManager?.DestroyMenu();
             if (gameMenuManager != null) gameMenuManager?.IsLocked = true;
+
+            _hudManager.QueueFree();
 
             GD.Print($"🏆 [MainGameVictoryHandler] ゲーム終了画面を表示します。勝者陣営 ID: {winningFaction}");
 

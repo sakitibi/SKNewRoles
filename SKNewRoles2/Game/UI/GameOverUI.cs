@@ -11,8 +11,6 @@ namespace SKNewRoles2.Game.UI
 		private Label _winningFactionLabel;
 		private VBoxContainer _playerListContainer;
 		private Button _backToLobbyButton;
-		private CanvasLayer _hudManager;
-
 		private static readonly Font BuiltInDefaultFont = GD.Load<Font>("res://Fonts/UDDigiKyokashoProN-Regular.ttf");
 		private static Font _activeFont = BuiltInDefaultFont;
 		private static int? _activeFontSize = 20;
@@ -27,7 +25,6 @@ namespace SKNewRoles2.Game.UI
 			_winningFactionLabel = GetNode<Label>("WinningFactionLabel");
 			_playerListContainer = GetNode<VBoxContainer>("ScrollContainer/PlayerListContainer");
 			_backToLobbyButton = GetNode<Button>("BackToLobbyButton");
-			_hudManager = GetTree().Root.GetNode<CanvasLayer>("HUDManager");
 
 			if (_backToLobbyButton != null)
 			{
@@ -161,7 +158,6 @@ namespace SKNewRoles2.Game.UI
 				{
 					child.QueueFree();
 				}
-				_hudManager.Visible = false;
 
 				if (playersStatus != null)
 				{
