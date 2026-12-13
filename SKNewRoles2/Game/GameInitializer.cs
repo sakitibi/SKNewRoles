@@ -31,18 +31,15 @@ namespace SKNewRoles2.Game
                 if (scene == null) GD.PrintErr("❌ [GameInitializer] 引数 'scene' が null です！");
                 if (chunkManager == null) GD.PrintErr("❌ [GameInitializer] 引数 'chunkManager' が null です！");
 
-                // WebSocket 接続 / チャンネル参加
                 if (connection != null)
                 {
                     bool isConnected = await connection.EnsureConnectedAsync();
-
                     if (!isConnected)
                     {
                         GD.PrintErr("❌ [Realtime] MainGameScene での WebSocket 接続に失敗しました。");
                     }
                 }
 
-                // RoleManager / PlayerManager 初期化
                 Node roleNode = scene?.GetNodeOrNull<Node>("RoleManager");
                 if (roleNode == null)
                 {
@@ -58,13 +55,11 @@ namespace SKNewRoles2.Game
                     GD.PrintErr("⚠️ [GameInitializer] myUserId が取得できなかったか、空です。");
                 }
 
-                // RemotePlayerManager 初期化
                 if (remotePlayerManager != null)
                 {
                     await remotePlayerManager.Initialize(opponentScene, myUserId, connection, scene, playerSpawner);
                 }
 
-                // 初期チャンク読み込み待機
                 if (chunkManager != null)
                 {
                     await ChunkLoader.WaitForInitialChunksLoadedAsync(chunkManager);
@@ -74,11 +69,19 @@ namespace SKNewRoles2.Game
                     GD.PrintErr("⚠️ [GameInitializer] chunkManager が null のためチャンク待機をスキップします。");
                 }
 
-                // ホスト側の役職割り当て・送信
                 bool isHost = SessionManager.Instance != null && SessionManager.Instance.IsHost;
+
+                await PlayerInitializationSync.WaitForAllPlayersInitializedAsync(
+                    scene,
+                    connection,
+                    myUserId,
+                    isHost,
+                    timeoutMs: 30000
+                );
+
                 if (isHost)
                 {
-                    GD.Print("👑 [GameInitializer] ホストとして全員の役職割り当てを開始します。");
+                    GD.Print("👑 [GameInitializer] 全員の初期化完了を確認。役職割り当てを開始します。");
                     if (roleManager != null)
                     {
                         await roleManager.AssignRolesToAllPlayers(myUserId);
@@ -86,10 +89,9 @@ namespace SKNewRoles2.Game
                 }
                 else
                 {
-                    GD.Print("⏳ [GameInitializer] ゲストとしてホストからの役職受信を待機します。");
+                    GD.Print("⏳ [GameInitializer] 初期化完了を通知済み。ホストからの役職受信を待機します。");
                 }
 
-                // 役職受信待機
                 if (roleManager != null)
                 {
                     bool received = await roleManager.WaitForRoleAssignedAsync(timeoutMs: 1000000);

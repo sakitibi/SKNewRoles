@@ -17,6 +17,7 @@ namespace SKNewRoles2.Game.Network
 		public event Action<string, Dictionary<string, string>> OnSkinReceived;
 		public event Action<string> OnPlayerLeaveReceived;
 		public event Action<int> OnGameOverReceived;
+		public event Action<string> OnPlayerInitCompleteReceived;
 		public Node VictoryManagerNode { get; set; }
 
 		public void RouteMessage(string message)
@@ -144,6 +145,29 @@ namespace SKNewRoles2.Game.Network
 								int winningFaction = payload.GetProperty("winning_faction").GetInt32();
 								GD.Print($"🏁 [Router] ゲーム終了イベントを検知しました: 勝者陣営 = {winningFaction}");
 								OnGameOverReceived?.Invoke(winningFaction);
+								break;
+							}
+							case "init_complete":
+							{
+								string playerId = null;
+								if (payload.TryGetProperty("player_id", out JsonElement pidElem))
+								{
+									playerId = pidElem.GetString();
+								}
+								else if (payload.TryGetProperty("sender_id", out JsonElement sidElem))
+								{
+									playerId = sidElem.GetString();
+								}
+
+								if (!string.IsNullOrEmpty(playerId))
+								{
+									GD.Print($"✅ [Router] init_complete イベントを検知しました: PlayerId={playerId}");
+									OnPlayerInitCompleteReceived?.Invoke(playerId);
+								}
+								else
+								{
+									GD.PrintErr("⚠️ [Router] init_complete を受信しましたが player_id / sender_id が空でした。");
+								}
 								break;
 							}
 						}

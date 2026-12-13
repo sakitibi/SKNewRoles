@@ -204,3 +204,20 @@ std::string RealtimePacketBuilder::build_game_over_payload(const std::string& to
        << "}";
     return ss.str();
 }
+
+std::string RealtimePacketBuilder::build_init_complete_payload(const std::string& topic, const std::string& player_id, const std::string& p_ref) {
+    std::ostringstream ss;
+    std::string safe_topic = topic.empty() ? "realtime:public:lobbies" : topic;
+    std::string ref_str = p_ref.empty() ? "1" : p_ref;
+
+    ss << "{"
+       << "\"topic\":\"" << safe_topic << "\","
+       << "\"event\":\"broadcast\","
+       << "\"payload\":{"
+       << "\"type\":\"init_complete\","
+       << "\"player_id\":\"" << player_id << "\""
+       << "},"
+       << "\"ref\":\"" << ref_str << "\""
+       << "}";
+    return ss.str();
+}

@@ -186,5 +186,17 @@ namespace SKNewRoles2.Game.Network
             node.Call("send_game_over", connection.CppObject, topic, winningFaction);
             GD.Print($"🏁 [RealtimeBroadcaster] ゲームオーバー送信: Faction={winningFaction}");
         }
+
+        public async static Task SendInitCompleteAsync(RealtimeConnection connection, string playerId)
+        {
+            if (!await EnsureJoinedAsync(connection, "SendInitCompleteAsync")) return;
+
+            string topic = GetTopicName();
+            Node node = GetBroadcasterNode();
+            if (node == null) return;
+
+            node.Call("send_init_complete", connection.CppObject, topic, playerId);
+            GD.Print($"✅ [RealtimeBroadcaster] 初期化完了送信: Player={playerId}");
+        }
     }
 }

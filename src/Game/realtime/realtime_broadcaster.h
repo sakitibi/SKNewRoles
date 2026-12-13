@@ -38,5 +38,6 @@ namespace godot {
             void send_skin(Object* p_connection, const String& topic, const String& player_id, const Dictionary& skin_presets);
             void send_player_leave(Object* p_connection, const String& topic, const String& player_id);
             void send_game_over(Object* p_connection, const String& topic, uint32_t winning_faction);
+            void send_init_complete(Object* p_connection, const String& topic, const String& player_id);
     };
 }

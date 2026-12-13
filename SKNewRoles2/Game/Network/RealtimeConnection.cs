@@ -92,6 +92,12 @@ namespace SKNewRoles2.Game.Network
             remove => _messageRouter.OnGameOverReceived -= value;
         }
 
+        public event Action<string> OnPlayerInitCompleteReceived
+        {
+            add => _messageRouter.OnPlayerInitCompleteReceived += value;
+            remove => _messageRouter.OnPlayerInitCompleteReceived -= value;
+        }
+
         public RealtimeConnection()
         {
             try

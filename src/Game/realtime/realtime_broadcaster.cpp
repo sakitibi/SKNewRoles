@@ -19,6 +19,7 @@ void RealtimeBroadcaster::_bind_methods() {
     ClassDB::bind_method(D_METHOD("send_skin", "connection", "topic", "player_id", "skin_presets"), &RealtimeBroadcaster::send_skin);
     ClassDB::bind_method(D_METHOD("send_player_leave", "connection", "topic", "player_id"), &RealtimeBroadcaster::send_player_leave);
     ClassDB::bind_method(D_METHOD("send_game_over", "connection", "topic", "winning_faction"), &RealtimeBroadcaster::send_game_over);
+    ClassDB::bind_method(D_METHOD("send_init_complete", "connection", "topic", "player_id"), &RealtimeBroadcaster::send_init_complete);
 }
 
 RealtimeBroadcaster::RealtimeBroadcaster() {
@@ -197,4 +198,20 @@ void RealtimeBroadcaster::send_game_over(Object* p_connection, const String& top
 
     connection->send_text(String(json_str.c_str()));
     UtilityFunctions::print("[RealtimeBroadcaster] Info: Game over broadcast sent. Winning Faction: ", winning_faction);
+}
+
+void RealtimeBroadcaster::send_init_complete(Object* p_connection, const String& topic, const String& player_id) {
+    if (!is_ready(p_connection)) {
+        UtilityFunctions::push_error("[RealtimeBroadcaster] Error: Channel join is not completed, cannot send init_complete.");
+        return;
+    }
+    RealtimeConnection* connection = Object::cast_to<RealtimeConnection>(p_connection);
+
+    std::string ref_str = std::to_string(_next_ref++);
+    std::string json_str = RealtimePacketBuilder::build_init_complete_payload(
+        topic.utf8().get_data(), player_id.utf8().get_data(), ref_str
+    );
+
+    connection->send_text(String(json_str.c_str()));
+    UtilityFunctions::print("[RealtimeBroadcaster] Info: init_complete sent for player: ", player_id);
 }
