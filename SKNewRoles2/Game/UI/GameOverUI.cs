@@ -13,7 +13,7 @@ namespace SKNewRoles2.Game.UI
 		private Button _backToLobbyButton;
 		private static readonly Font BuiltInDefaultFont = GD.Load<Font>("res://Fonts/UDDigiKyokashoProN-Regular.ttf");
 		private static Font _activeFont = BuiltInDefaultFont;
-		private static int? _activeFontSize = 20;
+		private static int? _activeFontSize = 40;
 
 		/// <summary>
 		/// 陣営カラー辞書
@@ -30,8 +30,6 @@ namespace SKNewRoles2.Game.UI
 			{
 				_backToLobbyButton?.Pressed += OnBackToLobbyPressed;
 			}
-
-			ApplyFontToLabel(_winningFactionLabel);
 			Visible = false;
 		}
 
