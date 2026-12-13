@@ -1,19 +1,17 @@
 #pragma once
 
 #include <godot_cpp/classes/object.hpp>
-#include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 namespace godot {
     class BlockRegistry : public Object {
-            GDCLASS(BlockRegistry, Object)
+        GDCLASS(BlockRegistry, Object)
 
         private:
-            inline const static String BLOCK_BASE_PATH = "res://Scenes/Prefabs/Blocks/";
-            inline const static String MINECRAFT_NAMESPACE = "minecraft:";
-            static HashMap<String, String> block_scene_map;
+            static HashMap<String, String>& mutable_map();
+            static void populate_default_blocks(HashMap<String, String> &map);
 
         protected:
             static void _bind_methods();

@@ -1,9 +1,8 @@
 #include "block_registry.h"
+#include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
 using namespace godot;
-
-HashMap<String, String> BlockRegistry::block_scene_map;
 
 BlockRegistry::BlockRegistry() {}
 BlockRegistry::~BlockRegistry() {}
@@ -16,56 +15,73 @@ void BlockRegistry::_bind_methods() {
     ClassDB::bind_static_method("BlockRegistry", D_METHOD("has_block", "block_id"), &BlockRegistry::has_block);
 }
 
+HashMap<String, String>& BlockRegistry::mutable_map() {
+    static HashMap<String, String> map;
+    return map;
+}
+
+void BlockRegistry::populate_default_blocks(HashMap<String, String> &map) {
+    const String base_path = "res://Scenes/Prefabs/Blocks/";
+    const String ns = "minecraft:";
+
+    map[vformat("%sgrass_block", ns)]        = vformat("%sGrassBlock.tscn", base_path);
+    map[vformat("%sdirt", ns)]               = vformat("%sDirt.tscn", base_path);
+    map[vformat("%scoarse_dirt", ns)]        = vformat("%sCoarseDirt.tscn", base_path);
+    map[vformat("%sdirt_path", ns)]          = vformat("%sDirtPath.tscn", base_path);
+    map[vformat("%ssand", ns)]               = vformat("%sSand.tscn", base_path);
+    map[vformat("%sgravel", ns)]             = vformat("%sGravel.tscn", base_path);
+
+    map[vformat("%sstone", ns)]              = vformat("%sStone/Stone.tscn", base_path);
+    map[vformat("%sstone_bricks", ns)]       = vformat("%sStone/StoneBricks.tscn", base_path);
+    map[vformat("%sstone_brick_stairs", ns)] = vformat("%sStone/StoneBrickStairs.tscn", base_path);
+    map[vformat("%sdeepslate", ns)]          = vformat("%sStone/Deepslate.tscn", base_path);
+    map[vformat("%sbedrock", ns)]            = vformat("%sStone/Bedrock.tscn", base_path);
+    map[vformat("%sandsite", ns)]            = vformat("%sStone/Andsite.tscn", base_path);
+    map[vformat("%sdiorite", ns)]            = vformat("%sStone/Diorite.tscn", base_path);
+    map[vformat("%sgranite", ns)]            = vformat("%sStone/Granite.tscn", base_path);
+
+    map[vformat("%soak_planks", ns)]         = vformat("%sWood/Planks/OakPlanks.tscn", base_path);
+    map[vformat("%sbirch_planks", ns)]       = vformat("%sWood/Planks/BirchPlanks.tscn", base_path);
+    map[vformat("%sspruce_planks", ns)]      = vformat("%sWood/Planks/SprucePlanks.tscn", base_path);
+    map[vformat("%sacacia_planks", ns)]      = vformat("%sWood/Planks/AcaciaPlanks.tscn", base_path);
+    map[vformat("%sjungle_planks", ns)]      = vformat("%sWood/Planks/JunglePlanks.tscn", base_path);
+    map[vformat("%sdark_oak_planks", ns)]    = vformat("%sWood/Planks/DarkOakPlanks.tscn", base_path);
+
+    map[vformat("%soak_log", ns)]            = vformat("%sWood/Log/OakLog.tscn", base_path);
+    map[vformat("%sbirch_log", ns)]          = vformat("%sWood/Log/BirchLog.tscn", base_path);
+    map[vformat("%sspruce_log", ns)]         = vformat("%sWood/Log/SpruceLog.tscn", base_path);
+    map[vformat("%sacacia_log", ns)]         = vformat("%sWood/Log/AcaciaLog.tscn", base_path);
+    map[vformat("%sjungle_log", ns)]         = vformat("%sWood/Log/JungleLog.tscn", base_path);
+    map[vformat("%sdark_oak_log", ns)]       = vformat("%sWood/Log/DarkOakLog.tscn", base_path);
+
+    map[vformat("%scoal_ore", ns)]           = vformat("%sOre/CoalOre.tscn", base_path);
+    map[vformat("%sgold_block", ns)]         = vformat("%sOre/GoldBlock.tscn", base_path);
+}
+
 const HashMap<String, String>& BlockRegistry::get_block_scene_map() {
-    if (block_scene_map.is_empty()) {
-        block_scene_map[vformat("%sgrass_block", MINECRAFT_NAMESPACE)]         = vformat("%sGrassBlock.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sdirt", MINECRAFT_NAMESPACE)]                = vformat("%sDirt.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%scoarse_dirt", MINECRAFT_NAMESPACE)]         = vformat("%sCoarseDirt.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sdirt_path", MINECRAFT_NAMESPACE)]           = vformat("%sDirtPath.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%ssand", MINECRAFT_NAMESPACE)]                = vformat("%sSand.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sgravel", MINECRAFT_NAMESPACE)]              = vformat("%sGravel.tscn", BLOCK_BASE_PATH);
-
-        block_scene_map[vformat("%sstone", MINECRAFT_NAMESPACE)]               = vformat("%sStone/Stone.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sstone_bricks", MINECRAFT_NAMESPACE)]        = vformat("%sStone/StoneBricks.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sstone_brick_stairs", MINECRAFT_NAMESPACE)]  = vformat("%sStone/StoneBrickStairs.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sdeepslate", MINECRAFT_NAMESPACE)]           = vformat("%sStone/Deepslate.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sbedrock", MINECRAFT_NAMESPACE)]             = vformat("%sStone/Bedrock.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sandsite", MINECRAFT_NAMESPACE)]             = vformat("%sStone/Andsite.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sdiorite", MINECRAFT_NAMESPACE)]             = vformat("%sStone/Diorite.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sgranite", MINECRAFT_NAMESPACE)]             = vformat("%sStone/Granite.tscn", BLOCK_BASE_PATH);
-
-        block_scene_map[vformat("%soak_planks", MINECRAFT_NAMESPACE)]          = vformat("%sWood/Planks/OakPlanks.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sbirch_planks", MINECRAFT_NAMESPACE)]        = vformat("%sWood/Planks/BirchPlanks.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sspruce_planks", MINECRAFT_NAMESPACE)]       = vformat("%sWood/Planks/SprucePlanks.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sacacia_planks", MINECRAFT_NAMESPACE)]       = vformat("%sWood/Planks/AcaciaPlanks.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sjungle_planks", MINECRAFT_NAMESPACE)]       = vformat("%sWood/Planks/JunglePlanks.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sdark_oak_planks", MINECRAFT_NAMESPACE)]     = vformat("%sWood/Planks/DarkOakPlanks.tscn", BLOCK_BASE_PATH);
-
-        block_scene_map[vformat("%soak_log", MINECRAFT_NAMESPACE)]             = vformat("%sWood/Log/OakLog.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sbirch_log", MINECRAFT_NAMESPACE)]           = vformat("%sWood/Log/BirchLog.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sspruce_log", MINECRAFT_NAMESPACE)]          = vformat("%sWood/Log/SpruceLog.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sacacia_log", MINECRAFT_NAMESPACE)]          = vformat("%sWood/Log/AcaciaLog.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sjungle_log", MINECRAFT_NAMESPACE)]          = vformat("%sWood/Log/JungleLog.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sdark_oak_log", MINECRAFT_NAMESPACE)]        = vformat("%sWood/Log/DarkOakLog.tscn", BLOCK_BASE_PATH);
-
-        block_scene_map[vformat("%scoal_ore", MINECRAFT_NAMESPACE)]            = vformat("%sOre/CoalOre.tscn", BLOCK_BASE_PATH);
-        block_scene_map[vformat("%sgold_block", MINECRAFT_NAMESPACE)]          = vformat("%sOre/GoldBlock.tscn", BLOCK_BASE_PATH);
+    HashMap<String, String> &map = mutable_map();
+    if (map.is_empty()) {
+        populate_default_blocks(map);
     }
-    return block_scene_map;
+    return map;
 }
 
 void BlockRegistry::register_block(const String &block_id, const String &scene_path) {
-    get_block_scene_map();
-    block_scene_map[block_id] = scene_path;
+    HashMap<String, String> &map = mutable_map();
+    if (map.is_empty()) {
+        populate_default_blocks(map);
+    }
+    map[block_id] = scene_path;
 }
 
 void BlockRegistry::set_block_scene_map(const Dictionary &p_map) {
-    block_scene_map.clear();
+    HashMap<String, String> &map = mutable_map();
+    map.clear();
     Array keys = p_map.keys();
     for (int i = 0; i < keys.size(); ++i) {
         String key = keys[i];
         String val = p_map[key];
-        block_scene_map[key] = val;
+        map[key] = val;
     }
 }
 
@@ -79,7 +95,7 @@ Dictionary BlockRegistry::get_block_scene_map_dict() {
 }
 
 void BlockRegistry::clear_block_map() {
-    block_scene_map.clear();
+    mutable_map().clear();
 }
 
 bool BlockRegistry::has_block(const String &block_id) {
