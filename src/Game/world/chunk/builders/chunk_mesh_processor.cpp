@@ -1,5 +1,6 @@
 #include "chunk_mesh_processor.h"
 #include "block_surface_emitter.h"
+#include "stair_coord_hash.h"
 #include "../../../../Blocks/block_registry.h"
 
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -134,7 +135,7 @@ PureChunkData ChunkMeshProcessor::process_chunk(
     return process_chunk_impl<ExtraHashT>(native_categorized, &extra_stair_blocks);
 }
 
-template PureChunkData ChunkMeshProcessor::process_chunk<Vector3iHash>(
+template PureChunkData ChunkMeshProcessor::process_chunk<LocalStairCoordHash>(
     const std::unordered_map<std::string, std::vector<Vector3>> &,
-    const std::unordered_set<Vector3i, Vector3iHash> &
+    const std::unordered_set<Vector3i, LocalStairCoordHash> &
 );
