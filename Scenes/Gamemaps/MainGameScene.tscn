@@ -87,14 +87,18 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.4, 0.4, 0.4, 1)
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_vg2oi"]
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_xogyc"]
+sky_top_color = Color(0.4627451, 0.67058825, 1, 1)
+sky_horizon_color = Color(0.4627451, 0.67058825, 1, 1)
 
 [sub_resource type="Sky" id="Sky_fd3aw"]
-sky_material = SubResource("ProceduralSkyMaterial_vg2oi")
+sky_material = SubResource("ProceduralSkyMaterial_xogyc")
 
 [sub_resource type="Environment" id="Environment_pswr4"]
 background_mode = 2
 sky = SubResource("Sky_fd3aw")
+ambient_light_source = 2
+ambient_light_color = Color(0.85, 0.88, 0.92, 1)
 fog_enabled = true
 fog_mode = 1
 fog_density = 1.0
@@ -483,6 +487,8 @@ environment = SubResource("Environment_pswr4")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1811700585]
 transform = Transform3D(1, 0, 0, 0, 0.7071068, 0.7071068, 0, -0.7071068, 0.7071068, 0, 10, 0)
+light_color = Color(0.73333335, 0.73333335, 0.73333335, 1)
+sky_mode = 1
 
 [node name="HUDManager" type="HUDManager" parent="." unique_id=1884635229]
 label_path = NodePath("PositionText")
