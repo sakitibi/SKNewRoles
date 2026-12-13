@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SKNewRoles2.SessionManagerSystem;
 using SKNewRoles2.Game.Network;
 using SKNewRoles2.Game.UI;
+using SKNewRoles2.Game.Role;
 
 namespace SKNewRoles2.Game.Player.Handler
 {

@@ -171,6 +171,9 @@ namespace SKNewRoles2.Game
 				PlayerSpawner.SetPlayerPhysicsEnabled(_playerHandler.MyPlayerInstance, true);
 			}
 
+			GameOverUI.RegisterFactionColorFromHex(0u, ColorHex.ColorHexDic["§a"]);
+			GameOverUI.RegisterFactionColorFromHex(1u, ColorHex.ColorHexDic["§4"]);
+
 			await CustomModLogic.RunCustomModLogic(CustomModLogicAsyncs);
 		}
 

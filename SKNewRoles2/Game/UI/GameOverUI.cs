@@ -1,5 +1,6 @@
 using Godot;
 using SKNewRoles2.Game.Role;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -18,11 +19,7 @@ namespace SKNewRoles2.Game.UI
 		/// <summary>
 		/// 陣営カラー辞書
 		/// </summary>
-		public static Dictionary<uint, Color> FactionColors { get; } = new()
-		{
-			{ 0u, new(0.35f, 0.85f, 0.45f) },
-			{ 1u, new(0.95f, 0.35f, 0.35f) }
-		};
+		public static Dictionary<uint, Color> FactionColors { get; } = [];
 
 		public override void _Ready()
 		{
@@ -40,11 +37,46 @@ namespace SKNewRoles2.Game.UI
 		}
 
 		/// <summary>
-		/// ゲーム本体・MODからカラーを登録または上書きします。
+		/// 16進カラーコードで陣営カラーを登録・上書きします。
 		/// </summary>
-		public static void RegisterFactionColor(uint factionId, Color color)
+		public static bool RegisterFactionColorFromHex(uint factionId, string hexCode)
 		{
-			FactionColors[factionId] = color;
+			if (string.IsNullOrWhiteSpace(hexCode))
+			{
+				GD.PrintErr($"⚠️ [GameOverUI] 空の hexCode が指定されました (FactionId={factionId})。");
+				return false;
+			}
+
+			string normalized = hexCode.Trim();
+			if (!Color.HtmlIsValid(normalized))
+			{
+				GD.PrintErr($"⚠️ [GameOverUI] 不正な hexCode です: '{hexCode}' (FactionId={factionId})");
+				return false;
+			}
+
+			FactionColors[factionId] = Color.FromHtml(normalized);
+			return true;
+		}
+
+		/// <summary>
+		/// RGBA で陣営カラーを登録・上書きします。
+		/// </summary>
+		public static void RegisterFactionColorFromRGBA(uint factionId, float r, float g, float b, float a = 1.0f)
+		{
+			FactionColors[factionId] = new(r, g, b, a);
+		}
+
+		/// <summary>
+		/// 0〜255 範囲のRGBAで陣営カラーを登録・上書きします。
+		/// </summary>
+		public static void RegisterFactionColor(uint factionId, int r, int g, int b, int a = 255)
+		{
+			FactionColors[factionId] = new(
+				Math.Clamp(r, 0, 255) / 255.0f,
+				Math.Clamp(g, 0, 255) / 255.0f,
+				Math.Clamp(b, 0, 255) / 255.0f,
+				Math.Clamp(a, 0, 255) / 255.0f
+			);
 		}
 
 		/// <summary>
