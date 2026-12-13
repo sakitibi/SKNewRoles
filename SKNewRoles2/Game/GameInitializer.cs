@@ -40,6 +40,8 @@ namespace SKNewRoles2.Game
                     }
                 }
 
+                Input.MouseMode = Input.MouseModeEnum.Captured;
+
                 Node roleNode = scene?.GetNodeOrNull<Node>("RoleManager");
                 if (roleNode == null)
                 {
