@@ -27,7 +27,7 @@ namespace SKNewRoles2.Game.UI
 			_winningFactionLabel = GetNode<Label>("WinningFactionLabel");
 			_playerListContainer = GetNode<VBoxContainer>("ScrollContainer/PlayerListContainer");
 			_backToLobbyButton = GetNode<Button>("BackToLobbyButton");
-			_hudManager = GetNode<CanvasLayer>("HUDManager");
+			_hudManager = GetTree().Root.GetNode<CanvasLayer>("HUDManager");
 
 			if (_backToLobbyButton != null)
 			{
