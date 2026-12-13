@@ -83,7 +83,6 @@ namespace SKNewRoles2.Game.UI
 		{
 			_activeFont = font ?? BuiltInDefaultFont;
 			_activeFontSize = fontSize;
-			ApplyFontToLabel(_winningFactionLabel);
 
 			if (_playerListContainer != null)
 			{
@@ -131,7 +130,6 @@ namespace SKNewRoles2.Game.UI
 			if (_winningFactionLabel != null)
 			{
 				_winningFactionLabel.Text = $"{winningFactionName}";
-				ApplyFontToLabel(_winningFactionLabel);
 
 				if (winningFactionId >= 0)
 				{
