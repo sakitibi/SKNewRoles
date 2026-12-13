@@ -11,6 +11,8 @@ namespace godot {
             GDCLASS(BlockRegistry, Object)
 
         private:
+            inline const static String BLOCK_BASE_PATH = "res://Scenes/Prefabs/Blocks/";
+            inline const static String MINECRAFT_NAMESPACE = "minecraft:";
             static HashMap<String, String> block_scene_map;
 
         protected:

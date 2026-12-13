@@ -1,4 +1,5 @@
 #include "block_registry.h"
+#include <godot_cpp/variant/variant.hpp>
 
 using namespace godot;
 
@@ -17,26 +18,38 @@ void BlockRegistry::_bind_methods() {
 
 const HashMap<String, String>& BlockRegistry::get_block_scene_map() {
     if (block_scene_map.is_empty()) {
-        block_scene_map["minecraft:grass_block"]         = "res://Scenes/Prefabs/Blocks/GrassBlock.tscn";
-        block_scene_map["minecraft:dirt"]                = "res://Scenes/Prefabs/Blocks/Dirt.tscn";
-        block_scene_map["minecraft:coarse_dirt"]         = "res://Scenes/Prefabs/Blocks/CoarseDirt.tscn";
-        block_scene_map["minecraft:dirt_path"]           = "res://Scenes/Prefabs/Blocks/DirtPath.tscn";
-        block_scene_map["minecraft:stone"]               = "res://Scenes/Prefabs/Blocks/Stone.tscn";
-        block_scene_map["minecraft:stone_bricks"]        = "res://Scenes/Prefabs/Blocks/StoneBricks.tscn";
-        block_scene_map["minecraft:stone_brick_stairs"]  = "res://Scenes/Prefabs/Blocks/StoneBrickStairs.tscn";
-        block_scene_map["minecraft:deepslate"]           = "res://Scenes/Prefabs/Blocks/Deepslate.tscn";
-        block_scene_map["minecraft:bedrock"]             = "res://Scenes/Prefabs/Blocks/Bedrock.tscn";
-        block_scene_map["minecraft:andsite"]             = "res://Scenes/Prefabs/Blocks/Andsite.tscn";
-        block_scene_map["minecraft:diorite"]             = "res://Scenes/Prefabs/Blocks/Diorite.tscn";
-        block_scene_map["minecraft:granite"]             = "res://Scenes/Prefabs/Blocks/Granite.tscn";
-        block_scene_map["minecraft:coal_ore"]            = "res://Scenes/Prefabs/Blocks/CoalOre.tscn";
-        block_scene_map["minecraft:oak_planks"]          = "res://Scenes/Prefabs/Blocks/OakPlanks.tscn";
-        block_scene_map["minecraft:spruce_planks"]       = "res://Scenes/Prefabs/Blocks/SprucePlanks.tscn";
-        block_scene_map["minecraft:oak_log"]             = "res://Scenes/Prefabs/Blocks/OakLog.tscn";
-        block_scene_map["minecraft:spruce_log"]          = "res://Scenes/Prefabs/Blocks/SpruceLog.tscn";
-        block_scene_map["minecraft:gold_block"]          = "res://Scenes/Prefabs/Blocks/GoldBlock.tscn";
-        block_scene_map["minecraft:sand"]                = "res://Scenes/Prefabs/Blocks/Sand.tscn";
-        block_scene_map["minecraft:gravel"]             = "res://Scenes/Prefabs/Blocks/Gravel.tscn";
+        block_scene_map[vformat("%sgrass_block", MINECRAFT_NAMESPACE)]         = vformat("%sGrassBlock.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sdirt", MINECRAFT_NAMESPACE)]                = vformat("%sDirt.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%scoarse_dirt", MINECRAFT_NAMESPACE)]         = vformat("%sCoarseDirt.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sdirt_path", MINECRAFT_NAMESPACE)]           = vformat("%sDirtPath.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%ssand", MINECRAFT_NAMESPACE)]                = vformat("%sSand.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sgravel", MINECRAFT_NAMESPACE)]              = vformat("%sGravel.tscn", BLOCK_BASE_PATH);
+
+        block_scene_map[vformat("%sstone", MINECRAFT_NAMESPACE)]               = vformat("%sStone/Stone.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sstone_bricks", MINECRAFT_NAMESPACE)]        = vformat("%sStone/StoneBricks.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sstone_brick_stairs", MINECRAFT_NAMESPACE)]  = vformat("%sStone/StoneBrickStairs.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sdeepslate", MINECRAFT_NAMESPACE)]           = vformat("%sStone/Deepslate.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sbedrock", MINECRAFT_NAMESPACE)]             = vformat("%sStone/Bedrock.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sandsite", MINECRAFT_NAMESPACE)]             = vformat("%sStone/Andsite.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sdiorite", MINECRAFT_NAMESPACE)]             = vformat("%sStone/Diorite.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sgranite", MINECRAFT_NAMESPACE)]             = vformat("%sStone/Granite.tscn", BLOCK_BASE_PATH);
+
+        block_scene_map[vformat("%soak_planks", MINECRAFT_NAMESPACE)]          = vformat("%sWood/Planks/OakPlanks.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sbirch_planks", MINECRAFT_NAMESPACE)]        = vformat("%sWood/Planks/BirchPlanks.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sspruce_planks", MINECRAFT_NAMESPACE)]       = vformat("%sWood/Planks/SprucePlanks.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sacacia_planks", MINECRAFT_NAMESPACE)]       = vformat("%sWood/Planks/AcaciaPlanks.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sjungle_planks", MINECRAFT_NAMESPACE)]       = vformat("%sWood/Planks/JunglePlanks.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sdark_oak_planks", MINECRAFT_NAMESPACE)]     = vformat("%sWood/Planks/DarkOakPlanks.tscn", BLOCK_BASE_PATH);
+
+        block_scene_map[vformat("%soak_log", MINECRAFT_NAMESPACE)]             = vformat("%sWood/Log/OakLog.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sbirch_log", MINECRAFT_NAMESPACE)]           = vformat("%sWood/Log/BirchLog.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sspruce_log", MINECRAFT_NAMESPACE)]          = vformat("%sWood/Log/SpruceLog.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sacacia_log", MINECRAFT_NAMESPACE)]          = vformat("%sWood/Log/AcaciaLog.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sjungle_log", MINECRAFT_NAMESPACE)]          = vformat("%sWood/Log/JungleLog.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sdark_oak_log", MINECRAFT_NAMESPACE)]        = vformat("%sWood/Log/DarkOakLog.tscn", BLOCK_BASE_PATH);
+
+        block_scene_map[vformat("%scoal_ore", MINECRAFT_NAMESPACE)]            = vformat("%sOre/CoalOre.tscn", BLOCK_BASE_PATH);
+        block_scene_map[vformat("%sgold_block", MINECRAFT_NAMESPACE)]          = vformat("%sOre/GoldBlock.tscn", BLOCK_BASE_PATH);
     }
     return block_scene_map;
 }
