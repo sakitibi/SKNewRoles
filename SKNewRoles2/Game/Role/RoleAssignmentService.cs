@@ -56,6 +56,8 @@ namespace SKNewRoles2.Game.Role
                 return null;
             }
 
+            List<Task> sendTasks = [];
+
             foreach (Variant key in assignmentResult.Keys)
             {
                 string targetUserId = key.AsString();
@@ -78,13 +80,18 @@ namespace SKNewRoles2.Game.Role
                 {
                     if (_connection != null)
                     {
-                        _ = SendRoleWithRetryAsync(targetUserId, assignedRole, assignedFaction);
+                        sendTasks.Add(SendRoleWithRetryAsync(targetUserId, assignedRole, assignedFaction));
                     }
                 }
                 else
                 {
                     roleState.ApplyRole(assignedRole, assignedFaction);
                 }
+            }
+
+            if (sendTasks.Count > 0)
+            {
+                await Task.WhenAll(sendTasks);
             }
 
             return assignmentResult;
