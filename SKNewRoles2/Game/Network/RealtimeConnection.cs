@@ -3,16 +3,16 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SKNewRoles2.SessionManagerSystem;
 
 namespace SKNewRoles2.Game.Network
 {
     public class RealtimeConnection : IDisposable
     {
         private readonly GodotObject _cppConnection;
-        private int _refCounter = 1;
-        private readonly CancellationTokenSource _cts = new();
-        private readonly RealtimeMessageRouter _messageRouter = new();
+        private readonly RealtimeEventHub _eventHub = new();
+        private readonly RealtimeConnectionLogger _logger = new(heartbeatIntervalSec: 3.0);
+        private readonly RealtimeChannelJoiner _channelJoiner;
+        private CancellationTokenSource _cts = new();
         private bool _disposed = false;
 
         public WebSocketPeer Client => _cppConnection?.Call("get_client").As<WebSocketPeer>();
@@ -21,85 +21,94 @@ namespace SKNewRoles2.Game.Network
         public bool IsJoinedChannel
         {
             get => _cppConnection != null && _cppConnection.Call("is_joined_channel").AsBool();
-            private set => _cppConnection?.Call("set_joined_channel", value);
+            private set
+            {
+                if (_cppConnection != null)
+                {
+                    _cppConnection.Call("set_joined_channel", value);
+                    LogConnectionState("SetJoinedChannel");
+                }
+            }
         }
 
         public int PingMs { get; private set; } = -1;
 
         public Node VictoryManagerNode
         {
-            get => _messageRouter.VictoryManagerNode;
-            set => _messageRouter.VictoryManagerNode = value;
+            get => _eventHub.VictoryManagerNode;
+            set => _eventHub.VictoryManagerNode = value;
         }
 
         public event Action<string, string, uint> OnAttackReceived
         {
-            add => _messageRouter.OnAttackReceived += value;
-            remove => _messageRouter.OnAttackReceived -= value;
+            add => _eventHub.OnAttackReceived += value;
+            remove => _eventHub.OnAttackReceived -= value;
         }
 
         public event Action<string, float, float, float, float, float, float> OnTransformReceived
         {
-            add => _messageRouter.OnTransformReceived += value;
-            remove => _messageRouter.OnTransformReceived -= value;
+            add => _eventHub.OnTransformReceived += value;
+            remove => _eventHub.OnTransformReceived -= value;
         }
 
         public event Action<string, int, int> OnHpReceived
         {
-            add => _messageRouter.OnHpReceived += value;
-            remove => _messageRouter.OnHpReceived -= value;
+            add => _eventHub.OnHpReceived += value;
+            remove => _eventHub.OnHpReceived -= value;
         }
 
         public event Action<string, int, int> OnHungerReceived
         {
-            add => _messageRouter.OnHungerReceived += value;
-            remove => _messageRouter.OnHungerReceived -= value;
+            add => _eventHub.OnHungerReceived += value;
+            remove => _eventHub.OnHungerReceived -= value;
         }
 
         public event Action<string, int> OnHotbarSlotReceived
         {
-            add => _messageRouter.OnHotbarSlotReceived += value;
-            remove => _messageRouter.OnHotbarSlotReceived -= value;
+            add => _eventHub.OnHotbarSlotReceived += value;
+            remove => _eventHub.OnHotbarSlotReceived -= value;
         }
 
         public event Action<string, int, string, int> OnHotbarItemReceived
         {
-            add => _messageRouter.OnHotbarItemReceived += value;
-            remove => _messageRouter.OnHotbarItemReceived -= value;
+            add => _eventHub.OnHotbarItemReceived += value;
+            remove => _eventHub.OnHotbarItemReceived -= value;
         }
 
         public event Action<string, uint, uint> OnRoleAssignedReceived
         {
-            add => _messageRouter.OnRoleAssignedReceived += value;
-            remove => _messageRouter.OnRoleAssignedReceived -= value;
+            add => _eventHub.OnRoleAssignedReceived += value;
+            remove => _eventHub.OnRoleAssignedReceived -= value;
         }
 
         public event Action<string, Dictionary<string, string>> OnSkinReceived
         {
-            add => _messageRouter.OnSkinReceived += value;
-            remove => _messageRouter.OnSkinReceived -= value;
+            add => _eventHub.OnSkinReceived += value;
+            remove => _eventHub.OnSkinReceived -= value;
         }
 
         public event Action<string> OnPlayerLeaveReceived
         {
-            add => _messageRouter.OnPlayerLeaveReceived += value;
-            remove => _messageRouter.OnPlayerLeaveReceived -= value;
+            add => _eventHub.OnPlayerLeaveReceived += value;
+            remove => _eventHub.OnPlayerLeaveReceived -= value;
         }
 
         public event Action<int> OnGameOverReceived
         {
-            add => _messageRouter.OnGameOverReceived += value;
-            remove => _messageRouter.OnGameOverReceived -= value;
+            add => _eventHub.OnGameOverReceived += value;
+            remove => _eventHub.OnGameOverReceived -= value;
         }
 
         public event Action<string> OnPlayerInitCompleteReceived
         {
-            add => _messageRouter.OnPlayerInitCompleteReceived += value;
-            remove => _messageRouter.OnPlayerInitCompleteReceived -= value;
+            add => _eventHub.OnPlayerInitCompleteReceived += value;
+            remove => _eventHub.OnPlayerInitCompleteReceived -= value;
         }
 
         public RealtimeConnection()
         {
+            _channelJoiner = new(_eventHub);
+
             try
             {
                 _cppConnection = (GodotObject)ClassDB.Instantiate("RealtimeConnection");
@@ -107,6 +116,7 @@ namespace SKNewRoles2.Game.Network
                 {
                     GD.PrintErr("❌ [RealtimeConnection] C++製 RealtimeConnection のインスタンス化に失敗しました。");
                 }
+                LogConnectionState("Ctor", force: true);
             }
             catch (Exception ex)
             {
@@ -114,89 +124,84 @@ namespace SKNewRoles2.Game.Network
             }
         }
 
-        public async Task<bool> EnsureConnectedAsync()
+        public void LogConnectionState(string source = "", bool force = false)
         {
-            if (_cppConnection == null) return false;
-
-            long currentState = _cppConnection.Call("get_ready_state").AsInt64();
-            if (currentState == (long)WebSocketPeer.State.Open && IsJoinedChannel) return true;
-
-            if (string.IsNullOrEmpty(SessionManager.SupabaseUrl) || string.IsNullOrEmpty(SessionManager.SupabaseAnonKey))
-            {
-                GD.PrintErr("❌ [Realtime] Supabase の設定が不足しています。");
-                return false;
-            }
-
-            string wsUrl = $"{SessionManager.SupabaseUrl.Replace("https://", "wss://")}/realtime/v1/websocket?apikey={SessionManager.SupabaseAnonKey}";
-            Error err = (Error)_cppConnection.Call("connect_to_url", wsUrl).AsInt32();
-
-            if (err != Error.Ok)
-            {
-                GD.PrintErr($"❌ [Realtime] 接続初期化失敗: {err}");
-                return false;
-            }
-
-            IsJoinedChannel = false;
-            GD.Print("🌐 [Realtime] WebSocket 接続を開始しました。");
-
-            int timeoutCounter = 0;
-            while (timeoutCounter < 100)
-            {
-                if (_cts.IsCancellationRequested) return false;
-
-                _cppConnection.Call("poll");
-                long state = _cppConnection.Call("get_ready_state").AsInt64();
-
-                if (state == (long)WebSocketPeer.State.Open)
-                {
-                    if (!IsJoinedChannel && timeoutCounter % 10 == 0)
-                    {
-                        string topicName = RealtimeTopicProvider.GetCurrentTopic();
-                        GD.Print($"📤 [Realtime] チャンネル参加リクエスト送信: {topicName}");
-                        _cppConnection.Call("send_join_channel", topicName, _refCounter++.ToString());
-                    }
-
-                    long packetCount = _cppConnection.Call("get_available_packet_count").AsInt64();
-                    while (packetCount > 0)
-                    {
-                        string message = _cppConnection.Call("get_next_packet_string").AsString();
-                        if (!string.IsNullOrEmpty(message))
-                        {
-                            GD.Print($"📥 [EnsureConnected] 受信: {message}");
-                            bool joined = IsJoinedChannel;
-                            RealtimeMessageDispatcher.ProcessMessage(message, ref joined);
-                            IsJoinedChannel = joined;
-                        }
-                        packetCount = _cppConnection.Call("get_available_packet_count").AsInt64();
-                    }
-
-                    if (IsJoinedChannel)
-                    {
-                        GD.Print("✅ [Realtime] チャンネル参加完了！");
-                        return true;
-                    }
-                }
-                else if (state == (long)WebSocketPeer.State.Closed)
-                {
-                    GD.PrintErr("❌ [Realtime] 接続が切断されました。");
-                    return false;
-                }
-
-                await Task.Delay(100);
-                timeoutCounter++;
-            }
-
-            GD.PrintErr("⚠️ [Realtime] 接続待機タイムアウト。");
-            return false;
+            _logger.LogState(
+                _cppConnection,
+                IsJoinedChannel,
+                _disposed,
+                _cts?.IsCancellationRequested ?? true,
+                source,
+                force);
         }
 
-        public void Poll()
+        public async Task<bool> EnsureConnectedAsync()
         {
-            if (_cppConnection == null) return;
+            if (_cppConnection == null)
+            {
+                LogConnectionState("EnsureConnected_CppNull", force: true);
+                return false;
+            }
+
+            if (_disposed)
+            {
+                LogConnectionState("EnsureConnected_Disposed", force: true);
+                return false;
+            }
+
+            if (_cts.IsCancellationRequested)
+            {
+                _cts.Dispose();
+                _cts = new CancellationTokenSource();
+            }
+
+            long currentState = _cppConnection.Call("get_ready_state").AsInt64();
+            if (currentState == (long)WebSocketPeer.State.Open && IsJoinedChannel)
+            {
+                LogConnectionState("EnsureConnected_AlreadyReady");
+                return true;
+            }
+
+            return await _channelJoiner.ConnectAndJoinAsync(
+                _cppConnection,
+                () => IsJoinedChannel,
+                joined => IsJoinedChannel = joined,
+                () => _disposed,
+                () => _cts?.IsCancellationRequested ?? true,
+                DrainPackets,
+                LogConnectionState);
+        }
+
+        public void Poll(double delta = 0.0)
+        {
+            if (_cppConnection == null || _disposed)
+            {
+                LogConnectionState("Poll_Invalid");
+                return;
+            }
 
             _cppConnection.Call("poll");
+            LogConnectionState("Poll");
+
+            _logger.TickHeartbeat(
+                _cppConnection,
+                IsJoinedChannel,
+                _disposed,
+                _cts?.IsCancellationRequested ?? true,
+                delta);
+
             long state = _cppConnection.Call("get_ready_state").AsInt64();
             if (state != (long)WebSocketPeer.State.Open) return;
+
+            DrainPackets(null, (message, _) =>
+            {
+                IsJoinedChannel = _eventHub.DispatchAndRoute(message, IsJoinedChannel);
+            });
+        }
+
+        private void DrainPackets(string _, Action<string, bool> onMessage)
+        {
+            if (_cppConnection == null) return;
 
             long packetCount = _cppConnection.Call("get_available_packet_count").AsInt64();
             while (packetCount > 0)
@@ -204,11 +209,7 @@ namespace SKNewRoles2.Game.Network
                 string message = _cppConnection.Call("get_next_packet_string").AsString();
                 if (!string.IsNullOrEmpty(message))
                 {
-                    bool joined = IsJoinedChannel;
-                    RealtimeMessageDispatcher.ProcessMessage(message, ref joined);
-                    IsJoinedChannel = joined;
-
-                    _messageRouter.RouteMessage(message);
+                    onMessage?.Invoke(message, IsJoinedChannel);
                 }
                 packetCount = _cppConnection.Call("get_available_packet_count").AsInt64();
             }
@@ -229,6 +230,7 @@ namespace SKNewRoles2.Game.Network
             finally
             {
                 IsJoinedChannel = false;
+                LogConnectionState("Close", force: true);
             }
         }
 
@@ -238,6 +240,7 @@ namespace SKNewRoles2.Game.Network
             Close();
             _cts?.Dispose();
             _disposed = true;
+            LogConnectionState("Dispose", force: true);
             GC.SuppressFinalize(this);
         }
     }

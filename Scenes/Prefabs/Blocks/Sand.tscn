@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bshtnfsggbbfe"]
 
+[ext_resource type="Texture2D" uid="uid://mvighnle64bb" path="res://Resources/Blocks/grass_block_top.png" id="2_wgl1r"]
 [ext_resource type="Texture2D" uid="uid://d204d54jvjei" path="res://Resources/Blocks/sand.png" id="1_prnm2"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o4wg0"]
