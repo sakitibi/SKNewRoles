@@ -47,9 +47,9 @@ text = "生徒陣営"
 [node name="WinningTitleLabel" type="Label" parent="." unique_id=596397966]
 layout_mode = 0
 offset_left = 282.0
-offset_top = 65.0
+offset_top = 66.0
 offset_right = 652.0
-offset_bottom = 146.0
+offset_bottom = 147.0
 theme_override_fonts/font = ExtResource("3_i1f2o")
 theme_override_font_sizes/font_size = 80
 text = "勝利陣営: "
@@ -58,16 +58,18 @@ text = "勝利陣営: "
 layout_mode = 0
 offset_left = 30.0
 offset_top = 231.0
-offset_right = 460.0
-offset_bottom = 796.0
+offset_right = 1397.0
+offset_bottom = 681.0
 
 [node name="PlayerListContainer" type="VBoxContainer" parent="ScrollContainer" unique_id=71540291]
 layout_mode = 2
 
 [node name="BackToLobbyButton" type="Button" parent="." unique_id=1266678588]
 layout_mode = 0
-offset_right = 8.0
-offset_bottom = 8.0
+offset_left = 566.0
+offset_top = 684.0
+offset_right = 806.0
+offset_bottom = 765.0
 theme_override_fonts/font = ExtResource("2_eyudb")
 theme_override_font_sizes/font_size = 80
 theme_override_styles/normal = SubResource("StyleBoxFlat_0iane")

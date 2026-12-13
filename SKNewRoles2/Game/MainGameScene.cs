@@ -73,6 +73,8 @@ namespace SKNewRoles2.Game
 		{
 			GD.Print("[_Ready] 開始");
 
+			Input.MouseMode = Input.MouseModeEnum.Captured;
+
 			_playerCombatSyncHandler = new(this);
 			_playerTransformSyncHandler = new(this);
 			_playerStatusSyncHandler = new(this);
