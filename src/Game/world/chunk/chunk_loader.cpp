@@ -1,4 +1,5 @@
 #include "chunk_loader.h"
+#include "builders/chunk_node_applier.h"
 #include "../nbt/mca_parser.h"
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <chrono>
@@ -158,6 +159,6 @@ Node3D *ChunkLoader::create_chunk_node(const Vector2i &coord, float chunk_size, 
     Vector3 pos(coord.x * chunk_size, 0.0f, coord.y * chunk_size);
     chunk_node->set_position(pos);
 
-    ChunkMeshBuilder::apply_chunk_data_to_node(chunk_node, built_data);
+    ChunkNodeApplier::apply_chunk_data_to_node(chunk_node, built_data);
     return chunk_node;
 }

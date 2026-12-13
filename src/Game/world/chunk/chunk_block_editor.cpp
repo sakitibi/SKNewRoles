@@ -1,5 +1,6 @@
 #include "chunk_block_editor.h"
 #include "chunk_mesh_builder.h"
+#include "builders/chunk_node_applier.h"
 
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <cmath>
@@ -152,7 +153,7 @@ void ChunkBlockEditor::rebuild_chunk_mesh(
     new_chunk_node->set_name(vformat("Chunk_%d_%d", chunk_coord.x, chunk_coord.y));
     new_chunk_node->set_position(Vector3(chunk_coord.x * chunk_size, 0.0f, chunk_coord.y * chunk_size));
 
-    ChunkMeshBuilder::apply_chunk_data_to_node(new_chunk_node, new_built_data);
+    ChunkNodeApplier::apply_chunk_data_to_node(new_chunk_node, new_built_data);
 
     if (old_chunk_node && old_chunk_node->get_parent()) {
         old_chunk_node->get_parent()->add_child(new_chunk_node);
