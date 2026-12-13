@@ -140,7 +140,12 @@ namespace SKNewRoles2.Game.Player.Handler
                         Faction = faction,
                         IsAlive = isAlive
                     };
-                    GD.Print($"➕ [ShowGameOverUI] リザルト追加: ID={playerId}, Name={displayName}, Role={role}, Alive={isAlive}");
+                    GD.Print($"🔍 [ShowGameOverUI] rawDict keys: {string.Join(", ", rawDict.Keys)}");
+                    if (rawDict.ContainsKey(playerId))
+                    {
+                        GD.Print($"   rawDict[{playerId}] = {rawDict[playerId]}");
+                    }
+                    GD.Print($"➕ [ShowGameOverUI] リザルト追加: ID={playerId}, Name={displayName}, Role={role}, Faction={faction}, Alive={isAlive}");
                 }
             }
             else

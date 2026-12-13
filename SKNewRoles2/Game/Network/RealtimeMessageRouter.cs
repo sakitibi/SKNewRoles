@@ -102,7 +102,7 @@ namespace SKNewRoles2.Game.Network
 								string targetPlayerId = payload.GetProperty("target_player_id").GetString();
 								uint role = payload.GetProperty("role").GetUInt32();
 								uint faction = payload.GetProperty("faction").GetUInt32();
-								GD.Print($"🎯 [Router] assign_role イベントを検知しました: Target={targetPlayerId}, Role={role}");
+								GD.Print($"🎯 [Router] assign_role イベントを検知しました: Target={targetPlayerId}, Role={role}, Faction={faction}, VictoryManagerNode={(VictoryManagerNode != null ? "OK" : "NULL")}");
 								
 								if (VictoryManagerNode != null)
 								{
