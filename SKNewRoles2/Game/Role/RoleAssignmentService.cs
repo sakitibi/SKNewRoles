@@ -1,10 +1,10 @@
 using Godot;
+using Godot.Collections;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using SKNewRoles2.Game.Network;
 using SKNewRoles2.SessionManagerSystem;
-using System.Linq;
 
 namespace SKNewRoles2.Game.Role
 {
@@ -12,14 +12,14 @@ namespace SKNewRoles2.Game.Role
     {
         private readonly RealtimeConnection _connection = connection;
 
-        public async Task<Dictionary<Variant, Variant>> AssignRolesAsync(Node roleManagerCpp, string myUserId, GameRoleState roleState)
+        public async Task AssignRolesAsync(Node roleManagerCpp, string myUserId, GameRoleState roleState)
         {
             GD.Print($"🎲 [AssignRoles] 役職割り当て処理を開始します。自ID: {myUserId}");
 
             if (roleManagerCpp == null || !roleManagerCpp.HasMethod("assign_roles"))
             {
                 GD.PrintErr("❌ [AssignRoles] RoleManager C++ ノードが正しく設定されていないか、メソッドが存在しません。");
-                return null;
+                return;
             }
 
             Godot.Collections.Array playerIdsArray = [];
@@ -47,12 +47,18 @@ namespace SKNewRoles2.Game.Role
                 roleState.RoleCountsDict,
                 roleState.RoleFactionsDict
             );
-            
-            Dictionary<Variant, Variant> assignmentResult = rawResult.AsGodotDictionary().ToDictionary();
+
+            if (rawResult.VariantType != Variant.Type.Dictionary)
+            {
+                GD.PrintErr($"❌ [AssignRoles] C++ 側からの戻り値が辞書ではありません: Type={rawResult.VariantType}, Raw={rawResult}");
+                return;
+            }
+
+            Dictionary assignmentResult = rawResult.AsGodotDictionary();
             if (assignmentResult == null || assignmentResult.Count == 0)
             {
                 GD.PrintErr("❌ [AssignRoles] C++ 側からの割り当て結果が空です。");
-                return null;
+                return;
             }
 
             List<Task> sendTasks = [];
@@ -60,12 +66,25 @@ namespace SKNewRoles2.Game.Role
             foreach (Variant key in assignmentResult.Keys)
             {
                 string targetUserId = key.AsString();
-                Dictionary<Variant, Variant> roleData = assignmentResult[key].AsGodotDictionary().ToDictionary();
+                Variant rawEntry = assignmentResult[key];
+
+                if (rawEntry.VariantType != Variant.Type.Dictionary)
+                {
+                    GD.PrintErr($"❌ [AssignRoles] userId={targetUserId} の値が辞書ではありません: Type={rawEntry.VariantType}, Val={rawEntry}");
+                    continue;
+                }
+
+                Dictionary roleData = rawEntry.AsGodotDictionary();
+                if (!roleData.ContainsKey("role") || !roleData.ContainsKey("faction"))
+                {
+                    GD.PrintErr($"❌ [AssignRoles] userId={targetUserId} に 'role' または 'faction' がありません。Keys=[{string.Join(", ", roleData.Keys)}], Raw={roleData}");
+                    continue;
+                }
 
                 uint assignedRole = roleData["role"].AsUInt32();
                 uint assignedFaction = roleData["faction"].AsUInt32();
 
-                Node victoryManager = scene.GetNode<Node>("VictoryManager");
+                Node victoryManager = scene.GetNodeOrNull<Node>("VictoryManager");
                 if (victoryManager != null)
                 {
                     victoryManager.Call("update_player_status", targetUserId, assignedRole, assignedFaction, true);
@@ -91,7 +110,7 @@ namespace SKNewRoles2.Game.Role
                 await Task.WhenAll(sendTasks);
             }
 
-            return assignmentResult;
+            return;
         }
 
         private async Task SendRoleWithRetryAsync(string targetUserId, uint role, uint faction)
@@ -122,7 +141,7 @@ namespace SKNewRoles2.Game.Role
                     await Task.Delay(1000);
                 }
             }
-            GD.PrintErr($"❌ [SendRoleWithRetry] ゲスト ({targetUserId}) への役職送信に失敗しました。");
+            GD.PrintErr($"❌ [SendRoleWithRetry] ({targetUserId}) への役職送信に失敗しました。");
         }
     }
 }
