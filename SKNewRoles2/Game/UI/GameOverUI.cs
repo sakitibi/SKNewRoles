@@ -32,7 +32,7 @@ namespace SKNewRoles2.Game.UI
 
 			if (_backToLobbyButton != null)
 			{
-				_backToLobbyButton.Pressed += OnBackToLobbyPressed;
+				_backToLobbyButton?.Pressed += OnBackToLobbyPressed;
 			}
 
 			ApplyFontToLabel(_winningFactionLabel);
@@ -203,7 +203,7 @@ namespace SKNewRoles2.Game.UI
 		{
 			if (_backToLobbyButton != null)
 			{
-				_backToLobbyButton.Disabled = true;
+				_backToLobbyButton?.Disabled = true;
 			}
 
 			Visible = false;

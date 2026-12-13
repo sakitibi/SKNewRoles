@@ -1,4 +1,5 @@
 using Godot;
+using SKNewRoles2.Game.Role;
 using SKNewRoles2.Game.UI;
 using System.Collections.Generic;
 using System.Threading.Tasks;
