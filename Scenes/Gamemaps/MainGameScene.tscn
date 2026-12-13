@@ -119,7 +119,7 @@ _uiController = NodePath("../UILayer/HotbarUI/HotbarUIController")
 
 [node name="ItemDatabase" type="Node" parent="." unique_id=1868778557]
 script = ExtResource("2_247uh")
-_itemList = Array[ExtResource("3_pspun")]([SubResource("Resource_j2gfs"), SubResource("Resource_247uh"), SubResource("Resource_pspun"), SubResource("Resource_hx67e"), SubResource("Resource_7yt2m"), SubResource("Resource_f3uto")])
+_itemList = [SubResource("Resource_j2gfs"), SubResource("Resource_247uh"), SubResource("Resource_pspun"), SubResource("Resource_hx67e"), SubResource("Resource_7yt2m"), SubResource("Resource_f3uto")]
 
 [node name="RealtimeBroadcaster" type="RealtimeBroadcaster" parent="." unique_id=546843032]
 
@@ -208,9 +208,9 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_hotbar_bg")
 [node name="HotbarUIController" type="Control" parent="UILayer/HotbarUI" unique_id=336542986 node_paths=PackedStringArray("_slotContainer")]
 layout_mode = 2
 script = ExtResource("13_hx67e")
-_slotContainer = NodePath("../SlotContainer")
 _normalSlotStyle = ExtResource("14_7yt2m")
 _selectedSlotStyle = ExtResource("15_f3uto")
+_slotContainer = NodePath("../SlotContainer")
 
 [node name="SlotContainer" type="HBoxContainer" parent="UILayer/HotbarUI" unique_id=1827491023]
 layout_mode = 2
@@ -486,6 +486,7 @@ transform = Transform3D(1, 0, 0, 0, 0.7071068, 0.7071068, 0, -0.7071068, 0.70710
 
 [node name="HUDManager" type="HUDManager" parent="." unique_id=1884635229]
 label_path = NodePath("PositionText")
+fps_label_path = NodePath("FPSLabel")
 
 [node name="PositionLabel" type="Label" parent="HUDManager" unique_id=1597634190]
 offset_right = 441.0

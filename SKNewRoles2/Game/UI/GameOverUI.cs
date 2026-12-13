@@ -11,10 +11,11 @@ namespace SKNewRoles2.Game.UI
 		private Label _winningFactionLabel;
 		private VBoxContainer _playerListContainer;
 		private Button _backToLobbyButton;
+		private CanvasLayer _hudManager;
 
 		private static readonly Font BuiltInDefaultFont = GD.Load<Font>("res://Fonts/UDDigiKyokashoProN-Regular.ttf");
 		private static Font _activeFont = BuiltInDefaultFont;
-		private static int? _activeFontSize = null;
+		private static int? _activeFontSize = 20;
 
 		/// <summary>
 		/// 陣営カラー辞書
@@ -26,6 +27,7 @@ namespace SKNewRoles2.Game.UI
 			_winningFactionLabel = GetNode<Label>("WinningFactionLabel");
 			_playerListContainer = GetNode<VBoxContainer>("ScrollContainer/PlayerListContainer");
 			_backToLobbyButton = GetNode<Button>("BackToLobbyButton");
+			_hudManager = GetNode<CanvasLayer>("HUDManager");
 
 			if (_backToLobbyButton != null)
 			{
@@ -159,6 +161,7 @@ namespace SKNewRoles2.Game.UI
 				{
 					child.QueueFree();
 				}
+				_hudManager.QueueFree();
 
 				if (playersStatus != null)
 				{
@@ -188,11 +191,10 @@ namespace SKNewRoles2.Game.UI
 
 						bool allAlive = group.All(p => p.Status.IsAlive);
 						bool allDead = group.All(p => !p.Status.IsAlive);
-						string aliveStatus = allAlive ? "生存" : (allDead ? "死亡" : "生存/死亡");
 
 						Label itemLabel = new()
 						{
-							Text = $"{roleName} {playersText} {aliveStatus}",
+							Text = $"{roleName} {playersText}",
 						};
 						itemLabel.AddThemeColorOverride("font_color", GetFactionColor(group.Key.Faction));
 						ApplyFontToLabel(itemLabel);
