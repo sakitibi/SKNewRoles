@@ -46,6 +46,13 @@ void BlockRegistry::populate_default_blocks(HashMap<String, String> &map) {
     map[vformat("%sacacia_planks", ns)]      = vformat("%sWood/Planks/AcaciaPlanks.tscn", base_path);
     map[vformat("%sjungle_planks", ns)]      = vformat("%sWood/Planks/JunglePlanks.tscn", base_path);
     map[vformat("%sdark_oak_planks", ns)]    = vformat("%sWood/Planks/DarkOakPlanks.tscn", base_path);
+    map[vformat("%scrimson_planks", ns)]     = vformat("%sWood/Planks/CrimsonPlanks.tscn", base_path);
+    map[vformat("%swarped_planks", ns)]      = vformat("%sWood/Planks/WarpedPlanks.tscn", base_path);
+    map[vformat("%smangrove_planks", ns)]    = vformat("%sWood/Planks/MangrovePlanks.tscn", base_path);
+    map[vformat("%scherry_planks", ns)]      = vformat("%sWood/Planks/CherryPlanks.tscn", base_path);
+    map[vformat("%sbamboo_planks", ns)]      = vformat("%sWood/Planks/BambooPlanks.tscn", base_path);
+    map[vformat("%sbamboo_mosaic", ns)]      = vformat("%sWood/Planks/BambooMosaic.tscn", base_path);
+    map[vformat("%spale_oak_planks", ns)]    = vformat("%sWood/Planks/PaleOakPlanks.tscn", base_path);
 
     map[vformat("%soak_log", ns)]            = vformat("%sWood/Log/OakLog.tscn", base_path);
     map[vformat("%sbirch_log", ns)]          = vformat("%sWood/Log/BirchLog.tscn", base_path);
@@ -53,6 +60,12 @@ void BlockRegistry::populate_default_blocks(HashMap<String, String> &map) {
     map[vformat("%sacacia_log", ns)]         = vformat("%sWood/Log/AcaciaLog.tscn", base_path);
     map[vformat("%sjungle_log", ns)]         = vformat("%sWood/Log/JungleLog.tscn", base_path);
     map[vformat("%sdark_oak_log", ns)]       = vformat("%sWood/Log/DarkOakLog.tscn", base_path);
+    map[vformat("%scrimson_stem", ns)]       = vformat("%sWood/Log/CrimsonStem.tscn", base_path);
+    map[vformat("%swarped_stem", ns)]        = vformat("%sWood/Log/WarpedStem.tscn", base_path);
+    map[vformat("%smangrove_log", ns)]       = vformat("%sWood/Log/MangroveLog.tscn", base_path);
+    map[vformat("%scherry_log", ns)]         = vformat("%sWood/Log/CherryLog.tscn", base_path);
+    map[vformat("%sbamboo_block", ns)]       = vformat("%sWood/Log/BambooBlock.tscn", base_path);
+    map[vformat("%spale_oak_log", ns)]       = vformat("%sWood/Log/PaleOakLog.tscn", base_path);
 
     map[vformat("%scoal_ore", ns)]           = vformat("%sOre/CoalOre.tscn", base_path);
     map[vformat("%sgold_block", ns)]         = vformat("%sOre/GoldBlock.tscn", base_path);

@@ -11,6 +11,7 @@ texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k8q7u"]
 albedo_texture = ExtResource("1_6lr23")
+texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0iane"]
 albedo_texture = ExtResource("2_e37pd")
