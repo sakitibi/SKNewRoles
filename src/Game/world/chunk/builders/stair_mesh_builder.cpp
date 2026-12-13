@@ -82,7 +82,7 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         out_quads.push_back(q);
     };
 
-    // 1. BaseDown (-Y)
+    // 1. BaseDown (-Y) -> QuadMesh_1x1, mat_slot 0
     push_quad(
         Vector3(-0.5f, -0.5f, -0.5f), Vector3(0.5f, -0.5f, -0.5f),
         Vector3(0.5f, -0.5f,  0.5f), Vector3(-0.5f, -0.5f, 0.5f),
@@ -92,102 +92,102 @@ void StairMeshBuilder::build_stair_quads(BlockShapeKind kind, std::vector<StairQ
         0
     );
 
-    // 2. BaseUpLeft (+Y)
+    // 2. BaseUpLeft (+Y) -> QuadMesh_1x05 (rotated), mat_slot 1 (uv1_scale: 1, 0.5 / offset: 0, 0.5)
     push_quad(
         Vector3(-0.5f, 0.0f,  0.5f), Vector3(0.0f, 0.0f,  0.5f),
         Vector3(0.0f, 0.0f, -0.5f), Vector3(-0.5f, 0.0f, -0.5f),
         Vector3(0.0f, 1.0f, 0.0f),
-        Vector2(0.0f, 1.0f), Vector2(0.5f, 1.0f),
-        Vector2(0.5f, 0.0f), Vector2(0.0f, 0.0f),
+        Vector2(0.0f, 1.0f), Vector2(0.0f, 0.0f),
+        Vector2(1.0f, 0.0f), Vector2(1.0f, 1.0f),
         1
     );
 
-    // 3. BaseNorth (-Z)
+    // 3. BaseNorth (-Z) -> mat_slot 2
     push_quad(
         Vector3( 0.5f, -0.5f, -0.5f), Vector3(-0.5f, -0.5f, -0.5f),
-        Vector3(-0.5f, 0.0f, -0.5f), Vector3( 0.5f,  0.0f, -0.5f),
+        Vector3(-0.5f,  0.0f, -0.5f), Vector3( 0.5f,  0.0f, -0.5f),
         Vector3(0.0f, 0.0f, -1.0f),
-        Vector2(1.0f, 1.0f), Vector2(0.0f, 1.0f),
-        Vector2(0.0f, 0.5f), Vector2(1.0f, 0.5f),
+        Vector2(0.0f, 1.0f), Vector2(1.0f, 1.0f),
+        Vector2(1.0f, 0.0f), Vector2(0.0f, 0.0f),
         2
     );
 
-    // 4. BaseSouth (+Z)
+    // 4. BaseSouth (+Z) -> mat_slot 2
     push_quad(
         Vector3(-0.5f, -0.5f, 0.5f), Vector3( 0.5f, -0.5f, 0.5f),
         Vector3( 0.5f,  0.0f, 0.5f), Vector3(-0.5f,  0.0f, 0.5f),
         Vector3(0.0f, 0.0f, 1.0f),
         Vector2(0.0f, 1.0f), Vector2(1.0f, 1.0f),
-        Vector2(1.0f, 0.5f), Vector2(0.0f, 0.5f),
+        Vector2(1.0f, 0.0f), Vector2(0.0f, 0.0f),
         2
     );
 
-    // 5. BaseWest (-X)
+    // 5. BaseWest (-X) -> mat_slot 2
     push_quad(
         Vector3(-0.5f, -0.5f, -0.5f), Vector3(-0.5f, -0.5f,  0.5f),
         Vector3(-0.5f,  0.0f,  0.5f), Vector3(-0.5f,  0.0f, -0.5f),
         Vector3(-1.0f, 0.0f, 0.0f),
         Vector2(0.0f, 1.0f), Vector2(1.0f, 1.0f),
-        Vector2(1.0f, 0.5f), Vector2(0.0f, 0.5f),
+        Vector2(1.0f, 0.0f), Vector2(0.0f, 0.0f),
         2
     );
 
-    // 6. BaseEast (+X)
+    // 6. BaseEast (+X) -> mat_slot 2
     push_quad(
         Vector3(0.5f, -0.5f,  0.5f), Vector3(0.5f, -0.5f, -0.5f),
         Vector3(0.5f,  0.0f, -0.5f), Vector3(0.5f,  0.0f,  0.5f),
         Vector3(1.0f, 0.0f, 0.0f),
         Vector2(0.0f, 1.0f), Vector2(1.0f, 1.0f),
-        Vector2(1.0f, 0.5f), Vector2(0.0f, 0.5f),
+        Vector2(1.0f, 0.0f), Vector2(0.0f, 0.0f),
         2
     );
 
-    // 7. StepUp (+Y)
+    // 7. StepUp (+Y) -> QuadMesh_05x1 (rotated), mat_slot 3 (uv1_scale: 1, 0.5 / offset: 0.5, 0.5)
     push_quad(
         Vector3(0.0f, 0.5f,  0.5f), Vector3(0.5f, 0.5f,  0.5f),
         Vector3(0.5f, 0.5f, -0.5f), Vector3(0.0f, 0.5f, -0.5f),
         Vector3(0.0f, 1.0f, 0.0f),
-        Vector2(0.5f, 1.0f), Vector2(1.0f, 1.0f),
-        Vector2(1.0f, 0.0f), Vector2(0.5f, 0.0f),
+        Vector2(0.0f, 1.0f), Vector2(0.0f, 0.0f),
+        Vector2(1.0f, 0.0f), Vector2(1.0f, 1.0f),
         3
     );
 
-    // 8. StepNorth (-Z)
+    // 8. StepNorth (-Z) -> mat_slot 4 (uv1_scale: 0.5, 0.5 / offset: 0, 0)
     push_quad(
         Vector3(0.5f, 0.0f, -0.5f), Vector3(0.0f, 0.0f, -0.5f),
         Vector3(0.0f, 0.5f, -0.5f), Vector3(0.5f, 0.5f, -0.5f),
         Vector3(0.0f, 0.0f, -1.0f),
-        Vector2(0.5f, 0.5f), Vector2(0.0f, 0.5f),
-        Vector2(0.0f, 0.0f), Vector2(0.5f, 0.0f),
+        Vector2(0.0f, 1.0f), Vector2(1.0f, 1.0f),
+        Vector2(1.0f, 0.0f), Vector2(0.0f, 0.0f),
         4
     );
 
-    // 9. StepSouth (+Z)
+    // 9. StepSouth (+Z) -> mat_slot 5 (uv1_scale: 0.5, 0.5 / offset: 0.5, 0)
     push_quad(
         Vector3(0.0f, 0.0f, 0.5f), Vector3(0.5f, 0.0f, 0.5f),
         Vector3(0.5f, 0.5f, 0.5f), Vector3(0.0f, 0.5f, 0.5f),
         Vector3(0.0f, 0.0f, 1.0f),
-        Vector2(0.5f, 0.5f), Vector2(1.0f, 0.5f),
-        Vector2(1.0f, 0.0f), Vector2(0.5f, 0.0f),
+        Vector2(0.0f, 1.0f), Vector2(1.0f, 1.0f),
+        Vector2(1.0f, 0.0f), Vector2(0.0f, 0.0f),
         5
     );
 
-    // 10. StepWestRiser (-X)
+    // 10. StepWestRiser (-X) -> mat_slot 6 (uv1_scale: 1, 0.5 / offset: 0, 0)
     push_quad(
         Vector3(0.0f, 0.0f, -0.5f), Vector3(0.0f, 0.0f,  0.5f),
         Vector3(0.0f, 0.5f,  0.5f), Vector3(0.0f, 0.5f, -0.5f),
         Vector3(-1.0f, 0.0f, 0.0f),
-        Vector2(0.0f, 0.5f), Vector2(1.0f, 0.5f),
+        Vector2(0.0f, 1.0f), Vector2(1.0f, 1.0f),
         Vector2(1.0f, 0.0f), Vector2(0.0f, 0.0f),
         6
     );
 
-    // 11. StepEast (+X)
+    // 11. StepEast (+X) -> mat_slot 6
     push_quad(
         Vector3(0.5f, 0.0f,  0.5f), Vector3(0.5f, 0.0f, -0.5f),
         Vector3(0.5f, 0.5f, -0.5f), Vector3(0.5f, 0.5f,  0.5f),
         Vector3(1.0f, 0.0f, 0.0f),
-        Vector2(0.0f, 0.5f), Vector2(1.0f, 0.5f),
+        Vector2(0.0f, 1.0f), Vector2(1.0f, 1.0f),
         Vector2(1.0f, 0.0f), Vector2(0.0f, 0.0f),
         6
     );
