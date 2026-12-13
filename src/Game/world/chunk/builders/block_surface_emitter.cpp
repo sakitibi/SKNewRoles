@@ -114,7 +114,8 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
     const std::vector<Vector3> &positions,
     const HashMap<String, String> &registry_map,
     const std::unordered_set<Vector3i, HashT> &occupied_blocks,
-    const std::unordered_set<Vector3i, HashT> &dirt_path_blocks
+    const std::unordered_set<Vector3i, HashT> &dirt_path_blocks,
+    const std::unordered_set<Vector3i, HashT> &stair_blocks
 ) {
     std::vector<PureSurfaceData> surfaces_list;
     if (positions.empty()) return surfaces_list;
@@ -196,5 +197,6 @@ template std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces<
     const std::vector<Vector3> &positions,
     const HashMap<String, String> &registry_map,
     const std::unordered_set<Vector3i, Vector3iHash> &occupied_blocks,
-    const std::unordered_set<Vector3i, Vector3iHash> &dirt_path_blocks
+    const std::unordered_set<Vector3i, Vector3iHash> &dirt_path_blocks,
+    const std::unordered_set<Vector3i, Vector3iHash> &stair_blocks
 );

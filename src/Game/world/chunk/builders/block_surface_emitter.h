@@ -47,7 +47,8 @@ namespace godot {
                 const std::vector<Vector3> &positions,
                 const HashMap<String, String> &registry_map,
                 const std::unordered_set<Vector3i, HashT> &occupied_blocks,
-                const std::unordered_set<Vector3i, HashT> &dirt_path_blocks
+                const std::unordered_set<Vector3i, HashT> &dirt_path_blocks,
+                const std::unordered_set<Vector3i, HashT> &stair_blocks
             );
     };
 }
