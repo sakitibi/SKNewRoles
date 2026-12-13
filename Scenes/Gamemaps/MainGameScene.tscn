@@ -486,7 +486,6 @@ transform = Transform3D(1, 0, 0, 0, 0.7071068, 0.7071068, 0, -0.7071068, 0.70710
 
 [node name="HUDManager" type="HUDManager" parent="." unique_id=1884635229]
 label_path = NodePath("PositionText")
-fps_label_path = NodePath("FPSLabel")
 
 [node name="PositionLabel" type="Label" parent="HUDManager" unique_id=1597634190]
 offset_right = 441.0

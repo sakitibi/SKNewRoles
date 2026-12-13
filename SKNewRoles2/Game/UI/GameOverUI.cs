@@ -161,7 +161,7 @@ namespace SKNewRoles2.Game.UI
 				{
 					child.QueueFree();
 				}
-				_hudManager.QueueFree();
+				_hudManager.Visible = false;
 
 				if (playersStatus != null)
 				{
