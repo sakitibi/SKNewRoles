@@ -88,7 +88,9 @@ namespace SKNewRoles2.Game.Role
                 uint assignedRole = roleData["role"].AsUInt32();
                 uint assignedFaction = roleData["faction"].AsUInt32();
 
-                Node victoryManager = scene.GetNodeOrNull<Node>("VictoryManager");
+                scene.AllPlayerRoles[targetUserId] = assignedRole;
+
+                Node victoryManager = scene.GetNode<Node>("VictoryManager");
                 if (victoryManager != null)
                 {
                     victoryManager.Call("update_player_status", targetUserId, assignedRole, assignedFaction, true);

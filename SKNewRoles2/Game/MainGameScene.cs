@@ -51,6 +51,7 @@ namespace SKNewRoles2.Game
 		private PlayerSpawner _playerSpawner;
 		private FortuneTellerFT _fortuneTellerFT;
 		private WitchMagic _witchMagic;
+		internal Dictionary<string, uint> AllPlayerRoles { get; set; } = [];
 
 		public RealtimeConnection Connection => _connection;
 		private readonly RealtimeConnection _connection = new();

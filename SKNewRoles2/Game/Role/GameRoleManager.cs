@@ -73,6 +73,7 @@ namespace SKNewRoles2.Game.Role
         private void OnRoleAssignedReceived(string targetUserId, uint roleId, uint factionId)
         {
             string myUserId = GetMyUserId();
+            scene.AllPlayerRoles[targetUserId] = roleId;
             if (targetUserId != myUserId && !string.IsNullOrEmpty(targetUserId)) return;
             if (HasRoleReceived) return;
 

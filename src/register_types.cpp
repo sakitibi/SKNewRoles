@@ -23,6 +23,7 @@
 #include "Game/combat_registry.h"
 #include "Game/victory_manager.h"
 
+#include "Game/skills/students/fortune_teller/fortune_teller_ft_skill.h"
 #include "Game/skills/witch/witch/witch_magic.h"
 
 #include "Lobby/lobby_manager.h"
@@ -72,6 +73,7 @@ void initialize_player_module(ModuleInitializationLevel p_level) {
     ClassDB::register_class<LobbyQueryService>();
     ClassDB::register_class<SkinPainter>();
     ClassDB::register_class<SkinEditScene>();
+    ClassDB::register_class<FortuneTellerFTSkill>();
     ClassDB::register_class<WitchMagic>();
 }
 
