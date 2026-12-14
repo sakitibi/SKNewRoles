@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Godot;
 
 namespace SKNewRoles2.Game
 {
@@ -21,11 +22,14 @@ namespace SKNewRoles2.Game
 		private static Dictionary<string, RoleData> RoleNames { get; set; } = new()
 		{
 			{
-				"students", new() { Id = 0, Name = "生徒", Description = "議論によって魔女を追放せよ。" }
+				"students", new() { Id = 0, Name = "生徒", Description = "生徒の力で魔女をやっつけよう。" }
 			},
 			{
-				"witch", new() { Id = 1, Name = "魔女", Description = "生徒に扮し、怪しまれずに全員を排除せよ。" }
-			}
+				"witch", new() { Id = 1, Name = "魔女", Description = "普通の生徒になりすまし、怪しまれずに全員に魔法をかけよう。" }
+			},
+			{
+				"fortune_teller", new() { Id = 2, Name = "占い師", Description = "相手を占って魔女を見つけ出そう。" }
+			},
 		};
 
 		private static Dictionary<string, FactionData> FactionNames { get; set; } = new()
@@ -49,13 +53,13 @@ namespace SKNewRoles2.Game
 		public static void RegisterRole(string roleKey, uint roleId, string roleName, string description)
 		{
 			RoleNames[roleKey] = new() { Id = roleId, Name = roleName, Description = description };
-			Godot.GD.Print($"[RoleInfo] 🔧 新規役職が登録されました: {roleKey} (ID: {roleId}, Name: {roleName})");
+			GD.Print($"[RoleInfo] 🔧 新規役職が登録されました: {roleKey} (ID: {roleId}, Name: {roleName})");
 		}
 
 		public static void RegisterFaction(string factionKey, uint factionId, string factionName)
 		{
 			FactionNames[factionKey] = new() { Id = factionId, Name = factionName };
-			Godot.GD.Print($"[RoleInfo] 🔧 新規陣営が登録されました: {factionKey} (ID: {factionId}, Name: {factionName})");
+			GD.Print($"[RoleInfo] 🔧 新規陣営が登録されました: {factionKey} (ID: {factionId}, Name: {factionName})");
 		}
 
 		public static string GetFactionName(uint factionId)

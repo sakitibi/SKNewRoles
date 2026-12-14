@@ -38,8 +38,12 @@ namespace SKNewRoles2.Game.Role
             }
 
             uint witchRoleId = RoleInfo.GetRoleId("witch");
+            uint fortuneTellerRoleId = RoleInfo.GetRoleId("fortune_teller");
+
             roleState.RoleCountsDict[witchRoleId] = 1;
+            roleState.RoleCountsDict[fortuneTellerRoleId] = 1;
             roleState.RoleFactionsDict[witchRoleId] = 1;
+            roleState.RoleFactionsDict[fortuneTellerRoleId] = 0;
 
             Variant rawResult = roleManagerCpp.Call(
                 "assign_roles",
