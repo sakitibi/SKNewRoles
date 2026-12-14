@@ -46,8 +46,9 @@ namespace SKNewRoles2.Game
 		};
 		public static Dictionary<uint, List<string>> RoleSkillIds { get; set; } = new()
 		{
-			{0, []},
-			{1, ["witch_magic"]},
+			{0u, []},
+			{1u, ["witch_magic"]},
+			{2u, ["fortune_teller_ft"]}
 		};
 
 		public static void RegisterRole(string roleKey, uint roleId, string roleName, string description)
