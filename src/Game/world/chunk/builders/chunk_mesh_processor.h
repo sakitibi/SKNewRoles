@@ -14,7 +14,7 @@ namespace godot {
     class ChunkMeshProcessor {
         private:
             template <typename ExtraHashT>
-            PureChunkData process_chunk_impl(
+            static PureChunkData process_chunk_impl(
                 const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
                 const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks
             );
