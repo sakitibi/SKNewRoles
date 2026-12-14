@@ -13,6 +13,7 @@ using SKNewRoles2.Game.Skill.Witch.Witch;
 using SKNewRoles2.Game.UI;
 using SKNewRoles2.Game.Role;
 using System.Threading.Tasks;
+using SKNewRoles2.Game.Skill.Students.FortuneTeller;
 
 namespace SKNewRoles2.Game
 {
@@ -48,6 +49,7 @@ namespace SKNewRoles2.Game
 		private HotbarManager _hotbarManager;
 		private PlayerManager _playerManager;
 		private PlayerSpawner _playerSpawner;
+		private FortuneTellerFT _fortuneTellerFT;
 		private WitchMagic _witchMagic;
 
 		public RealtimeConnection Connection => _connection;
@@ -84,6 +86,7 @@ namespace SKNewRoles2.Game
 			_playerSpawner = new(this);
 			_playerManager = new(this);
 
+			_fortuneTellerFT = new(this);
 			_witchMagic = new(this, _playerCombatSyncHandler);
 
 			_networkHandler.RegisterEvents(_connection);
@@ -151,6 +154,8 @@ namespace SKNewRoles2.Game
 
 			ItemData witchMagicSkill = ItemDatabase.Instance.GetItem("witch_magic_skill");
 			witchMagicSkill.OnUseAction = async (user) => await _witchMagic.UseSkill(user);
+			ItemData fortuneTellerFTSkill = ItemDatabase.Instance.GetItem("fortune_teller_ft_skill");
+			fortuneTellerFTSkill.OnUseAction = async (user) => await _fortuneTellerFT.UseSkill(user);
 
 			_ = _bgmManager?.PlayBgm(0.0f, BGMList);
 
