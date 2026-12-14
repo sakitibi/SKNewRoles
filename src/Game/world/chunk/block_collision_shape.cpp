@@ -4,56 +4,54 @@
 
 using namespace godot;
 
-namespace {
-    std::string to_lower_ascii(const std::string &s) {
-        std::string out = s;
-        for (char &c : out) {
-            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        }
-        return out;
+std::string BlockCollisionShape::to_lower_ascii(const std::string &s) {
+    std::string out = s;
+    for (char &c : out) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     }
+    return out;
+}
 
-    bool contains_token(const std::string &id, const std::string &token) {
-        return id.find(token) != std::string::npos;
+bool BlockCollisionShape::contains_token(const std::string &id, const std::string &token) {
+    return id.find(token) != std::string::npos;
+}
+
+std::string BlockCollisionShape::extract_facing(const std::string &lower) {
+    if (contains_token(lower, "facing=north") || contains_token(lower, "\"facing\":\"north\"")) return "north";
+    if (contains_token(lower, "facing=south") || contains_token(lower, "\"facing\":\"south\"")) return "south";
+    if (contains_token(lower, "facing=east")  || contains_token(lower, "\"facing\":\"east\""))  return "east";
+    if (contains_token(lower, "facing=west")  || contains_token(lower, "\"facing\":\"west\""))  return "west";
+
+    if (contains_token(lower, "north")) return "north";
+    if (contains_token(lower, "south")) return "south";
+    if (contains_token(lower, "east"))  return "east";
+    if (contains_token(lower, "west"))  return "west";
+    return "north";
+}
+
+bool BlockCollisionShape::is_top_stair(const std::string &lower) {
+    if (contains_token(lower, "half=top") || contains_token(lower, "\"half\":\"top\"")) {
+        return true;
     }
-
-    std::string extract_facing(const std::string &lower) {
-        if (contains_token(lower, "facing=north") || contains_token(lower, "\"facing\":\"north\"")) return "north";
-        if (contains_token(lower, "facing=south") || contains_token(lower, "\"facing\":\"south\"")) return "south";
-        if (contains_token(lower, "facing=east")  || contains_token(lower, "\"facing\":\"east\""))  return "east";
-        if (contains_token(lower, "facing=west")  || contains_token(lower, "\"facing\":\"west\""))  return "west";
-
-        if (contains_token(lower, "north")) return "north";
-        if (contains_token(lower, "south")) return "south";
-        if (contains_token(lower, "east"))  return "east";
-        if (contains_token(lower, "west"))  return "west";
-        return "north";
-    }
-
-    bool is_top_stair(const std::string &lower) {
-        if (contains_token(lower, "half=top") || contains_token(lower, "\"half\":\"top\"")) {
-            return true;
-        }
-        if (contains_token(lower, "half=bottom") || contains_token(lower, "\"half\":\"bottom\"")) {
-            return false;
-        }
-        if (contains_token(lower, "upside_down") ||
-            contains_token(lower, "upside-down") ||
-            contains_token(lower, "inverted") ||
-            contains_token(lower, "reverse") ||
-            contains_token(lower, "top")) {
-            return true;
-        }
+    if (contains_token(lower, "half=bottom") || contains_token(lower, "\"half\":\"bottom\"")) {
         return false;
     }
+    if (contains_token(lower, "upside_down") ||
+        contains_token(lower, "upside-down") ||
+        contains_token(lower, "inverted") ||
+        contains_token(lower, "reverse") ||
+        contains_token(lower, "top")) {
+        return true;
+    }
+    return false;
 }
 
 BlockShapeKind BlockCollisionShape::detect_shape_kind(const std::string &block_id) {
-    std::string lower = to_lower_ascii(block_id);
+    std::string lower = BlockCollisionShape::to_lower_ascii(block_id);
 
-    if (contains_token(lower, "stair")) {
-        std::string facing = extract_facing(lower);
-        bool top = is_top_stair(lower);
+    if (BlockCollisionShape::contains_token(lower, "stair")) {
+        std::string facing = BlockCollisionShape::extract_facing(lower);
+        bool top = BlockCollisionShape::is_top_stair(lower);
 
         if (top) {
             if (facing == "south") return BlockShapeKind::TopStairSouth;
@@ -68,8 +66,8 @@ BlockShapeKind BlockCollisionShape::detect_shape_kind(const std::string &block_i
         }
     }
 
-    if (contains_token(lower, "slab") || contains_token(lower, "half")) {
-        if (contains_token(lower, "top") || contains_token(lower, "upper")) {
+    if (BlockCollisionShape::contains_token(lower, "slab") || BlockCollisionShape::contains_token(lower, "half")) {
+        if (BlockCollisionShape::contains_token(lower, "top") || BlockCollisionShape::contains_token(lower, "upper")) {
             return BlockShapeKind::TopSlab;
         }
         return BlockShapeKind::BottomSlab;

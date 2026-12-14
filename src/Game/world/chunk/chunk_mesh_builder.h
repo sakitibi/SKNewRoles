@@ -16,16 +16,17 @@
 #include "../nbt/nbt_types.h"
 
 namespace godot {
-    struct NativeVector3iHash {
-        std::size_t operator()(const Vector3i &v) const {
-            std::size_t h1 = std::hash<int>()(v.x);
-            std::size_t h2 = std::hash<int>()(v.y);
-            std::size_t h3 = std::hash<int>()(v.z);
-            return h1 ^ (h2 << 1) ^ (h3 << 2);
+    struct Vector3iHash {
+        std::size_t operator()(const Vector3i &v) const noexcept {
+            std::size_t h1 = static_cast<std::size_t>(v.x) * 73856093u;
+            std::size_t h2 = static_cast<std::size_t>(v.y) * 19349663u;
+            std::size_t h3 = static_cast<std::size_t>(v.z) * 83492791u;
+            return h1 ^ h2 ^ h3;
         }
     };
 
-    using SharedWorldStairSet = std::unordered_set<Vector3i, NativeVector3iHash>;
+    using NativeVector3iHash = Vector3iHash;
+    using SharedWorldStairSet = std::unordered_set<Vector3i, Vector3iHash>;
 
     struct PureSurfaceData {
         Ref<Material> material;
@@ -57,7 +58,7 @@ namespace godot {
                 int max_section_y = 19
             );
 
-            static std::unordered_map<Vector3i, std::string, NativeVector3iHash> parse_chunk_biomes(
+            static std::unordered_map<Vector3i, std::string, Vector3iHash> parse_chunk_biomes(
                 const NBTCompound &chunk_nbt,
                 int min_section_y = -4,
                 int max_section_y = 19

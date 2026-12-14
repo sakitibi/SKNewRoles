@@ -25,6 +25,11 @@ namespace godot {
     };
 
     class BlockCollisionShape {
+        private:
+            static std::string to_lower_ascii(const std::string &s);
+            static bool contains_token(const std::string &id, const std::string &token);
+            static std::string extract_facing(const std::string &lower);
+            static bool is_top_stair(const std::string &lower);
         public:
             static BlockShapeKind detect_shape_kind(const std::string &block_id);
             static bool is_full_occluder(BlockShapeKind kind);

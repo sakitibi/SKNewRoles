@@ -11,20 +11,17 @@
 #include "../chunk_mesh_builder.h"
 
 namespace godot {
-    struct Vector3iHash {
-        std::size_t operator()(const Vector3i &v) const {
-            std::size_t h1 = std::hash<int>()(v.x);
-            std::size_t h2 = std::hash<int>()(v.y);
-            std::size_t h3 = std::hash<int>()(v.z);
-            return h1 ^ (h2 << 1) ^ (h3 << 2);
-        }
-    };
-
     class ChunkMeshProcessor {
+        private:
+            template <typename ExtraHashT>
+            PureChunkData process_chunk_impl(
+                const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
+                const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks
+            );
         public:
             struct BlockTask {
-                std::string block_id;
-                std::vector<Vector3> positions;
+                const std::string *block_id;
+                const std::vector<Vector3> *positions;
             };
 
             static Vector3i to_grid_pos(const Vector3 &v);

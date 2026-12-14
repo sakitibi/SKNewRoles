@@ -4,105 +4,106 @@
 #include "../../../../Blocks/block_registry.h"
 
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <chrono>
 #include <thread>
-#include <mutex>
 
 using namespace godot;
 
-namespace {
-    template <typename ExtraHashT>
-    PureChunkData process_chunk_impl(
-        const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
-        const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks
-    ) {
-        auto start_time = std::chrono::high_resolution_clock::now();
+template <typename ExtraHashT>
+PureChunkData ChunkMeshProcessor::process_chunk_impl(
+    const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
+    const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks
+) {
+    auto start_time = std::chrono::high_resolution_clock::now();
 
-        PureChunkData result;
+    PureChunkData result;
+    if (native_categorized.empty()) return result;
 
-        std::unordered_set<Vector3i, Vector3iHash> occupied_blocks;
-        std::unordered_set<Vector3i, Vector3iHash> dirt_path_blocks;
-        std::unordered_set<Vector3i, Vector3iHash> stair_blocks;
+    size_t total_blocks = 0;
+    for (const auto &pair : native_categorized) {
+        total_blocks += pair.second.size();
+    }
 
-        for (const auto &pair : native_categorized) {
-            bool is_dirt_path = ChunkMeshProcessor::is_dirt_path_id(pair.first);
-            bool is_stair = ChunkMeshProcessor::is_stair_id(pair.first);
-            for (const Vector3 &pos : pair.second) {
-                Vector3i grid_pos = ChunkMeshProcessor::to_grid_pos(pos);
-                occupied_blocks.insert(grid_pos);
-                if (is_dirt_path) {
-                    dirt_path_blocks.insert(grid_pos);
-                }
-                if (is_stair) {
-                    stair_blocks.insert(grid_pos);
-                }
-            }
+    std::unordered_set<Vector3i, Vector3iHash> occupied_blocks;
+    std::unordered_set<Vector3i, Vector3iHash> dirt_path_blocks;
+    std::unordered_set<Vector3i, Vector3iHash> stair_blocks;
+    occupied_blocks.reserve(total_blocks);
+
+    std::vector<ChunkMeshProcessor::BlockTask> tasks;
+    tasks.reserve(native_categorized.size());
+
+    for (const auto &pair : native_categorized) {
+        bool is_dirt_path = ChunkMeshProcessor::is_dirt_path_id(pair.first);
+        bool is_stair = ChunkMeshProcessor::is_stair_id(pair.first);
+        if (is_dirt_path) dirt_path_blocks.reserve(dirt_path_blocks.size() + pair.second.size());
+        if (is_stair) stair_blocks.reserve(stair_blocks.size() + pair.second.size());
+
+        for (const Vector3 &pos : pair.second) {
+            Vector3i grid_pos = ChunkMeshProcessor::to_grid_pos(pos);
+            occupied_blocks.insert(grid_pos);
+            if (is_dirt_path) dirt_path_blocks.insert(grid_pos);
+            if (is_stair) stair_blocks.insert(grid_pos);
         }
+        tasks.push_back({&pair.first, &pair.second});
+    }
 
-        if (extra_stair_blocks != nullptr) {
-            for (const Vector3i &extra_pos : *extra_stair_blocks) {
-                stair_blocks.insert(extra_pos);
-            }
+    if (extra_stair_blocks != nullptr && !extra_stair_blocks->empty()) {
+        stair_blocks.reserve(stair_blocks.size() + extra_stair_blocks->size());
+        for (const Vector3i &extra_pos : *extra_stair_blocks) {
+            stair_blocks.insert(extra_pos);
         }
+    }
 
-        const HashMap<String, String> &registry_map = BlockRegistry::get_block_scene_map();
+    std::sort(tasks.begin(), tasks.end(), [](const auto &a, const auto &b) {
+        return a.positions->size() > b.positions->size();
+    });
 
-        std::vector<ChunkMeshProcessor::BlockTask> tasks;
-        tasks.reserve(native_categorized.size());
-        for (const auto &pair : native_categorized) {
-            tasks.push_back({pair.first, pair.second});
-        }
+    const HashMap<String, String> &registry_map = BlockRegistry::get_block_scene_map();
+    std::vector<std::vector<PureSurfaceData>> task_outputs(tasks.size());
 
-        std::mutex result_mutex;
+    uint32_t hardware_threads = std::thread::hardware_concurrency();
+    uint32_t num_threads = hardware_threads == 0 ? 4 : hardware_threads;
+    size_t range_size = (tasks.size() + num_threads - 1) / num_threads;
+    if (range_size < 1) range_size = 1;
 
-        uint32_t hardware_threads = std::thread::hardware_concurrency();
-        uint32_t num_threads = hardware_threads == 0 ? 4 : hardware_threads;
-
-        size_t chunk_size = (tasks.size() + num_threads - 1) / num_threads;
-        if (chunk_size < 1) chunk_size = 1;
-
+    {
         std::vector<std::jthread> threads;
         threads.reserve(num_threads);
 
-        for (size_t i = 0; i < tasks.size(); i += chunk_size) {
-            size_t end_idx = std::min(i + chunk_size, tasks.size());
+        for (size_t i = 0; i < tasks.size(); i += range_size) {
+            size_t end_idx = std::min(i + range_size, tasks.size());
 
-            threads.emplace_back([i, end_idx, &tasks, &occupied_blocks, &dirt_path_blocks, &stair_blocks, &registry_map, &result, &result_mutex]() {
-                std::unordered_map<std::string, std::vector<PureSurfaceData>> local_block_surfaces;
-
+            threads.emplace_back([i, end_idx, &tasks, &task_outputs, &occupied_blocks, &dirt_path_blocks, &stair_blocks, &registry_map]() {
                 for (size_t t = i; t < end_idx; ++t) {
-                    std::vector<PureSurfaceData> surfaces_list = BlockSurfaceEmitter::build_block_surfaces(
-                        tasks[t].block_id,
-                        tasks[t].positions,
+                    task_outputs[t] = BlockSurfaceEmitter::build_block_surfaces(
+                        *tasks[t].block_id,
+                        *tasks[t].positions,
                         registry_map,
                         occupied_blocks,
                         dirt_path_blocks,
                         stair_blocks
                     );
-
-                    if (!surfaces_list.empty()) {
-                        local_block_surfaces[tasks[t].block_id] = std::move(surfaces_list);
-                    }
-                }
-
-                if (!local_block_surfaces.empty()) {
-                    std::lock_guard<std::mutex> lock(result_mutex);
-                    for (auto &pair : local_block_surfaces) {
-                        result.block_surfaces[pair.first.c_str()] = std::move(pair.second);
-                    }
                 }
             });
         }
-
-        auto end_time = std::chrono::high_resolution_clock::now();
-        auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-
-        UtilityFunctions::print(vformat("Chunk build new time (Parallel): %d ms", (int)duration_ms));
-
-        return result;
     }
+
+    result.block_surfaces.reserve(tasks.size());
+    for (size_t t = 0; t < tasks.size(); ++t) {
+        if (!task_outputs[t].empty()) {
+            result.block_surfaces.emplace(*tasks[t].block_id, std::move(task_outputs[t]));
+        }
+    }
+
+    auto end_time = std::chrono::high_resolution_clock::now();
+    auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
+
+    UtilityFunctions::print(vformat("Chunk build new time (Parallel): %d ms", (int)duration_ms));
+
+    return result;
 }
 
 Vector3i ChunkMeshProcessor::to_grid_pos(const Vector3 &v) {
@@ -120,11 +121,16 @@ bool ChunkMeshProcessor::is_dirt_path_id(const std::string &block_id) {
 }
 
 bool ChunkMeshProcessor::is_stair_id(const std::string &block_id) {
-    std::string lower = block_id;
-    for (char &c : lower) {
-        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    for (size_t i = 0; i + 4 < block_id.size(); ++i) {
+        if (std::tolower(static_cast<unsigned char>(block_id[i])) == 's' &&
+            std::tolower(static_cast<unsigned char>(block_id[i + 1])) == 't' &&
+            std::tolower(static_cast<unsigned char>(block_id[i + 2])) == 'a' &&
+            std::tolower(static_cast<unsigned char>(block_id[i + 3])) == 'i' &&
+            std::tolower(static_cast<unsigned char>(block_id[i + 4])) == 'r') {
+            return true;
+        }
     }
-    return lower.find("stair") != std::string::npos;
+    return false;
 }
 
 template <typename ExtraHashT>
