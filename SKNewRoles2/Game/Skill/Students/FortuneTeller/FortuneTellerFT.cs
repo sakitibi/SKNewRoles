@@ -114,13 +114,11 @@ namespace SKNewRoles2.Game.Skill.Students.FortuneTeller
                 return _cachedSkillCpp;
             }
 
-            Node found = scene.GetNodeOrNull<Node>("FortuneTellerFTSkill")
-                ?? scene.GetNodeOrNull<Node>("FortuneTellerSkill");
+            Node found = scene.GetNode<Node>("FortuneTellerFTSkill");
 
             if (found == null && scene.GetTree() != null)
             {
-                found = scene.GetTree().Root.FindChild("FortuneTellerFTSkill", recursive: true, owned: false)
-                    ?? scene.GetTree().Root.FindChild("FortuneTellerSkill", recursive: true, owned: false);
+                found = scene.GetTree().Root.FindChild("FortuneTellerFTSkill", recursive: true, owned: false);
             }
 
             _cachedSkillCpp = found;
