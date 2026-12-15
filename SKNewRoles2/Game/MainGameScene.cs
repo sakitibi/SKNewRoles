@@ -20,7 +20,7 @@ namespace SKNewRoles2.Game
 	public partial class MainGameScene : Node3D
 	{
 		private Node3D _chunkManagerCpp;
-		[Export] public NodePath ChatUIPath = "CanvasLayer/ChatUI";
+		[Export] public NodePath ChatUIPath = "UILayer/ChatUI";
 		private readonly PackedScene _opponentScene = GD.Load<PackedScene>("res://Scenes/Prefabs/LobbyPlayerDummy.tscn");
 		[Export] private PackedScene _menuScene;
 
