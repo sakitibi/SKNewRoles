@@ -198,9 +198,19 @@ namespace SKNewRoles2.Game
 
 			if (!isMenuOpen && !isChatFocused && @event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo)
 			{
-				if (keyEvent.Keycode == Key.T)
+				if (keyEvent.Keycode == Key.T && _chatUI != null)
 				{
-					_chatUI?.ToggleChatExpanded();
+					_chatUI.ToggleChatExpanded();
+					if (_chatUI.IsChatExpanded)
+					{
+						Input.MouseMode = Input.MouseModeEnum.Visible;
+						_playerHandler.MyPlayerInstance.Call("set_movement_enabled", false);
+					}
+					else
+					{
+						Input.MouseMode = Input.MouseModeEnum.Captured;
+						_playerHandler.MyPlayerInstance.Call("set_movement_enabled", true);
+					}
 					GetViewport().SetInputAsHandled();
 					return;
 				}
@@ -211,7 +221,7 @@ namespace SKNewRoles2.Game
 				return;
 			}
 
-			if (@event.IsActionPressed("ui_cancel"))
+			if (@event.IsActionPressed("ui_cancel") && !_chatUI.IsChatExpanded)
 			{
 				if (_menuManager != null && _menuManager.IsLocked)
 				{
