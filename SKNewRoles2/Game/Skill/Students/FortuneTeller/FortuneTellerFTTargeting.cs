@@ -24,15 +24,32 @@ namespace SKNewRoles2.Game.Skill.Students.FortuneTeller
 
         internal static string ExtractUserId(Node targetNode)
         {
+            if (targetNode == null || !GodotObject.IsInstanceValid(targetNode))
+            {
+                return string.Empty;
+            }
+
             if (targetNode.HasMeta("user_id"))
             {
-                return targetNode.GetMeta("user_id").AsString();
+                string id = targetNode.GetMeta("user_id").AsString();
+                if (!string.IsNullOrEmpty(id)) return id;
+            }
+
+            if (targetNode.HasMeta("player_id"))
+            {
+                string id = targetNode.GetMeta("player_id").AsString();
+                if (!string.IsNullOrEmpty(id)) return id;
             }
 
             Variant userIdProp = targetNode.Get("UserId");
             if (userIdProp.VariantType == Variant.Type.String && !string.IsNullOrEmpty(userIdProp.AsString()))
             {
                 return userIdProp.AsString();
+            }
+
+            if (targetNode.Name.ToString().StartsWith("RemotePlayer_"))
+            {
+                return targetNode.Name.ToString()["RemotePlayer_".Length..];
             }
 
             return targetNode.Name;
