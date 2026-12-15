@@ -20,6 +20,7 @@ namespace SKNewRoles2.Game
 	public partial class MainGameScene : Node3D
 	{
 		private Node3D _chunkManagerCpp;
+		[Export] public NodePath ChatUIPath = "CanvasLayer/ChatUI";
 		private readonly PackedScene _opponentScene = GD.Load<PackedScene>("res://Scenes/Prefabs/LobbyPlayerDummy.tscn");
 		[Export] private PackedScene _menuScene;
 
@@ -36,7 +37,7 @@ namespace SKNewRoles2.Game
 		public Node3D MyPlayerInstance => _playerHandler?.MyPlayerInstance;
 		public Node HealthComponent => _playerHandler?.HealthComponent;
 		private Node _hotbarNode;
-		
+
 		private RemotePlayerManager _remotePlayerManager;
 		private BGMManager _bgmManager;
 
@@ -44,11 +45,13 @@ namespace SKNewRoles2.Game
 
 		public GameUIController UIController => _uiController;
 		private GameUIController _uiController;
+
 		private GameRoleManager _roleManager;
 		private GameRoleState _roleState;
 		private HotbarManager _hotbarManager;
 		private PlayerManager _playerManager;
 		private PlayerSpawner _playerSpawner;
+		private MainGameSceneChat _mainGameSceneChat;
 		private FortuneTellerFT _fortuneTellerFT;
 		private WitchMagic _witchMagic;
 		internal Dictionary<string, uint> AllPlayerRoles { get; set; } = [];
@@ -62,7 +65,7 @@ namespace SKNewRoles2.Game
 		public uint MyFaction => _roleManager?.MyFaction ?? 0;
 		public int CurrentHunger { get; set; } = 20;
 		public int MaxHunger { get; set; } = 20;
-		
+
 		public Dictionary<string, ushort> GrantItemDic { get; set; } = new() {
 			{"iron_axe", 1},
 			{"iron_pickaxe", 1},
@@ -95,11 +98,15 @@ namespace SKNewRoles2.Game
 			_bgmManager = new();
 			AddChild(_bgmManager);
 
+			_mainGameSceneChat = new(this, _connection);
+
 			_uiController = new();
 			AddChild(_uiController);
 			await _uiController.Initialize(this);
 			_uiController.SetFpsLabelPathToHud("FPSText");
 			_uiController.SetLabelPathToHud("PositionText");
+
+			_mainGameSceneChat.InitializeChatHandler();
 
 			_roleManager = new(this);
 			AddChild(_roleManager);
@@ -161,7 +168,7 @@ namespace SKNewRoles2.Game
 			_ = _bgmManager?.PlayBgm(0.0f, BGMList);
 
 			PlayerManager.GrantInitialItems(_hotbarManager, GrantItemDic);
-			
+
 			List<string> myHaveSkills = RoleInfo.RoleSkillIds[_roleManager?.MyRole ?? 0];
 			ushort myHaveSkillsCount = (ushort)myHaveSkills.Count;
 			for (ushort i = 0; i < myHaveSkillsCount; i++)
@@ -183,6 +190,12 @@ namespace SKNewRoles2.Game
 
 		public override void _UnhandledInput(InputEvent @event)
 		{
+			bool isMenuOpen = _menuManager != null && _menuManager.IsMenuOpen;
+			if (_mainGameSceneChat.ChatHandler != null && _mainGameSceneChat.ChatHandler.TryHandleUnhandledInput(@event, isMenuOpen))
+			{
+				return;
+			}
+
 			if (@event.IsActionPressed("ui_cancel"))
 			{
 				if (_menuManager != null && _menuManager.IsLocked)
@@ -198,6 +211,11 @@ namespace SKNewRoles2.Game
 
 		public override void _Input(InputEvent @event)
 		{
+			if (_mainGameSceneChat.IsChatInputFocused)
+			{
+				return;
+			}
+
 			if (_menuManager != null && _menuManager.IsMenuOpen)
 			{
 				return;
@@ -226,7 +244,7 @@ namespace SKNewRoles2.Game
 
 		private void LoadUsernamesFromLobbyManager()
 		{
-			Node2D lobbyManagerNode = GetNode<Node2D>("LobbyManager"); 
+			Node2D lobbyManagerNode = GetNode<Node2D>("LobbyManager");
 			if (lobbyManagerNode != null && lobbyManagerNode.HasMethod("get_remote_player_usernames"))
 			{
 				Godot.Collections.Dictionary usernamesDict = lobbyManagerNode.Call("get_remote_player_usernames").AsGodotDictionary();
@@ -261,6 +279,8 @@ namespace SKNewRoles2.Game
 			GD.Print("🚪 [MainGameScene] _ExitTree: シーン破棄のため通信とBGMを安全に停止します。");
 			_bgmManager?.StopBgm();
 			_playerManager?.RemovePlayerManager();
+
+			_mainGameSceneChat.DisposeChatHandler();
 
 			if (_connection != null && _networkHandler != null)
 			{

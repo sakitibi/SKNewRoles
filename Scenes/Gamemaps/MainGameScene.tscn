@@ -19,6 +19,7 @@
 [ext_resource type="Script" uid="uid://biyun6mruconi" path="res://SKNewRoles2/Game/Inventory/HotbarUIController.cs" id="13_hx67e"]
 [ext_resource type="StyleBox" uid="uid://dvcomf0c4jxtq" path="res://Resources/Themes/slot_normal_style.tres" id="14_7yt2m"]
 [ext_resource type="StyleBox" uid="uid://cg3im1pa6ex1u" path="res://Resources/Themes/slot_selected_style.tres" id="15_f3uto"]
+[ext_resource type="Script" uid="uid://xlntletcndko" path="res://SKNewRoles2/Game/UI/ChatUI.cs" id="20_hvat2"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_6ylr1"]
 sky_top_color = Color(0.4627451, 0.67058825, 1, 1)
@@ -109,6 +110,12 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.4, 0.4, 0.4, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fhhv0"]
+bg_color = Color(0, 0, 0, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4svi8"]
+bg_color = Color(0, 0, 0, 0)
 
 [node name="MainGameScene" type="Node3D" unique_id=1746155919]
 script = ExtResource("1_cakpg")
@@ -494,6 +501,56 @@ grow_vertical = 0
 theme_override_fonts/font = ExtResource("5_o3sw3")
 theme_override_font_sizes/font_size = 14
 horizontal_alignment = 2
+
+[node name="ChatUI" type="Control" parent="UILayer" unique_id=900320292]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("20_hvat2")
+
+[node name="ChatContainer" type="Panel" parent="UILayer/ChatUI" unique_id=297558605]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="ChatHistoryPanel" type="Panel" parent="UILayer/ChatUI/ChatContainer" unique_id=1241346103]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 157.0
+offset_right = 760.0
+offset_bottom = 742.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_fhhv0")
+
+[node name="ChatHistoryLabel" type="RichTextLabel" parent="UILayer/ChatUI/ChatContainer/ChatHistoryPanel" unique_id=1725499313]
+layout_mode = 0
+offset_right = 755.0
+offset_bottom = 585.0
+theme_override_fonts/normal_font = ExtResource("4_pswr4")
+theme_override_fonts/bold_font = ExtResource("5_o3sw3")
+theme_override_fonts/bold_italics_font = ExtResource("5_o3sw3")
+theme_override_fonts/italics_font = ExtResource("4_pswr4")
+theme_override_fonts/mono_font = ExtResource("4_pswr4")
+theme_override_font_sizes/normal_font_size = 40
+theme_override_font_sizes/bold_font_size = 40
+theme_override_font_sizes/bold_italics_font_size = 40
+theme_override_font_sizes/italics_font_size = 40
+theme_override_font_sizes/mono_font_size = 40
+
+[node name="ChatInputPanel" type="Panel" parent="UILayer/ChatUI/ChatContainer" unique_id=34382604]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 749.0
+offset_right = 754.0
+offset_bottom = 789.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_4svi8")
+
+[node name="ChatInputLine" type="LineEdit" parent="UILayer/ChatUI/ChatContainer/ChatInputPanel" unique_id=1296018587]
+layout_mode = 0
+offset_right = 755.0
+offset_bottom = 49.0
+theme_override_fonts/font = ExtResource("4_pswr4")
+theme_override_font_sizes/font_size = 40
 
 [node name="HUDManager" type="HUDManager" parent="." unique_id=1884635229]
 label_path = NodePath("PositionText")
