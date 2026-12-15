@@ -20,6 +20,20 @@
 [ext_resource type="StyleBox" uid="uid://dvcomf0c4jxtq" path="res://Resources/Themes/slot_normal_style.tres" id="14_7yt2m"]
 [ext_resource type="StyleBox" uid="uid://cg3im1pa6ex1u" path="res://Resources/Themes/slot_selected_style.tres" id="15_f3uto"]
 
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_6ylr1"]
+sky_top_color = Color(0.4627451, 0.67058825, 1, 1)
+sky_horizon_color = Color(0.4627451, 0.67058825, 1, 1)
+
+[sub_resource type="Sky" id="Sky_fd3aw"]
+sky_material = SubResource("ProceduralSkyMaterial_6ylr1")
+
+[sub_resource type="Environment" id="Environment_hvat2"]
+background_mode = 2
+sky = SubResource("Sky_fd3aw")
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.6, 0.68, 1)
+ambient_light_energy = 0.45
+
 [sub_resource type="Resource" id="Resource_j2gfs"]
 script = ExtResource("3_pspun")
 ItemId = "empty"
@@ -96,28 +110,18 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.4, 0.4, 0.4, 1)
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_xogyc"]
-sky_top_color = Color(0.4627451, 0.67058825, 1, 1)
-sky_horizon_color = Color(0.4627451, 0.67058825, 1, 1)
-
-[sub_resource type="Sky" id="Sky_fd3aw"]
-sky_material = SubResource("ProceduralSkyMaterial_xogyc")
-
-[sub_resource type="Environment" id="Environment_pswr4"]
-background_mode = 2
-sky = SubResource("Sky_fd3aw")
-ambient_light_source = 2
-ambient_light_color = Color(0.85, 0.88, 0.92, 1)
-fog_enabled = true
-fog_mode = 1
-fog_density = 1.0
-fog_depth_begin = 90.0
-fog_depth_end = 120.0
-volumetric_fog_density = 0.0309
-
 [node name="MainGameScene" type="Node3D" unique_id=1746155919]
 script = ExtResource("1_cakpg")
 _menuScene = ExtResource("2_xogyc")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1029574606]
+environment = SubResource("Environment_hvat2")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1028467469]
+transform = Transform3D(1, 0, 0, 0, 0.7071068, 0.7071068, 0, -0.7071068, 0.7071068, 0, 10, 0)
+light_color = Color(0.8, 0.8, 0.8, 1)
+light_energy = 0.65
+sky_mode = 1
 
 [node name="RoleManager" type="RoleManager" parent="." unique_id=1195971431]
 
@@ -132,7 +136,7 @@ _uiController = NodePath("../UILayer/HotbarUI/HotbarUIController")
 
 [node name="ItemDatabase" type="Node" parent="." unique_id=1868778557]
 script = ExtResource("2_247uh")
-_itemList = [SubResource("Resource_j2gfs"), SubResource("Resource_247uh"), SubResource("Resource_pspun"), SubResource("Resource_hx67e"), SubResource("Resource_7yt2m"), SubResource("Resource_f3uto"), SubResource("Resource_hvat2")]
+_itemList = Array[ExtResource("3_pspun")]([SubResource("Resource_j2gfs"), SubResource("Resource_247uh"), SubResource("Resource_pspun"), SubResource("Resource_hx67e"), SubResource("Resource_7yt2m"), SubResource("Resource_f3uto"), SubResource("Resource_hvat2")])
 
 [node name="RealtimeBroadcaster" type="RealtimeBroadcaster" parent="." unique_id=546843032]
 
@@ -491,14 +495,6 @@ theme_override_fonts/font = ExtResource("5_o3sw3")
 theme_override_font_sizes/font_size = 14
 horizontal_alignment = 2
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=111003577]
-environment = SubResource("Environment_pswr4")
-
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1811700585]
-transform = Transform3D(1, 0, 0, 0, 0.7071068, 0.7071068, 0, -0.7071068, 0.7071068, 0, 10, 0)
-light_color = Color(0.73333335, 0.73333335, 0.73333335, 1)
-sky_mode = 1
-
 [node name="HUDManager" type="HUDManager" parent="." unique_id=1884635229]
 label_path = NodePath("PositionText")
 
@@ -541,3 +537,5 @@ text = "60"
 [node name="VictoryManager" type="VictoryManager" parent="." unique_id=1522026900]
 
 [node name="LobbyManager" type="LobbyManager" parent="." unique_id=559521719]
+
+[node name="FortuneTellerFTSkill" type="FortuneTellerFTSkill" parent="." unique_id=335562021]

@@ -19,7 +19,8 @@ sky_material = SubResource("ProceduralSkyMaterial_tm6sf")
 background_mode = 2
 sky = SubResource("Sky_fd3aw")
 ambient_light_source = 2
-ambient_light_color = Color(0.85, 0.88, 0.92, 1)
+ambient_light_color = Color(0.55, 0.6, 0.68, 1)
+ambient_light_energy = 0.45
 
 [node name="LobbyRoom3d" type="Node3D" unique_id=1488161932]
 script = ExtResource("1_me3y1")
@@ -29,8 +30,9 @@ _lobbyMenuScene = ExtResource("2_tm6sf")
 environment = SubResource("Environment_0iane")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=683473926]
-transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 10, 0)
-light_color = Color(0.73333335, 0.73333335, 0.73333335, 1)
+transform = Transform3D(1, 0, 0, 0, -4.3711385e-08, 0.99999994, 0, -0.99999994, -4.3711385e-08, 0, 10, 0)
+light_color = Color(0.8, 0.8, 0.8, 1)
+light_energy = 0.65
 sky_mode = 1
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=684656785]
@@ -62,7 +64,6 @@ transform = Transform3D(1, 0, 0, 0, 3, 0, 0, 0, 8, -4.5, 1.5, 0)
 [node name="Stone4" parent="." unique_id=150535319 instance=ExtResource("3_6h38u")]
 transform = Transform3D(1, 0, 0, 0, 3, 0, 0, 0, 8, 4.5, 1.5, 0)
 
-[node name="LobbyManager" type="LobbyManager" parent="." unique_id=1950573728 node_paths=PackedStringArray("_lobbyRoom3D")]
+[node name="LobbyManager" type="LobbyManager" parent="." unique_id=1950573728]
 other_player_prefab = ExtResource("6_tm6sf")
 script = ExtResource("6_67ex4")
-_lobbyRoom3D = NodePath("..")
