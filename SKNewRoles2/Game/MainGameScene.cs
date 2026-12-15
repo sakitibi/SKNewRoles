@@ -52,6 +52,7 @@ namespace SKNewRoles2.Game
 		private PlayerManager _playerManager;
 		private PlayerSpawner _playerSpawner;
 		private MainGameSceneChat _mainGameSceneChat;
+		private ChatUI _chatUI;
 		private FortuneTellerFT _fortuneTellerFT;
 		private WitchMagic _witchMagic;
 		internal Dictionary<string, uint> AllPlayerRoles { get; set; } = [];
@@ -120,6 +121,8 @@ namespace SKNewRoles2.Game
 
 			await _playerHandler.SpawnPlayerAsync();
 			_playerHandler.SetupHungerSignal(_playerStatusSyncHandler);
+
+			_chatUI = GetNode<ChatUI>(ChatUIPath);
 
 			string myId = GetMyUserId();
 			if (HealthComponent != null)
@@ -191,7 +194,19 @@ namespace SKNewRoles2.Game
 		public override void _UnhandledInput(InputEvent @event)
 		{
 			bool isMenuOpen = _menuManager != null && _menuManager.IsMenuOpen;
-			if (_mainGameSceneChat.ChatHandler != null && _mainGameSceneChat.ChatHandler.TryHandleUnhandledInput(@event, isMenuOpen))
+			bool isChatFocused = _mainGameSceneChat?.IsChatInputFocused ?? false;
+
+			if (!isMenuOpen && !isChatFocused && @event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo)
+			{
+				if (keyEvent.Keycode == Key.T)
+				{
+					_chatUI?.ToggleChatExpanded();
+					GetViewport().SetInputAsHandled();
+					return;
+				}
+			}
+
+			if (_mainGameSceneChat?.ChatHandler != null && _mainGameSceneChat.ChatHandler.TryHandleUnhandledInput(@event, isMenuOpen))
 			{
 				return;
 			}

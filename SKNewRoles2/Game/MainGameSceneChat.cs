@@ -1,4 +1,3 @@
-using Godot;
 using SKNewRoles2.Game.Handler;
 using SKNewRoles2.Game.Network;
 
