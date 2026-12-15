@@ -1,5 +1,31 @@
 #include "realtime_packet_builder.h"
 #include <sstream>
+#include <cstdio>
+
+std::string RealtimePacketBuilder::escape_json_string(const std::string& input) {
+    std::ostringstream escaped;
+    for (unsigned char c : input) {
+        switch (c) {
+            case '\"': escaped << "\\\""; break;
+            case '\\': escaped << "\\\\"; break;
+            case '\b': escaped << "\\b";  break;
+            case '\f': escaped << "\\f";  break;
+            case '\n': escaped << "\\n";  break;
+            case '\r': escaped << "\\r";  break;
+            case '\t': escaped << "\\t";  break;
+            default:
+                if (c < 0x20) {
+                    char buf[8];
+                    std::snprintf(buf, sizeof(buf), "\\u%04x", c);
+                    escaped << buf;
+                } else {
+                    escaped << static_cast<char>(c);
+                }
+                break;
+        }
+    }
+    return escaped.str();
+}
 
 std::string RealtimePacketBuilder::build_transform_payload(const std::string& topic, const std::string& player_id, float px, float py, float pz, float rx, float ry, float rz, const std::string& p_ref) {
     std::ostringstream ss;
@@ -218,6 +244,34 @@ std::string RealtimePacketBuilder::build_init_complete_payload(const std::string
        << "\"player_id\":\"" << player_id << "\""
        << "},"
        << "\"ref\":\"" << ref_str << "\""
+       << "}";
+    return ss.str();
+}
+
+std::string RealtimePacketBuilder::build_chat_payload(
+    const std::string& topic,
+    const std::string& sender_id,
+    const std::string& sender_name,
+    const std::string& message,
+    const std::string& channel,
+    const std::string& p_ref
+) {
+    std::ostringstream ss;
+    std::string safe_topic = topic.empty() ? "realtime:public:lobbies" : topic;
+    std::string safe_channel = channel.empty() ? "all" : channel;
+    std::string ref_str = p_ref.empty() ? "1" : p_ref;
+
+    ss << "{"
+       << "\"topic\":\"" << escape_json_string(safe_topic) << "\","
+       << "\"event\":\"broadcast\","
+       << "\"payload\":{"
+       << "\"type\":\"chat_message\","
+       << "\"sender_id\":\"" << escape_json_string(sender_id) << "\","
+       << "\"sender_name\":\"" << escape_json_string(sender_name) << "\","
+       << "\"message\":\"" << escape_json_string(message) << "\","
+       << "\"channel\":\"" << escape_json_string(safe_channel) << "\""
+       << "},"
+       << "\"ref\":\"" << escape_json_string(ref_str) << "\""
        << "}";
     return ss.str();
 }

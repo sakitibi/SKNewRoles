@@ -80,6 +80,12 @@ namespace SKNewRoles2.Game.Network
             remove => _messageRouter.OnPlayerInitCompleteReceived -= value;
         }
 
+        public event Action<string, string, string, string> OnChatMessageReceived
+        {
+            add => _messageRouter.OnChatMessageReceived += value;
+            remove => _messageRouter.OnChatMessageReceived -= value;
+        }
+
         public bool DispatchAndRoute(string message, bool currentJoined)
         {
             bool joined = currentJoined;

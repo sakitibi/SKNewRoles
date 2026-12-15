@@ -198,5 +198,24 @@ namespace SKNewRoles2.Game.Network
             node.Call("send_init_complete", connection.CppObject, topic, playerId);
             GD.Print($"✅ [RealtimeBroadcaster] 初期化完了送信: Player={playerId}");
         }
+
+        public static async Task SendChatMessageAsync(
+            RealtimeConnection connection,
+            string senderId,
+            string senderName,
+            string message,
+            string channel = "all"
+        )
+        {
+            if (string.IsNullOrWhiteSpace(message)) return;
+            if (!await EnsureJoinedAsync(connection, "SendChatMessageAsync")) return;
+
+            string topic = GetTopicName();
+            Node node = GetBroadcasterNode();
+            if (node == null) return;
+
+            node.Call("send_chat_message", connection.CppObject, topic, senderId, senderName, message, channel);
+            GD.Print($"💬 [RealtimeBroadcaster] チャット送信: [{channel}] {senderName}: {message}");
+        }
     }
 }

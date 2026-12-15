@@ -18,6 +18,7 @@ namespace SKNewRoles2.Game.Network
 		public event Action<string> OnPlayerLeaveReceived;
 		public event Action<int> OnGameOverReceived;
 		public event Action<string> OnPlayerInitCompleteReceived;
+		public event Action<string, string, string, string> OnChatMessageReceived;
 		public Node VictoryManagerNode { get; set; }
 
 		public void RouteMessage(string message)
@@ -167,6 +168,19 @@ namespace SKNewRoles2.Game.Network
 								else
 								{
 									GD.PrintErr("⚠️ [Router] init_complete を受信しましたが player_id / sender_id が空でした。");
+								}
+								break;
+							}
+							case "chat_message":
+							{
+								string senderId = payload.TryGetProperty("sender_id", out JsonElement sId) ? sId.GetString() : string.Empty;
+								string senderName = payload.TryGetProperty("sender_name", out JsonElement sName) ? sName.GetString() : senderId;
+								string text = payload.TryGetProperty("message", out JsonElement msgElem) ? msgElem.GetString() : string.Empty;
+								string channel = payload.TryGetProperty("channel", out JsonElement chElem) ? chElem.GetString() : "all";
+
+								if (!string.IsNullOrWhiteSpace(text))
+								{
+									OnChatMessageReceived?.Invoke(senderId, senderName, text, channel);
 								}
 								break;
 							}

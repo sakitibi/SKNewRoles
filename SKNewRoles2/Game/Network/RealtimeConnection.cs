@@ -104,6 +104,12 @@ namespace SKNewRoles2.Game.Network
             add => _eventHub.OnPlayerInitCompleteReceived += value;
             remove => _eventHub.OnPlayerInitCompleteReceived -= value;
         }
+        
+        public event Action<string, string, string, string> OnChatMessageReceived
+        {
+            add => _eventHub.OnChatMessageReceived += value;
+            remove => _eventHub.OnChatMessageReceived -= value;
+        }
 
         public RealtimeConnection()
         {

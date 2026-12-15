@@ -4,6 +4,8 @@
 #include <cstdint>
 
 class RealtimePacketBuilder {
+    private:
+        static std::string escape_json_string(const std::string& input);
     public:
         static std::string build_transform_payload(const std::string& topic, const std::string& player_id, float px, float py, float pz, float rx, float ry, float rz, const std::string& p_ref);
         static std::string build_role_payload(const std::string& topic, const std::string& target_player_id, uint32_t role, uint32_t faction, const std::string& p_ref);
@@ -17,4 +19,5 @@ class RealtimePacketBuilder {
         static std::string build_skin_payload(const std::string& topic, const std::string& player_id, const std::string& skin_json_str, const std::string& p_ref);
         static std::string build_game_over_payload(const std::string& topic, uint32_t winning_faction, const std::string& p_ref);
         static std::string build_init_complete_payload(const std::string& topic, const std::string& player_id, const std::string& p_ref);
+        static std::string build_chat_payload(const std::string& topic, const std::string& sender_id, const std::string& sender_name, const std::string& message, const std::string& channel, const std::string& p_ref);
 };

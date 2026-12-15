@@ -39,5 +39,6 @@ namespace godot {
             void send_player_leave(Object* p_connection, const String& topic, const String& player_id);
             void send_game_over(Object* p_connection, const String& topic, uint32_t winning_faction);
             void send_init_complete(Object* p_connection, const String& topic, const String& player_id);
+            void send_chat_message(Object* p_connection, const String& topic, const String& sender_id, const String& sender_name, const String& message, const String& channel = "all");
     };
 }
