@@ -502,12 +502,13 @@ theme_override_fonts/font = ExtResource("5_o3sw3")
 theme_override_font_sizes/font_size = 14
 horizontal_alignment = 2
 
-[node name="ChatUI" type="Control" parent="UILayer" unique_id=900320292]
+[node name="ChatUI" type="Control" parent="UILayer" unique_id=900320292 node_paths=PackedStringArray("_scene")]
 layout_mode = 3
 anchors_preset = 0
 offset_right = 40.0
 offset_bottom = 40.0
 script = ExtResource("20_hvat2")
+_scene = NodePath("../..")
 
 [node name="ChatContainer" type="Panel" parent="UILayer/ChatUI" unique_id=297558605]
 layout_mode = 0

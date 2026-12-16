@@ -13,6 +13,7 @@ namespace SKNewRoles2.Game.UI
         [Export] private NodePath _historyLabelPath = "ChatContainer/ChatHistoryPanel/ChatHistoryLabel";
         [Export] private NodePath _inputPanelPath = "ChatContainer/ChatInputPanel";
         [Export] private NodePath _inputLinePath = "ChatContainer/ChatInputPanel/ChatInputLine";
+        [Export] private MainGameScene _scene;
 
         private RichTextLabel _historyLabel;
         private Panel _inputPanel;
@@ -207,6 +208,8 @@ namespace SKNewRoles2.Game.UI
 
         private void HandleTextSubmitted(string text)
         {
+            string playerId = MainGameScene.GetMyUserId();
+            string textFixed = $"{_scene.Usernames[playerId]} {text}";
             string trimmed = text?.Trim() ?? string.Empty;
             CloseInput();
 

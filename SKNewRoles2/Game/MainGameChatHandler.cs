@@ -98,9 +98,13 @@ namespace SKNewRoles2.Game.Handler
             string senderId = MainGameScene.GetMyUserId();
             string senderName = ResolveDisplayName(senderId);
 
+            if (_chatUI != null && GodotObject.IsInstanceValid(_chatUI))
+            {
+                _chatUI.AppendChatMessage(senderName, text, "all");
+            }
+
             _ = RealtimeBroadcaster.SendChatMessageAsync(_connection, senderId, senderName, text, "all");
         }
-
         private void HandleChatMessageReceived(string senderId, string senderName, string message, string channel)
         {
             if (_scene == null || !GodotObject.IsInstanceValid(_scene)) return;
