@@ -15,7 +15,7 @@ namespace SKNewRoles2.Game.UI
         [Export] private NodePath _inputLinePath = "ChatContainer/ChatInputPanel/ChatInputLine";
 
         private RichTextLabel _historyLabel;
-        private PanelContainer _inputPanel;
+        private Panel _inputPanel;
         private LineEdit _inputLine;
 
         private readonly ChatHistoryBuffer _historyBuffer = new(
@@ -40,7 +40,7 @@ namespace SKNewRoles2.Game.UI
             MouseFilter = MouseFilterEnum.Ignore;
 
             _historyLabel = GetNode<RichTextLabel>(_historyLabelPath);
-            _inputPanel = GetNode<PanelContainer>(_inputPanelPath);
+            _inputPanel = GetNode<Panel>(_inputPanelPath);
             _inputLine = GetNode<LineEdit>(_inputLinePath);
 
             _historyLabel.BbcodeEnabled = true;
