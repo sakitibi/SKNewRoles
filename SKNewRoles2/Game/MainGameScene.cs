@@ -200,6 +200,7 @@ namespace SKNewRoles2.Game
 			{
 				if (keyEvent.Keycode == Key.T && _mainGameSceneChat != null)
 				{
+					GD.Print($"[MainGameScene] T押下: isMenuOpen={isMenuOpen}, isChatFocused={isChatFocused}, _chatUI={_chatUI?.GetPath()}");
 					_mainGameSceneChat.ToggleChatExpanded();
 					bool expanded = _mainGameSceneChat.IsChatExpanded;
 					Input.MouseMode = expanded ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;

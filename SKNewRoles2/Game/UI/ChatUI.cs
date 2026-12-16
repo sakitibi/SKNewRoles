@@ -144,6 +144,7 @@ namespace SKNewRoles2.Game.UI
 
         private void ApplyChatExpandedState(bool expanded, bool focusInput)
         {
+            GD.Print($"[ChatUI] ApplyChatExpandedState: expanded={expanded}, focusInput={focusInput}, path={GetPath()}");
             _isChatExpanded = expanded;
 
             if (_inputPanel != null)
@@ -153,7 +154,8 @@ namespace SKNewRoles2.Game.UI
 
             if (_inputLine != null)
             {
-                _inputLine?.Visible = expanded;
+                _inputLine.Visible = expanded;
+                GD.Print($"[ChatUI] _inputLine={_inputLine.GetPath()}, Visible={_inputLine.Visible}");
             }
 
             if (expanded)
