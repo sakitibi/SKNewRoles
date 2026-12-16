@@ -151,6 +151,11 @@ namespace SKNewRoles2.Game.UI
                 _inputPanel?.Visible = expanded;
             }
 
+            if (_inputLine != null)
+            {
+                _inputLine?.Visible = expanded;
+            }
+
             if (expanded)
             {
                 if (focusInput && _inputLine != null)
