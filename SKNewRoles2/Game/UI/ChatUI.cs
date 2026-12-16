@@ -210,8 +210,10 @@ namespace SKNewRoles2.Game.UI
         {
             string playerId = MainGameScene.GetMyUserId();
             string textFixed = $"{_scene.Usernames[playerId]} {text}";
-            string trimmed = text?.Trim() ?? string.Empty;
+            string trimmed = textFixed?.Trim() ?? string.Empty;
             CloseInput();
+
+            GD.Print($"チャットを送信します {trimmed}");
 
             if (!string.IsNullOrEmpty(trimmed))
             {
