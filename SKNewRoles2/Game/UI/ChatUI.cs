@@ -150,7 +150,11 @@ namespace SKNewRoles2.Game.UI
             if (_inputPanel != null)
             {
                 _inputPanel.Visible = expanded;
-                GD.Print($"[ChatUI] panel={_inputPanel.GetPath()} vis={_inputPanel.Visible}");
+                GD.Print($"[ChatUI] _inputPanel={_inputPanel.GetPath()}, Visible={_inputPanel.Visible}");
+            }
+            else
+            {
+                GD.PrintErr($"[ChatUI] _inputPanel が null です (path={_inputPanelPath})");
             }
 
             if (_inputLine != null)
