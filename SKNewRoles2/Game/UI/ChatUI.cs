@@ -149,13 +149,14 @@ namespace SKNewRoles2.Game.UI
 
             if (_inputPanel != null)
             {
-                _inputPanel?.Visible = expanded;
+                _inputPanel.Visible = expanded;
+                GD.Print($"[ChatUI] panel={_inputPanel.GetPath()} vis={_inputPanel.Visible}");
             }
 
             if (_inputLine != null)
             {
                 _inputLine.Visible = expanded;
-                GD.Print($"[ChatUI] _inputLine={_inputLine.GetPath()}, Visible={_inputLine.Visible}");
+                GD.Print($"[ChatUI] line={_inputLine.GetPath()} vis={_inputLine.Visible}");
             }
 
             if (expanded)
