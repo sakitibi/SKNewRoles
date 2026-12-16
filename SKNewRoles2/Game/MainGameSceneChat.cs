@@ -1,5 +1,6 @@
 using SKNewRoles2.Game.Handler;
 using SKNewRoles2.Game.Network;
+using SKNewRoles2.Game.UI;
 
 namespace SKNewRoles2.Game
 {
@@ -7,12 +8,19 @@ namespace SKNewRoles2.Game
     {
         internal MainGameChatHandler ChatHandler;
 
+        public ChatUI ChatUI => scene?.GetNodeOrNull<ChatUI>(scene.ChatUIPath);
         public bool IsChatInputFocused => ChatHandler?.IsInputFocused ?? false;
+        public bool IsChatExpanded => ChatUI?.IsChatExpanded ?? false;
 
         internal void InitializeChatHandler()
         {
             ChatHandler = new(scene, connection, scene.ChatUIPath);
             ChatHandler.Initialize();
+        }
+
+        public void ToggleChatExpanded()
+        {
+            ChatUI?.ToggleChatExpanded();
         }
 
         internal void DisposeChatHandler()

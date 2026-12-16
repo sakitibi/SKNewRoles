@@ -198,19 +198,12 @@ namespace SKNewRoles2.Game
 
 			if (!isMenuOpen && !isChatFocused && @event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo)
 			{
-				if (keyEvent.Keycode == Key.T && _chatUI != null)
+				if (keyEvent.Keycode == Key.T && _mainGameSceneChat != null)
 				{
-					_chatUI.ToggleChatExpanded();
-					if (_chatUI.IsChatExpanded)
-					{
-						Input.MouseMode = Input.MouseModeEnum.Visible;
-						_playerHandler.MyPlayerInstance.Call("set_movement_enabled", false);
-					}
-					else
-					{
-						Input.MouseMode = Input.MouseModeEnum.Captured;
-						_playerHandler.MyPlayerInstance.Call("set_movement_enabled", true);
-					}
+					_mainGameSceneChat.ToggleChatExpanded();
+					bool expanded = _mainGameSceneChat.IsChatExpanded;
+					Input.MouseMode = expanded ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+					_playerHandler?.MyPlayerInstance?.Call("set_movement_enabled", !expanded);
 					GetViewport().SetInputAsHandled();
 					return;
 				}
