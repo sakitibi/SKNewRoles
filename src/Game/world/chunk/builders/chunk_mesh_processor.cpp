@@ -205,7 +205,7 @@ PureChunkData ChunkMeshProcessor::process_chunk(
     return ChunkMeshProcessor::process_chunk_impl<ExtraHashT>(native_categorized, &extra_stair_blocks);
 }
 
-template PureChunkData ChunkMeshProcessor::process_chunk<LocalStairCoordHash>(
+template PureChunkData ChunkMeshProcessor::process_chunk<Vector3iHash>(
     const std::unordered_map<std::string, std::vector<Vector3>> &,
-    const std::unordered_set<Vector3i, LocalStairCoordHash> &
+    const std::unordered_set<Vector3i, Vector3iHash> &
 );

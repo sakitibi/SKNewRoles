@@ -46,7 +46,7 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_cpu(
 ) {
     auto start_time = std::chrono::steady_clock::now();
 
-    LocalStairSet local_neighbor_stairs;
+    StairCoordSet local_neighbor_stairs;
     if (world_stair_blocks && stair_mutex) {
         const int min_x = chunk_origin.x - 1;
         const int max_x = chunk_origin.x + chunk_size;

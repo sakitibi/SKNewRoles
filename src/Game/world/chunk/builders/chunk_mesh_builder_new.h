@@ -7,10 +7,9 @@
 #include <godot_cpp/templates/hash_map.hpp>
 #include <unordered_set>
 #include "../chunk_mesh_builder.h"
-#include "stair_coord_hash.h"
 
 namespace godot {
-    using LocalStairSet = std::unordered_set<Vector3i, LocalStairCoordHash>;
+    using StairCoordSet = std::unordered_set<Vector3i, Vector3iHash>;
 
     class ChunkMeshBuilderNew : public Object {
         GDCLASS(ChunkMeshBuilderNew, Object)
@@ -24,7 +23,7 @@ namespace godot {
 
             static PureChunkData build_chunk_data_async(
                 const HashMap<String, Vector<Vector3>> &categorized_positions,
-                const LocalStairSet &extra_stair_blocks
+                const StairCoordSet &extra_stair_blocks
             );
     };
 }

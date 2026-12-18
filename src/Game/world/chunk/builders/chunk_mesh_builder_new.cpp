@@ -9,7 +9,7 @@ using namespace godot;
 
 PureChunkData ChunkMeshBuilderNew::build_chunk_data_async(
     const HashMap<String, Vector<Vector3>> &categorized_positions,
-    const LocalStairSet &extra_stair_blocks
+    const StairCoordSet &extra_stair_blocks
 ) {
     std::unordered_map<std::string, std::vector<Vector3>> native_categorized;
     native_categorized.reserve(categorized_positions.size());
