@@ -10,6 +10,32 @@
 
 using namespace godot;
 
+namespace {
+    std::unordered_map<std::string, std::vector<Vector3>> to_native_categorized(
+        const HashMap<String, Vector<Vector3>> &categorized_positions
+    ) {
+        std::unordered_map<std::string, std::vector<Vector3>> native;
+        native.reserve(categorized_positions.size());
+
+        for (const auto &entry : categorized_positions) {
+            const Vector<Vector3> &src_vec = entry.value;
+            if (src_vec.is_empty()) {
+                continue;
+            }
+
+            std::string b_id(entry.key.utf8().get_data());
+            std::vector<Vector3> dst_vec;
+            dst_vec.reserve(src_vec.size());
+            for (int i = 0; i < src_vec.size(); ++i) {
+                dst_vec.push_back(src_vec[i]);
+            }
+            native[std::move(b_id)] = std::move(dst_vec);
+        }
+
+        return native;
+    }
+}
+
 bool ChunkGpuComputeHelper::is_gpu_compute_available() {
     RenderingServer *rs = RenderingServer::get_singleton();
     if (!rs) {
@@ -59,24 +85,8 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         return false;
     }
 
-    std::unordered_map<std::string, std::vector<Vector3>> native_categorized;
-    native_categorized.reserve(categorized_positions.size());
-
-    for (const auto &entry : categorized_positions) {
-        std::string b_id = std::string(entry.key.utf8().get_data());
-        const Vector<Vector3> &src_vec = entry.value;
-        if (src_vec.is_empty()) {
-            continue;
-        }
-
-        std::vector<Vector3> dst_vec;
-        dst_vec.reserve(src_vec.size());
-        for (int i = 0; i < src_vec.size(); ++i) {
-            dst_vec.push_back(src_vec[i]);
-        }
-        native_categorized[b_id] = std::move(dst_vec);
-    }
-
+    std::unordered_map<std::string, std::vector<Vector3>> native_categorized =
+        to_native_categorized(categorized_positions);
     if (native_categorized.empty()) {
         return false;
     }
@@ -96,7 +106,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
 
     if (!ChunkFaceCullDispatcher::dispatch(
             rd,
-            "res://shaders/chunk_face_cull.glsl",
+            "res://Shaders/chunk_face_cull.glsl",
             flat,
             vertices,
             normals,

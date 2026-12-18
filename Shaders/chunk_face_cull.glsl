@@ -1,0 +1,130 @@
+#[compute]
+#version 450
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(push_constant, std430) uniform PushConstants {
+    uint total_blocks;
+    uint _pad0;
+    uint _pad1;
+    uint _pad2;
+} pc;
+
+layout(set = 0, binding = 0, std430) readonly buffer BlockCoords {
+    ivec4 coords[]; // xyz = grid_pos, w = type_id
+} in_blocks;
+
+layout(set = 0, binding = 1, std430) readonly buffer TypeFlags {
+    uint flags[]; // FLAT_BLOCK_FLAG_*
+} in_type_flags;
+
+layout(set = 0, binding = 2, std430) buffer AtomicCounters {
+    uint vertex_count;
+    uint index_count;
+} counters;
+
+// 1頂点 = vec4(pos.xyz, 0.0) + vec4(normal.xyz, 0.0) + vec4(uv.xy, 0.0, 0.0) = 12 floats
+layout(set = 0, binding = 3, std430) writeonly buffer VertexOut {
+    float data[];
+} out_vertices;
+
+layout(set = 0, binding = 4, std430) writeonly buffer IndexOut {
+    uint indices[];
+} out_indices;
+
+const ivec3 FACE_NORMALS[6] = ivec3[6](
+    ivec3( 1,  0,  0),
+    ivec3(-1,  0,  0),
+    ivec3( 0,  1,  0),
+    ivec3( 0, -1,  0),
+    ivec3( 0,  0,  1),
+    ivec3( 0,  0, -1)
+);
+
+const vec3 FACE_CORNERS[6][4] = vec3[6][4](
+    // +X
+    vec3[4](vec3(1,0,1), vec3(1,0,0), vec3(1,1,0), vec3(1,1,1)),
+    // -X
+    vec3[4](vec3(0,0,0), vec3(0,0,1), vec3(0,1,1), vec3(0,1,0)),
+    // +Y
+    vec3[4](vec3(0,1,1), vec3(1,1,1), vec3(1,1,0), vec3(0,1,0)),
+    // -Y
+    vec3[4](vec3(0,0,0), vec3(1,0,0), vec3(1,0,1), vec3(0,0,1)),
+    // +Z
+    vec3[4](vec3(0,0,1), vec3(1,0,1), vec3(1,1,1), vec3(0,1,1)),
+    // -Z
+    vec3[4](vec3(1,0,0), vec3(0,0,0), vec3(0,1,0), vec3(1,1,0))
+);
+
+const vec2 FACE_UVS[4] = vec2[4](
+    vec2(0.0, 1.0),
+    vec2(1.0, 1.0),
+    vec2(1.0, 0.0),
+    vec2(0.0, 0.0)
+);
+
+const uint QUAD_TRIS[6] = uint[6](0u, 1u, 2u, 0u, 2u, 3u);
+
+bool is_neighbor_occupying(ivec3 target_pos) {
+    for (uint i = 0u; i < pc.total_blocks; ++i) {
+        if (in_blocks.coords[i].xyz == target_pos) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void write_vertex(uint v_idx, vec3 pos, vec3 normal, vec2 uv) {
+    uint base = v_idx * 12u;
+    out_vertices.data[base + 0u] = pos.x;
+    out_vertices.data[base + 1u] = pos.y;
+    out_vertices.data[base + 2u] = pos.z;
+    out_vertices.data[base + 3u] = 0.0;
+
+    out_vertices.data[base + 4u] = normal.x;
+    out_vertices.data[base + 5u] = normal.y;
+    out_vertices.data[base + 6u] = normal.z;
+    out_vertices.data[base + 7u] = 0.0;
+
+    out_vertices.data[base + 8u] = uv.x;
+    out_vertices.data[base + 9u] = uv.y;
+    out_vertices.data[base + 10u] = 0.0;
+    out_vertices.data[base + 11u] = 0.0;
+}
+
+void main() {
+    uint idx = gl_GlobalInvocationID.x;
+    if (idx >= pc.total_blocks) {
+        return;
+    }
+
+    ivec4 block_info = in_blocks.coords[idx];
+    ivec3 base_pos = block_info.xyz;
+    uint type_id = uint(block_info.w);
+    uint b_flags = in_type_flags.flags[type_id];
+
+    const uint FLAG_STAIR = 1u << 1;
+    if ((b_flags & FLAG_STAIR) != 0u) {
+        return;
+    }
+
+    for (int f = 0; f < 6; ++f) {
+        ivec3 n_pos = base_pos + FACE_NORMALS[f];
+        if (is_neighbor_occupying(n_pos)) {
+            continue;
+        }
+
+        uint v_base = atomicAdd(counters.vertex_count, 4u);
+        uint i_base = atomicAdd(counters.index_count, 6u);
+
+        vec3 nrm = vec3(FACE_NORMALS[f]);
+        for (int c = 0; c < 4; ++c) {
+            vec3 v_pos = vec3(base_pos) + FACE_CORNERS[f][c];
+            write_vertex(v_base + uint(c), v_pos, nrm, FACE_UVS[c]);
+        }
+
+        for (int t = 0; t < 6; ++t) {
+            out_indices.indices[i_base + uint(t)] = v_base + QUAD_TRIS[t];
+        }
+    }
+}

@@ -86,7 +86,7 @@ FlatChunkBlockBuffer FlatChunkBlockBuffer::build_from_categorized(
     return out;
 }
 
-template FlatChunkBlockBuffer FlatChunkBlockBuffer::build_from_categorized<LocalStairCoordHash>(
+template FlatChunkBlockBuffer FlatChunkBlockBuffer::build_from_categorized<Vector3iHash>(
     const std::unordered_map<std::string, std::vector<Vector3>> &,
-    const std::unordered_set<Vector3i, LocalStairCoordHash> *
+    const std::unordered_set<Vector3i, Vector3iHash> *
 );

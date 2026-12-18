@@ -3,8 +3,6 @@
 #include "flat_chunk_buffer.h"
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
-#include <cstdint>
-#include <vector>
 
 namespace godot {
     struct GpuRidGuard {
