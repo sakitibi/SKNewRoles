@@ -6,6 +6,7 @@
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
+#include <utility>
 #include <vector>
 
 using namespace godot;
@@ -79,7 +80,6 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     (void)chunk_size;
     (void)world_stair_blocks;
     (void)stair_mutex;
-    (void)out_result;
 
     if (!rd || categorized_positions.is_empty()) {
         return false;
@@ -115,5 +115,23 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         return false;
     }
 
-    return false;
+    if (vertices.empty() || indices.empty()) {
+        return false;
+    }
+
+    PureSurfaceData surface;
+    surface.vertices = std::move(vertices);
+    surface.normals = std::move(normals);
+    surface.uvs = std::move(uvs);
+    surface.indices = std::move(indices);
+    surface.vertex_count = static_cast<int>(surface.vertices.size());
+
+    PureChunkData built;
+    const std::string &primary_key = native_categorized.begin()->first;
+    std::vector<PureSurfaceData> surfaces;
+    surfaces.push_back(std::move(surface));
+    built.block_surfaces.emplace(primary_key, std::move(surfaces));
+
+    out_result = std::move(built);
+    return true;
 }
