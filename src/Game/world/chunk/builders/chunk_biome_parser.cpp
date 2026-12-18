@@ -1,5 +1,5 @@
 #include "chunk_biome_parser.h"
-#include "chunk_gpu_compute_helper.h"
+#include "gpu/chunk_gpu_compute_helper.h"
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <array>

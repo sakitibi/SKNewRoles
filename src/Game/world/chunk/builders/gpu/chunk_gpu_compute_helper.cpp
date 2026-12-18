@@ -1,0 +1,109 @@
+#include "chunk_gpu_compute_helper.h"
+#include "chunk_face_cull_dispatcher.h"
+#include "flat_chunk_buffer.h"
+
+#include <godot_cpp/classes/rendering_device.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
+#include <godot_cpp/variant/vector2.hpp>
+
+#include <vector>
+
+using namespace godot;
+
+bool ChunkGpuComputeHelper::is_gpu_compute_available() {
+    RenderingServer *rs = RenderingServer::get_singleton();
+    if (!rs) {
+        return false;
+    }
+
+    RenderingDevice *rd = rs->create_local_rendering_device();
+    if (!rd) {
+        return false;
+    }
+
+    memdelete(rd);
+    return true;
+}
+
+bool ChunkGpuComputeHelper::try_parse_chunk_biomes_gpu(
+    RenderingDevice *rd,
+    const NBTCompound &chunk_nbt,
+    int min_section_y,
+    int max_section_y,
+    std::unordered_map<Vector3i, std::string, Vector3iHash> &out_biomes
+) {
+    (void)rd;
+    (void)chunk_nbt;
+    (void)min_section_y;
+    (void)max_section_y;
+    (void)out_biomes;
+    return false;
+}
+
+bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
+    RenderingDevice *rd,
+    const HashMap<String, Vector<Vector3>> &categorized_positions,
+    const Vector3i &chunk_origin,
+    int chunk_size,
+    const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
+    const std::shared_ptr<std::mutex> &stair_mutex,
+    PureChunkData &out_result
+) {
+    (void)chunk_origin;
+    (void)chunk_size;
+    (void)world_stair_blocks;
+    (void)stair_mutex;
+    (void)out_result;
+
+    if (!rd || categorized_positions.is_empty()) {
+        return false;
+    }
+
+    std::unordered_map<std::string, std::vector<Vector3>> native_categorized;
+    native_categorized.reserve(categorized_positions.size());
+
+    for (const auto &entry : categorized_positions) {
+        std::string b_id = std::string(entry.key.utf8().get_data());
+        const Vector<Vector3> &src_vec = entry.value;
+        if (src_vec.is_empty()) {
+            continue;
+        }
+
+        std::vector<Vector3> dst_vec;
+        dst_vec.reserve(src_vec.size());
+        for (int i = 0; i < src_vec.size(); ++i) {
+            dst_vec.push_back(src_vec[i]);
+        }
+        native_categorized[b_id] = std::move(dst_vec);
+    }
+
+    if (native_categorized.empty()) {
+        return false;
+    }
+
+    FlatChunkBlockBuffer flat = FlatChunkBlockBuffer::build_from_categorized<Vector3iHash>(
+        native_categorized,
+        nullptr
+    );
+    if (flat.total_blocks == 0) {
+        return false;
+    }
+
+    std::vector<Vector3> vertices;
+    std::vector<Vector3> normals;
+    std::vector<Vector2> uvs;
+    std::vector<int32_t> indices;
+
+    if (!ChunkFaceCullDispatcher::dispatch(
+            rd,
+            "res://shaders/chunk_face_cull.glsl",
+            flat,
+            vertices,
+            normals,
+            uvs,
+            indices)) {
+        return false;
+    }
+
+    return false;
+}

@@ -1,5 +1,5 @@
 #include "chunk_loader_gpu.h"
-#include "builders/chunk_gpu_compute_helper.h"
+#include "builders/gpu/chunk_gpu_compute_helper.h"
 
 using namespace godot;
 

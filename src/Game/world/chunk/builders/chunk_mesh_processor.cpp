@@ -36,9 +36,19 @@ bool ChunkMeshProcessor::try_process_chunk_gpu(
     const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
     PureChunkData &out_result
 ) {
-    (void)rd;
-    (void)native_categorized;
-    (void)extra_stair_blocks;
+    if (!rd || native_categorized.empty()) {
+        return false;
+    }
+
+    FlatChunkBlockBuffer flat_buffer = FlatChunkBlockBuffer::build_from_categorized<ExtraHashT>(
+        native_categorized,
+        extra_stair_blocks
+    );
+
+    if (flat_buffer.total_blocks == 0) {
+        return false;
+    }
+
     (void)out_result;
     return false;
 }

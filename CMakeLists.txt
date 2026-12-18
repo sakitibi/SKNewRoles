@@ -73,8 +73,11 @@ set(SOURCES
     src/Game/world/chunk/builders/chunk_mesh_processor.cpp
     src/Game/world/chunk/builders/chunk_node_applier.cpp
     src/Game/world/chunk/builders/stair_mesh_builder.cpp
-    src/Game/world/chunk/builders/chunk_gpu_compute_helper.cpp
     src/Game/world/chunk/builders/chunk_biome_parser.cpp
+    src/Game/world/chunk/builders/gpu/chunk_face_cull_dispatcher.cpp
+    src/Game/world/chunk/builders/gpu/chunk_gpu_buffer_packer.cpp
+    src/Game/world/chunk/builders/gpu/chunk_gpu_compute_helper.cpp
+    src/Game/world/chunk/builders/gpu/flat_chunk_buffer.cpp
     src/Game/world/nbt/mca_parser.cpp
     src/Game/world/nbt/nbt_types.cpp
     src/Game/world/nbt/nbt_reader.cpp

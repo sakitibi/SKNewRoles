@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../chunk_mesh_types.h"
-#include "../../nbt/nbt_types.h"
+#include "../../chunk_mesh_types.h"
+#include "../../../nbt/nbt_types.h"
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/string.hpp>

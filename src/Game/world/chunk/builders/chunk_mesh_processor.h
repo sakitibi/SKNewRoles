@@ -1,5 +1,6 @@
 #pragma once
 
+#include "flat_chunk_buffer.h"
 #include <vector>
 #include <string>
 #include <unordered_map>

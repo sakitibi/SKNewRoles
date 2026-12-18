@@ -2,9 +2,9 @@
 
 #include "builders/chunk_biome_parser.h"
 #include "builders/chunk_data_parser.h"
-#include "builders/chunk_gpu_compute_helper.h"
 #include "builders/chunk_mesh_builder_new.h"
 #include "builders/chunk_node_applier.h"
+#include "builders/gpu/chunk_gpu_compute_helper.h"
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
