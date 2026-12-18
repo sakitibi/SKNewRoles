@@ -34,7 +34,7 @@ FetchContent_MakeAvailable(godot-cpp)
 FetchContent_Declare(
     zlib
     GIT_REPOSITORY https://github.com/madler/zlib.git
-    GIT_TAG        v1.3.1
+    GIT_TAG        v1.4
 )
 FetchContent_MakeAvailable(zlib)
 
@@ -66,12 +66,15 @@ set(SOURCES
     src/Game/world/chunk/chunk_spawner.cpp
     src/Game/world/chunk/chunk_veritier.cpp
     src/Game/world/chunk/player_finder.cpp
+    src/Game/world/chunk/chunk_loader_gpu.cpp
     src/Game/world/chunk/builders/chunk_data_parser.cpp
     src/Game/world/chunk/builders/chunk_mesh_builder_new.cpp
     src/Game/world/chunk/builders/block_surface_emitter.cpp
     src/Game/world/chunk/builders/chunk_mesh_processor.cpp
     src/Game/world/chunk/builders/chunk_node_applier.cpp
     src/Game/world/chunk/builders/stair_mesh_builder.cpp
+    src/Game/world/chunk/builders/chunk_gpu_compute_helper.cpp
+    src/Game/world/chunk/builders/chunk_biome_parser.cpp
     src/Game/world/nbt/mca_parser.cpp
     src/Game/world/nbt/nbt_types.cpp
     src/Game/world/nbt/nbt_reader.cpp

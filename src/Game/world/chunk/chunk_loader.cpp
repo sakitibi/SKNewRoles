@@ -1,9 +1,13 @@
 #include "chunk_loader.h"
+#include "chunk_loader_gpu.h"
 #include "builders/chunk_node_applier.h"
 #include "../nbt/mca_parser.h"
+#include <godot_cpp/classes/rendering_device.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <chrono>
 #include <cmath>
+#include <mutex>
 
 using namespace godot;
 
@@ -11,12 +15,11 @@ bool ChunkLoader::is_stair_block_type(const String &block_type) {
     return block_type.to_lower().contains("stair");
 }
 
-void ChunkLoader::async_load_worker(void *p_userdata) {
-    auto start_time = std::chrono::high_resolution_clock::now();
+bool ChunkLoader::is_gpu_compute_available() {
+    return ChunkLoaderGpu::is_gpu_compute_available();
+}
 
-    ChunkLoadData *data = static_cast<ChunkLoadData *>(p_userdata);
-    if (!data) return;
-
+void ChunkLoader::load_chunk_cpu(ChunkLoadData *data) {
     Dictionary chunk_data = MCAParser::parse_chunk(data->region_folder_path, data->coord.x, data->coord.y);
     if (chunk_data.is_empty()) {
         data->has_data = true;
@@ -34,17 +37,17 @@ void ChunkLoader::async_load_worker(void *p_userdata) {
     for (uint32_t i = 0; i < static_cast<uint32_t>(sections.size()); ++i) {
         Dictionary section = sections[i];
         if (!section.has("Y") && !section.has("y")) continue;
-        
+
         int section_y = section.has("Y") ? static_cast<int>(section["Y"]) : static_cast<int>(section["y"]);
         if (section_y > 127) section_y -= 256; // 負のセクション座標対応
 
         if (section.has("biomes") || section.has("Biomes")) {
             Dictionary biomes_dict = section.has("biomes") ? section["biomes"] : section["Biomes"];
-            
+
             if (biomes_dict.has("palette") || biomes_dict.has("Palette")) {
                 Array biome_palette = biomes_dict.has("palette") ? biomes_dict["palette"] : biomes_dict["Palette"];
                 PackedInt64Array biome_data_array;
-                
+
                 if (biomes_dict.has("data")) {
                     biome_data_array = biomes_dict["data"];
                 } else if (biomes_dict.has("Data")) {
@@ -67,10 +70,10 @@ void ChunkLoader::async_load_worker(void *p_userdata) {
                             if (palette_idx >= 0 && palette_idx < biome_palette.size()) {
                                 Dictionary b_entry = biome_palette[palette_idx];
                                 String biome_name = b_entry.get("Name", b_entry.get("name", "minecraft:plains"));
-                                
+
                                 float world_y = static_cast<float>(section_y * 16 + y);
                                 Vector3 block_pos(static_cast<float>(x), world_y, static_cast<float>(z));
-                                
+
                                 // ブロック位置ごとにバイオームを紐付け
                                 block_biomes[block_pos] = biome_name;
                             }
@@ -95,7 +98,7 @@ void ChunkLoader::async_load_worker(void *p_userdata) {
         for (uint32_t i = 0; i < size; ++i) {
             const Vector3 &block_pos = pos_list[i];
             float world_y = data->base_y_position + block_pos.y;
-            
+
             if (world_y >= data->min_height && world_y <= data->max_height) {
                 valid_positions.set(valid_count++, block_pos);
             }
@@ -130,11 +133,9 @@ void ChunkLoader::async_load_worker(void *p_userdata) {
         }
     }
 
-    // メッシュ生成処理へ渡す
     Vector3i chunk_origin(chunk_origin_x, chunk_origin_y, chunk_origin_z);
     int chunk_size_int = static_cast<int>(std::round(data->chunk_size));
 
-    // メッシュ生成処理へ渡す
     data->built_data = ChunkMeshBuilder::build_chunk_data_async(
         data->categorized_positions,
         chunk_origin,
@@ -143,9 +144,30 @@ void ChunkLoader::async_load_worker(void *p_userdata) {
         data->stair_mutex
     );
     data->has_data = true;
-    
-    UtilityFunctions::print(vformat("[ChunkLoader] Coord (%d, %d) parsed blocks count: %d, biomes count: %d", 
+
+    UtilityFunctions::print(vformat("[ChunkLoader] Coord (%d, %d) parsed blocks count: %d, biomes count: %d",
         data->coord.x, data->coord.y, data->categorized_positions.size(), data->block_biomes.size()));
+}
+
+void ChunkLoader::async_load_worker(void *p_userdata) {
+    auto start_time = std::chrono::high_resolution_clock::now();
+
+    ChunkLoadData *data = static_cast<ChunkLoadData *>(p_userdata);
+    if (!data) return;
+
+    bool handled_on_gpu = false;
+    if (ChunkLoaderGpu::is_gpu_compute_available()) {
+        RenderingServer *rs = RenderingServer::get_singleton();
+        RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
+        if (rd) {
+            handled_on_gpu = ChunkLoaderGpu::try_load_chunk_gpu(rd, data);
+            memdelete(rd);
+        }
+    }
+
+    if (!handled_on_gpu) {
+        load_chunk_cpu(data);
+    }
 
     auto end_time = std::chrono::high_resolution_clock::now();
     auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();

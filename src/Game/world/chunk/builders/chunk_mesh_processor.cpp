@@ -4,6 +4,8 @@
 #include "../../../../Blocks/block_registry.h"
 
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
+#include <godot_cpp/classes/rendering_device.hpp>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -12,8 +14,37 @@
 
 using namespace godot;
 
+bool ChunkMeshProcessor::is_gpu_compute_available() {
+    RenderingServer *rs = RenderingServer::get_singleton();
+    if (!rs) {
+        return false;
+    }
+
+    RenderingDevice *rd = rs->create_local_rendering_device();
+    if (!rd) {
+        return false;
+    }
+
+    memdelete(rd);
+    return true;
+}
+
 template <typename ExtraHashT>
-PureChunkData ChunkMeshProcessor::process_chunk_impl(
+bool ChunkMeshProcessor::try_process_chunk_gpu(
+    RenderingDevice *rd,
+    const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
+    const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
+    PureChunkData &out_result
+) {
+    (void)rd;
+    (void)native_categorized;
+    (void)extra_stair_blocks;
+    (void)out_result;
+    return false;
+}
+
+template <typename ExtraHashT>
+PureChunkData ChunkMeshProcessor::process_chunk_cpu(
     const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
     const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks
 ) {
@@ -101,9 +132,32 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
     auto end_time = std::chrono::high_resolution_clock::now();
     auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
 
-    UtilityFunctions::print(vformat("Chunk build new time (Parallel): %d ms", (int)duration_ms));
+    UtilityFunctions::print(vformat("Chunk build new time (CPU Parallel): %d ms", (int)duration_ms));
 
     return result;
+}
+
+template <typename ExtraHashT>
+PureChunkData ChunkMeshProcessor::process_chunk_impl(
+    const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
+    const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks
+) {
+    PureChunkData result;
+    if (native_categorized.empty()) return result;
+
+    if (is_gpu_compute_available()) {
+        RenderingServer *rs = RenderingServer::get_singleton();
+        RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
+        if (rd) {
+            bool gpu_ok = try_process_chunk_gpu<ExtraHashT>(rd, native_categorized, extra_stair_blocks, result);
+            memdelete(rd);
+            if (gpu_ok) {
+                return result;
+            }
+        }
+    }
+
+    return process_chunk_cpu<ExtraHashT>(native_categorized, extra_stair_blocks);
 }
 
 Vector3i ChunkMeshProcessor::to_grid_pos(const Vector3 &v) {

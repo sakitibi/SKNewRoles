@@ -6,6 +6,8 @@
 #include <zlib.h>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
+#include <godot_cpp/classes/rendering_device.hpp>
 
 using namespace godot;
 
@@ -18,6 +20,36 @@ uint32_t MCAParser::bswap32_native(uint32_t val) {
 
 MCAParser::MCAParser() {}
 MCAParser::~MCAParser() {}
+
+bool MCAParser::is_gpu_compute_available() {
+    RenderingServer *rs = RenderingServer::get_singleton();
+    if (!rs) {
+        return false;
+    }
+
+    RenderingDevice *rd = rs->create_local_rendering_device();
+    if (!rd) {
+        return false;
+    }
+
+    memdelete(rd);
+    return true;
+}
+
+bool MCAParser::try_parse_chunk_gpu(
+    RenderingDevice *rd,
+    const std::string &mca_path,
+    int rel_x,
+    int rel_z,
+    Dictionary &out_result
+) {
+    (void)rd;
+    (void)mca_path;
+    (void)rel_x;
+    (void)rel_z;
+    (void)out_result;
+    return false;
+}
 
 std::vector<uint8_t> MCAParser::get_raw_chunk_nbt_native(const std::string &mca_file_path, int rel_x, int rel_z) {
     UtilityFunctions::print(vformat("[MCAParser] Opening MCA file: %s", String::utf8(mca_file_path.c_str())));
@@ -83,12 +115,12 @@ std::vector<uint8_t> MCAParser::get_raw_chunk_nbt_native(const std::string &mca_
     return {};
 }
 
-Dictionary MCAParser::parse_chunk(const String &region_folder_path, int chunk_x, int chunk_z) {
+Dictionary MCAParser::parse_chunk_cpu(const String &region_folder_path, int chunk_x, int chunk_z) {
     auto start_time = std::chrono::high_resolution_clock::now();
 
     int rx = static_cast<int>(std::floor(chunk_x / 32.0f));
     int rz = static_cast<int>(std::floor(chunk_z / 32.0f));
-    
+
     String virtual_path = region_folder_path.path_join(vformat("r.%d.%d.mca", rx, rz));
     String global_path = ProjectSettings::get_singleton()->globalize_path(virtual_path);
     std::string mca_path = std::string(global_path.utf8().get_data());
@@ -104,13 +136,13 @@ Dictionary MCAParser::parse_chunk(const String &region_folder_path, int chunk_x,
 
     NBTReader reader(raw_nbt.data(), raw_nbt.size());
     NBTCompound root_compound = reader.parse_root();
-    
+
     NBTValue root_val;
     root_val.type = TAG_COMPOUND;
     root_val.data = root_compound;
-    
+
     Variant res_var = root_val.to_godot_variant();
-    
+
     Dictionary result;
     if (res_var.get_type() == Variant::DICTIONARY) {
         result = res_var;
@@ -123,4 +155,31 @@ Dictionary MCAParser::parse_chunk(const String &region_folder_path, int chunk_x,
     UtilityFunctions::print(vformat("MCA parse time (C++ Native): %d ms", (int)duration_ms));
 
     return result;
+}
+
+Dictionary MCAParser::parse_chunk(const String &region_folder_path, int chunk_x, int chunk_z) {
+    if (is_gpu_compute_available()) {
+        int rx = static_cast<int>(std::floor(chunk_x / 32.0f));
+        int rz = static_cast<int>(std::floor(chunk_z / 32.0f));
+
+        String virtual_path = region_folder_path.path_join(vformat("r.%d.%d.mca", rx, rz));
+        String global_path = ProjectSettings::get_singleton()->globalize_path(virtual_path);
+        std::string mca_path = std::string(global_path.utf8().get_data());
+
+        int rel_x = ((chunk_x % 32) + 32) % 32;
+        int rel_z = ((chunk_z % 32) + 32) % 32;
+
+        RenderingServer *rs = RenderingServer::get_singleton();
+        RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
+        if (rd) {
+            Dictionary gpu_result;
+            bool ok = try_parse_chunk_gpu(rd, mca_path, rel_x, rel_z, gpu_result);
+            memdelete(rd);
+            if (ok) {
+                return gpu_result;
+            }
+        }
+    }
+
+    return parse_chunk_cpu(region_folder_path, chunk_x, chunk_z);
 }
