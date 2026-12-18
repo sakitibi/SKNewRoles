@@ -1,7 +1,6 @@
 #include "flat_chunk_buffer.h"
-#include "chunk_mesh_processor.h"
-#include "stair_coord_hash.h"
-#include <cmath>
+#include "../chunk_mesh_processor.h"
+#include "../stair_coord_hash.h"
 
 using namespace godot;
 
