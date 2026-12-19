@@ -110,6 +110,7 @@ Dictionary FortuneTellerFTSkill::evaluate_fortune(
     out["summary"] = formatted;
 
     emit_signal("fortune_evaluated", out);
+    UtilityFunctions::print(vformat("[fortune_teller_ft_skill] out_summary: %s", out["summary"]));
     return out;
 }
 
