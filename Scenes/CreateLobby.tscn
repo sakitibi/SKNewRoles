@@ -1,8 +1,9 @@
 [gd_scene format=3 uid="uid://i7ulot2x5nia"]
 
-[ext_resource type="Script" uid="uid://b5lug7s21j3n7" path="res://SKNewRoles2/Lobby/CreateLobby.cs" id="1_script"]
-[ext_resource type="FontFile" uid="uid://bnpuryk64ipb5" path="res:///Fonts/UDDigiKyokashoProN-Regular.ttf" id="2_ql7qh"]
-[ext_resource type="FontFile" uid="uid://dh2srjx51onl7" path="res:///Fonts/UDDigiKyokashoProN-Bold.ttf" id="2_sjs2x"]
+[ext_resource type="Script" uid="uid://b5v1heo8fgphd" path="res://SKNewRoles2/Lobby/CreateLobby.cs" id="1_script"]
+[ext_resource type="FontFile" uid="uid://bcuxsq3rxn1b4" path="res://Fonts/UDDigiKyokashoProN-Bold.ttf" id="2_sjs2x"]
+[ext_resource type="FontFile" uid="uid://br5t7n57fruc7" path="res://Fonts/UDDigiKyokashoProN-Regular.ttf" id="3_cex2x"]
+[ext_resource type="Script" uid="uid://bbgqhj7l377hq" path="res://SKNewRoles2/System/OreUI/OreUIButtonAnimation.cs" id="4_cex2x"]
 
 [node name="CreateLobby" type="Control" unique_id=584594070]
 layout_mode = 3
@@ -66,7 +67,7 @@ alignment = 1
 
 [node name="Label" type="Label" parent="MarginContainer/VBoxContainer/Panel/VBoxContainer" unique_id=1282348249]
 layout_mode = 2
-theme_override_fonts/font = ExtResource("2_ql7qh")
+theme_override_fonts/font = ExtResource("3_cex2x")
 theme_override_font_sizes/font_size = 28
 text = "ロビー名を入力してください"
 horizontal_alignment = 1
@@ -74,7 +75,7 @@ horizontal_alignment = 1
 [node name="LobbyNameInput" type="LineEdit" parent="MarginContainer/VBoxContainer/Panel/VBoxContainer" unique_id=120432381]
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
-theme_override_fonts/font = ExtResource("2_ql7qh")
+theme_override_fonts/font = ExtResource("3_cex2x")
 theme_override_font_sizes/font_size = 24
 placeholder_text = "Lobby Name..."
 alignment = 1
@@ -82,20 +83,23 @@ alignment = 1
 [node name="StatusLabel" type="Label" parent="MarginContainer/VBoxContainer/Panel/VBoxContainer" unique_id=624093346]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.8, 0.4, 1)
-theme_override_fonts/font = ExtResource("2_ql7qh")
+theme_override_fonts/font = ExtResource("3_cex2x")
 theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 
 [node name="ConfirmButton" type="Button" parent="MarginContainer/VBoxContainer/Panel/VBoxContainer" unique_id=1871649431]
 custom_minimum_size = Vector2(0, 65)
 layout_mode = 2
-theme_override_fonts/font = ExtResource("2_ql7qh")
+theme_override_fonts/font = ExtResource("3_cex2x")
 theme_override_font_sizes/font_size = 26
 text = "ロビーを作成"
 
 [node name="CancelButton" type="Button" parent="MarginContainer/VBoxContainer/Panel/VBoxContainer" unique_id=641800833]
 custom_minimum_size = Vector2(0, 65)
 layout_mode = 2
-theme_override_fonts/font = ExtResource("2_ql7qh")
+theme_override_fonts/font = ExtResource("3_cex2x")
 theme_override_font_sizes/font_size = 26
 text = "キャンセル"
+
+[node name="ButtonAnimation" type="Node2D" parent="." unique_id=236939616]
+script = ExtResource("4_cex2x")
