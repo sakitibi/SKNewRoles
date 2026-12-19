@@ -165,6 +165,7 @@ void ChunkLoader::async_load_worker(void *p_userdata) {
 
     bool handled_on_gpu = false;
     if (ChunkLoaderGpu::is_gpu_compute_available()) {
+        UtilityFunctions::print(vformat("[ChunkLoader] chunk load using GPU."));
         RenderingServer *rs = RenderingServer::get_singleton();
         RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
         if (rd) {
@@ -174,6 +175,7 @@ void ChunkLoader::async_load_worker(void *p_userdata) {
     }
 
     if (!handled_on_gpu) {
+        UtilityFunctions::print(vformat("[ChunkLoader] chunk load using CPU."));
         load_chunk_cpu(data);
     }
 
