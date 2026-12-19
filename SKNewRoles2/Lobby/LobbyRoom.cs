@@ -74,6 +74,7 @@ namespace SKNewRoles2.Lobby
 			RealtimeEvents.OnGameStartReceived += HandleGameStartReceived;
 			RealtimeEvents.OnPlayerLeaveReceived += OnRemotePlayerLeaveReceived;
 			RealtimeEvents.OnPlayerSkinReceived += _skinSyncHandler.OnRemotePlayerSkinReceived;
+			RealtimeEvents.OnPlayerUsernameReceived += OnPlayerUsernameReceived;
 			_eventsRegistered = true;
 		}
 
@@ -162,6 +163,22 @@ namespace SKNewRoles2.Lobby
 			}
 		}
 
+		private void OnPlayerUsernameReceived(string playerId, string username)
+		{
+			if (string.IsNullOrEmpty(playerId) || string.IsNullOrEmpty(username)) return;
+
+			Node lobbyManagerNode = GetNode<Node>("LobbyManager");
+
+			if (lobbyManagerNode != null && lobbyManagerNode.HasMethod("update_remote_player_username"))
+			{
+				lobbyManagerNode.Call("update_remote_player_username", playerId, username);
+			}
+			else
+			{
+				GD.PrintErr($"⚠️ [OnPlayerUsernameReceived] LobbyManager が見つからないためユーザー名を保存できません: {playerId} -> {username}");
+			}
+		}
+
 		public void LeaveLobbyForced()
 		{
 			RealtimeLobbySender.LobbySendLeave();
@@ -177,6 +194,7 @@ namespace SKNewRoles2.Lobby
 
 			RealtimeEvents.OnGameStartReceived -= HandleGameStartReceived;
 			RealtimeEvents.OnPlayerLeaveReceived -= OnRemotePlayerLeaveReceived;
+			RealtimeEvents.OnPlayerUsernameReceived -= OnPlayerUsernameReceived;
 
 			if (_skinSyncHandler != null)
 			{
