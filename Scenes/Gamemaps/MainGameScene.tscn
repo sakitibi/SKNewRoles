@@ -111,6 +111,9 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.4, 0.4, 0.4, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_p73jk"]
+bg_color = Color(0, 0, 0, 0)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fhhv0"]
 bg_color = Color(0, 0, 0, 0)
 
@@ -514,6 +517,7 @@ _scene = NodePath("../..")
 layout_mode = 0
 offset_right = 40.0
 offset_bottom = 40.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_p73jk")
 
 [node name="ChatHistoryPanel" type="Panel" parent="UILayer/ChatUI/ChatContainer" unique_id=1241346103]
 layout_mode = 0
