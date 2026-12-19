@@ -5,18 +5,21 @@ namespace SKNewRoles2.SNRSystem
 {
     public partial class ButtonAnimation : Node2D
     {
-        public Vector2 MouseEnteredScale = new(1.08f, 1.08f);
+        public Vector2 MouseEnteredScale = new(1.03f, 1.03f);
         public Vector2 MouseExitedScale = Vector2.One;
-        public Vector2 ButtonDownScale = new(0.95f, 0.95f);
-        public Vector2 ButtonUpScale = new(1.08f, 1.08f);
-        public float MouseEnteredDuration = 0.1f;
-        public float MouseExitedDuration = 0.1f;
-        public float ButtonDownDuration = 0.05f;
+        public Vector2 ButtonDownScale = new(0.98f, 0.96f);
+        public Vector2 ButtonUpScale = new(1.03f, 1.03f);
+
+        public float PressDownOffsetY = 3.0f;
+        public float MouseEnteredDuration = 0.05f;
+        public float MouseExitedDuration = 0.06f;
+        public float ButtonDownDuration = 0.03f;
         public float ButtonUpDuration = 0.05f;
 
         private sealed class ButtonBinding
         {
             public Button Button;
+            public Vector2 BasePosition;
             public System.Action OnMouseEntered;
             public System.Action OnMouseExited;
             public System.Action OnButtonDown;
@@ -28,15 +31,55 @@ namespace SKNewRoles2.SNRSystem
 
         public void SetupButtonAnimation(Button button)
         {
-            if (button == null || !GodotObject.IsInstanceValid(button)) return;
+            if (button == null || !IsInstanceValid(button)) return;
 
             button.PivotOffset = button.Size / 2;
 
-            ButtonBinding binding = new() { Button = button };
-            binding.OnMouseEntered = () => AnimateScale(binding, MouseEnteredScale, MouseEnteredDuration);
-            binding.OnMouseExited = () => AnimateScale(binding, MouseExitedScale, MouseExitedDuration);
-            binding.OnButtonDown = () => AnimateScale(binding, ButtonDownScale, ButtonDownDuration);
-            binding.OnButtonUp = () => AnimateScale(binding, ButtonUpScale, ButtonUpDuration);
+            ButtonBinding binding = new()
+            {
+                Button = button,
+                BasePosition = button.Position
+            };
+
+            binding.OnMouseEntered = () => AnimateButton(
+                binding,
+                MouseEnteredScale,
+                binding.BasePosition,
+                MouseEnteredDuration,
+                Tween.TransitionType.Quad,
+                Tween.EaseType.Out
+            );
+
+            binding.OnMouseExited = () => AnimateButton(
+                binding,
+                MouseExitedScale,
+                binding.BasePosition,
+                MouseExitedDuration,
+                Tween.TransitionType.Quad,
+                Tween.EaseType.Out
+            );
+
+            binding.OnButtonDown = () => AnimateButton(
+                binding,
+                ButtonDownScale,
+                binding.BasePosition + new Vector2(0f, PressDownOffsetY),
+                ButtonDownDuration,
+                Tween.TransitionType.Cubic,
+                Tween.EaseType.Out
+            );
+
+            binding.OnButtonUp = () =>
+            {
+                Vector2 targetScale = button.IsHovered() ? MouseEnteredScale : MouseExitedScale;
+                AnimateButton(
+                    binding,
+                    targetScale,
+                    binding.BasePosition,
+                    ButtonUpDuration,
+                    Tween.TransitionType.Back,
+                    Tween.EaseType.Out
+                );
+            };
 
             button.MouseEntered += binding.OnMouseEntered;
             button.MouseExited += binding.OnMouseExited;
@@ -46,9 +89,15 @@ namespace SKNewRoles2.SNRSystem
             _bindings.Add(binding);
         }
 
-        private void AnimateScale(ButtonBinding binding, Vector2 targetScale, double duration)
+        private void AnimateButton(
+            ButtonBinding binding,
+            Vector2 targetScale,
+            Vector2 targetPosition,
+            double duration,
+            Tween.TransitionType transType,
+            Tween.EaseType easeType)
         {
-            if (!IsInsideTree() || binding?.Button == null || !GodotObject.IsInstanceValid(binding.Button))
+            if (!IsInsideTree() || binding?.Button == null || !IsInstanceValid(binding.Button))
             {
                 return;
             }
@@ -59,9 +108,12 @@ namespace SKNewRoles2.SNRSystem
             }
 
             Tween tween = CreateTween()
-                .SetTrans(Tween.TransitionType.Sine)
-                .SetEase(Tween.EaseType.Out);
+                .SetParallel(true)
+                .SetTrans(transType)
+                .SetEase(easeType);
+
             tween.TweenProperty(binding.Button, "scale", targetScale, duration);
+            tween.TweenProperty(binding.Button, "position", targetPosition, duration);
             binding.ActiveTween = tween;
         }
 
@@ -74,7 +126,7 @@ namespace SKNewRoles2.SNRSystem
                     binding.ActiveTween.Kill();
                 }
 
-                if (binding.Button != null && GodotObject.IsInstanceValid(binding.Button))
+                if (binding.Button != null && IsInstanceValid(binding.Button))
                 {
                     binding.Button.MouseEntered -= binding.OnMouseEntered;
                     binding.Button.MouseExited -= binding.OnMouseExited;
