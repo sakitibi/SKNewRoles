@@ -156,6 +156,7 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
     if (native_categorized.empty()) return result;
 
     if (is_gpu_compute_available()) {
+        UtilityFunctions::print(vformat("[ChunkMeshProcessor] mesh generate using GPU."));
         RenderingServer *rs = RenderingServer::get_singleton();
         RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
         if (rd) {
@@ -167,6 +168,7 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
         }
     }
 
+    UtilityFunctions::print(vformat("[ChunkMeshProcessor] mesh generate using CPU."));
     return process_chunk_cpu<ExtraHashT>(native_categorized, extra_stair_blocks);
 }
 

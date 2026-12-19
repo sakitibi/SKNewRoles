@@ -71,7 +71,7 @@ const vec2 FACE_UVS[4] = vec2[4](
     vec2(0.0, 0.0)
 );
 
-const uint QUAD_TRIS[6] = uint[6](0u, 1u, 2u, 0u, 2u, 3u);
+const uint QUAD_TRIS[6] = uint[6](0u, 2u, 1u, 0u, 3u, 2u);
 
 bool is_neighbor_occupying(ivec3 target_pos) {
     uint hash = uint(target_pos.x) * 73856093u ^
