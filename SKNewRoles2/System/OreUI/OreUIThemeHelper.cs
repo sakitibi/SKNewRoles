@@ -99,7 +99,7 @@ namespace SKNewRoles2.SNRSystem.OreUI
             button.AddThemeColorOverride("font_focus_color", Colors.White);
         }
 
-        public static void ApplyOreUiTheme(LineEdit lineEdit)
+        public static void ApplyOreUiThemeInput(LineEdit lineEdit)
         {
             if (lineEdit == null || !GodotObject.IsInstanceValid(lineEdit))
             {

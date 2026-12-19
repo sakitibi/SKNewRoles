@@ -32,6 +32,7 @@ namespace SKNewRoles2.Lobby
 
             OreUiThemeHelper.ApplyOreUiTheme(_confirmButton, OreUiButtonVariant.Primary);
             OreUiThemeHelper.ApplyOreUiTheme(_cancelButton, OreUiButtonVariant.Destructive);
+            OreUiThemeHelper.ApplyOreUiThemeInput(_lobbyNameInput);
 
             _statusLabel.Text = "";
             _confirmButton.Disabled = true;
