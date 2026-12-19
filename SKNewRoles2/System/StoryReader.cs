@@ -45,7 +45,7 @@ namespace SKNewRoles2.SNRSystem
             {
                 _skipButton.Pressed += OnSkipButtonPressed;
                 _buttonAnimation?.SetupButtonAnimation(_skipButton);
-                OreUiThemeHelper.ApplyOreUiTheme(_nextButton, OreUiButtonVariant.Secondary);
+                OreUiThemeHelper.ApplyOreUiTheme(_skipButton, OreUiButtonVariant.Secondary);
             }
 
             await LoadStoryData();
