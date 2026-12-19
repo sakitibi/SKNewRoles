@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://02ce1swc6cas" path="res://SKNewRoles2/System/Login.cs" id="1_8amdc"]
 [ext_resource type="FontFile" uid="uid://bcuxsq3rxn1b4" path="res://Fonts/UDDigiKyokashoProN-Bold.ttf" id="2_xklxs"]
 [ext_resource type="FontFile" uid="uid://br5t7n57fruc7" path="res://Fonts/UDDigiKyokashoProN-Regular.ttf" id="3_1baen"]
-[ext_resource type="Script" uid="uid://caooojaosf0k4" path="res://SKNewRoles2/System/ButtonAnimation.cs" id="4_1baen"]
+[ext_resource type="Script" uid="uid://caooojaosf0k4" path="res://SKNewRoles2/System/OreUI/OreUIButtonAnimation.cs" id="4_1baen"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6cq21"]
 bg_color = Color(0, 0.6509804, 0, 1)

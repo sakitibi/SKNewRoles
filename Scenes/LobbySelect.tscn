@@ -3,7 +3,7 @@
 [ext_resource type="FontFile" uid="uid://bcuxsq3rxn1b4" path="res://Fonts/UDDigiKyokashoProN-Bold.ttf" id="1_4a7xb"]
 [ext_resource type="Script" uid="uid://be05vt5csq1n" path="res://SKNewRoles2/Lobby/Join/LobbySelect.cs" id="1_jrcml"]
 [ext_resource type="FontFile" uid="uid://br5t7n57fruc7" path="res://Fonts/UDDigiKyokashoProN-Regular.ttf" id="3_411oe"]
-[ext_resource type="Script" uid="uid://caooojaosf0k4" path="res://SKNewRoles2/System/ButtonAnimation.cs" id="4_d365a"]
+[ext_resource type="Script" uid="uid://caooojaosf0k4" path="res://SKNewRoles2/System/OreUI/OreUIButtonAnimation.cs" id="4_d365a"]
 [ext_resource type="Script" uid="uid://c3no22e8pac6a" path="res://SKNewRoles2/Game/BGM/BGMManager.cs" id="5_w2toh"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jrcml"]
