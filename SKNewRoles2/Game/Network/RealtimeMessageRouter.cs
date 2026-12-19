@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Text.Json;
 
 namespace SKNewRoles2.Game.Network
@@ -178,9 +179,11 @@ namespace SKNewRoles2.Game.Network
 								string text = payload.TryGetProperty("message", out JsonElement msgElem) ? msgElem.GetString() : string.Empty;
 								string channel = payload.TryGetProperty("channel", out JsonElement chElem) ? chElem.GetString() : "all";
 
-								if (!string.IsNullOrWhiteSpace(text))
+								string rawText = Encoding.UTF8.GetString(Convert.FromBase64String(text));
+
+								if (!string.IsNullOrWhiteSpace(rawText))
 								{
-									OnChatMessageReceived?.Invoke(senderId, senderName, text, channel);
+									OnChatMessageReceived?.Invoke(senderId, senderName, rawText, channel);
 								}
 								break;
 							}

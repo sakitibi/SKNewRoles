@@ -209,7 +209,7 @@ namespace SKNewRoles2.Game.UI
         private void HandleTextSubmitted(string text)
         {
             string playerId = MainGameScene.GetMyUserId();
-            string textFixed = $"{_scene.Usernames[playerId]} {text}";
+            string textFixed = $"[{_scene.Usernames[playerId]}] {text}";
             string trimmed = textFixed?.Trim() ?? string.Empty;
             CloseInput();
 

@@ -2,6 +2,9 @@ using Godot;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using SKNewRoles2.SessionManagerSystem;
+using System.Buffers.Text;
+using System;
+using System.Text;
 
 namespace SKNewRoles2.Game.Network
 {
@@ -214,7 +217,9 @@ namespace SKNewRoles2.Game.Network
             Node node = GetBroadcasterNode();
             if (node == null) return;
 
-            node.Call("send_chat_message", connection.CppObject, topic, senderId, senderName, message, channel);
+            string b64Message = Convert.ToBase64String(Encoding.UTF8.GetBytes(message));
+
+            node.Call("send_chat_message", connection.CppObject, topic, senderId, senderName, b64Message, channel);
             GD.Print($"💬 [RealtimeBroadcaster] チャット送信: [{channel}] {senderName}: {message}");
         }
     }

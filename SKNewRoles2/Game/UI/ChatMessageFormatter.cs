@@ -1,11 +1,21 @@
+using System;
+
 namespace SKNewRoles2.Game.UI
 {
     internal static class ChatMessageFormatter
     {
         public static string FormatMessage(string senderName, string message, string channel = "all")
         {
-            string safeName = EscapeBbcode(string.IsNullOrWhiteSpace(senderName) ? "Unknown" : senderName);
-            string safeMessage = EscapeBbcode(message ?? string.Empty);
+            string displayName = string.IsNullOrWhiteSpace(senderName) ? "Unknown" : senderName;
+            string displayMessage = message ?? string.Empty;
+            string embeddedSenderPrefix = $"[{displayName}] ";
+            if (displayMessage.StartsWith(embeddedSenderPrefix, StringComparison.Ordinal))
+            {
+                displayMessage = displayMessage[embeddedSenderPrefix.Length..];
+            }
+
+            string safeName = EscapeBbcode(displayName);
+            string safeMessage = EscapeBbcode(displayMessage);
 
             string channelPrefix = channel switch
             {
@@ -17,7 +27,7 @@ namespace SKNewRoles2.Game.UI
 
             return channel == "system"
                 ? $"{channelPrefix}{safeMessage}"
-                : $"{channelPrefix}[b]{safeName}[/b]: {safeMessage}";
+                : $"{channelPrefix}[b][lb]{safeName}[rb][/b] {safeMessage}";
         }
 
         public static string EscapeBbcode(string input)
