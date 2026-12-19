@@ -118,11 +118,18 @@ namespace SKNewRoles2.Game.UI
             }
         }
 
-        public void AppendChatMessage(string senderName, string message, string channel = "all")
+        public void AppendChatMessage(
+            string senderName,
+            string message,
+            string channel = "all",
+            string textColor = "#CCCCCC"
+        )
         {
             if (_historyLabel == null || string.IsNullOrWhiteSpace(message)) return;
 
-            string formatted = ChatMessageFormatter.FormatMessage(senderName, message, channel);
+            string formatted = ChatMessageFormatter.FormatMessage(
+                senderName, message, channel, textColor
+            );
             double now = Time.GetTicksMsec() / 1000.0;
 
             _historyBuffer.Add(formatted, now);

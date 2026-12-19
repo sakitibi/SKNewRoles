@@ -92,7 +92,9 @@ namespace SKNewRoles2.Game
 			_playerSpawner = new(this);
 			_playerManager = new(this);
 
-			_fortuneTellerFT = new(this);
+			_chatUI = GetNode<ChatUI>(ChatUIPath);
+
+			_fortuneTellerFT = new(this, _chatUI);
 			_witchMagic = new(this, _playerCombatSyncHandler);
 
 			_networkHandler.RegisterEvents(_connection);
@@ -124,8 +126,6 @@ namespace SKNewRoles2.Game
 
 			await _playerHandler.SpawnPlayerAsync();
 			_playerHandler.SetupHungerSignal(_playerStatusSyncHandler);
-
-			_chatUI = GetNode<ChatUI>(ChatUIPath);
 
 			string myId = GetMyUserId();
 			if (HealthComponent != null)

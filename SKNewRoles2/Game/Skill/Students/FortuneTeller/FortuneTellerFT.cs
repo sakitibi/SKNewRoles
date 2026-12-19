@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
+using SKNewRoles2.Game.UI;
 
 namespace SKNewRoles2.Game.Skill.Students.FortuneTeller
 {
-    public partial class FortuneTellerFT(MainGameScene scene)
+    public partial class FortuneTellerFT(MainGameScene scene, ChatUI chatUI)
     {
         private FortuneTellerFTTargeting _fortuneTellerFTTargeting;
         private FortuneTellerFTMod _fortuneTellerFTMod;
@@ -25,7 +26,7 @@ namespace SKNewRoles2.Game.Skill.Students.FortuneTeller
 
             if (_fortuneTellerFTMod == null)
             {
-                _fortuneTellerFTMod ??= new(this);
+                _fortuneTellerFTMod ??= new(this, chatUI);
             }
 
             if (user is not Node3D user3D)

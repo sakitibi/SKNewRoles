@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using Godot;
+using SKNewRoles2.Game.UI;
 
 namespace SKNewRoles2.Game.Skill.Students.FortuneTeller
 {
-    public partial class FortuneTellerFTMod(FortuneTellerFT fortuneTellerFT)
+    public partial class FortuneTellerFTMod(FortuneTellerFT fortuneTellerFT, ChatUI chatUI)
     {
         public void ConfigureModSettings(
             Godot.Collections.Dictionary displayConfig = null,
@@ -63,6 +64,10 @@ namespace SKNewRoles2.Game.Skill.Students.FortuneTeller
             bool isWerewolfSide = evalResult.ContainsKey("is_werewolf_side") &&
                 evalResult["is_werewolf_side"].AsBool();
 
+            string textColor = isWerewolfSide ? ColorHex.ColorHexDic["§c"] : ColorHex.ColorHexDic["§a"];
+
+            chatUI.AppendChatMessage("", summary, "faction", textColor);
+            
             GD.Print($"🔮 [FortuneTellerFT] 占い完了: {summary} (key={sideKey}, label={sideLabel}, wolf={isWerewolfSide})");
         }
     }

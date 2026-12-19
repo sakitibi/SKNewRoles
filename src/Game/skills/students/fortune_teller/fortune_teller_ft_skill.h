@@ -15,9 +15,9 @@ namespace godot {
         GDCLASS(FortuneTellerFTSkill, Node)
 
         private:
-            String _werewolf_label = "は人狼です。";
-            String _student_label = "は生徒です。";
-            String _summary_format = "{user_id} ({side})";
+            String _werewolf_label = "人狼";
+            String _student_label = "生徒";
+            String _summary_format = "{user_name}さんは{side}です。";
             Dictionary _custom_labels;
 
             std::unordered_set<uint32_t> _mod_werewolf_role_ids;
