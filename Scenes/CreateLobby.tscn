@@ -55,18 +55,19 @@ custom_minimum_size = Vector2(700, 550)
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Panel" unique_id=1673046343]
+[node name="VBoxContainer" type="Panel" parent="MarginContainer/VBoxContainer/Panel" unique_id=2013082447]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 30
-alignment = 1
 
 [node name="Label" type="Label" parent="MarginContainer/VBoxContainer/Panel/VBoxContainer" unique_id=1282348249]
-layout_mode = 2
+layout_mode = 0
+offset_top = 95.0
+offset_right = 700.0
+offset_bottom = 124.0
 theme_override_fonts/font = ExtResource("3_cex2x")
 theme_override_font_sizes/font_size = 28
 text = "ロビー名を入力してください"
@@ -74,14 +75,20 @@ horizontal_alignment = 1
 
 [node name="LobbyNameInput" type="LineEdit" parent="MarginContainer/VBoxContainer/Panel/VBoxContainer" unique_id=120432381]
 custom_minimum_size = Vector2(0, 60)
-layout_mode = 2
+layout_mode = 0
+offset_top = 154.0
+offset_right = 700.0
+offset_bottom = 214.0
 theme_override_fonts/font = ExtResource("3_cex2x")
 theme_override_font_sizes/font_size = 24
 placeholder_text = "Lobby Name..."
 alignment = 1
 
 [node name="StatusLabel" type="Label" parent="MarginContainer/VBoxContainer/Panel/VBoxContainer" unique_id=624093346]
-layout_mode = 2
+layout_mode = 0
+offset_top = 244.0
+offset_right = 700.0
+offset_bottom = 265.0
 theme_override_colors/font_color = Color(1, 0.8, 0.4, 1)
 theme_override_fonts/font = ExtResource("3_cex2x")
 theme_override_font_sizes/font_size = 20
@@ -89,14 +96,20 @@ horizontal_alignment = 1
 
 [node name="ConfirmButton" type="Button" parent="MarginContainer/VBoxContainer/Panel/VBoxContainer" unique_id=1871649431]
 custom_minimum_size = Vector2(0, 65)
-layout_mode = 2
+layout_mode = 0
+offset_top = 295.0
+offset_right = 700.0
+offset_bottom = 360.0
 theme_override_fonts/font = ExtResource("3_cex2x")
 theme_override_font_sizes/font_size = 26
 text = "ロビーを作成"
 
 [node name="CancelButton" type="Button" parent="MarginContainer/VBoxContainer/Panel/VBoxContainer" unique_id=641800833]
 custom_minimum_size = Vector2(0, 65)
-layout_mode = 2
+layout_mode = 0
+offset_top = 390.0
+offset_right = 700.0
+offset_bottom = 455.0
 theme_override_fonts/font = ExtResource("3_cex2x")
 theme_override_font_sizes/font_size = 26
 text = "キャンセル"
