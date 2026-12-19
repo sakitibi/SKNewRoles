@@ -28,12 +28,14 @@ namespace SKNewRoles2.SNRSystem
             if (_startButton != null)
             {
                 _buttonAnimation?.SetupButtonAnimation(_startButton);
+                OreUiThemeHelper.ApplyOreUiTheme(_startButton, OreUiButtonVariant.Primary);
                 _startButton.Pressed += OnStartButtonPressed;
             }
 
             if (_exitButton != null)
             {
                 _buttonAnimation?.SetupButtonAnimation(_exitButton);
+                OreUiThemeHelper.ApplyOreUiTheme(_exitButton, OreUiButtonVariant.Destructive);
                 _exitButton.Pressed += QuitGame;
             }
 

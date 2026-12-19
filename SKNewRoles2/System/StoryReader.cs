@@ -38,12 +38,14 @@ namespace SKNewRoles2.SNRSystem
             {
                 _nextButton.Pressed += OnNextButtonPressed;
                 _buttonAnimation?.SetupButtonAnimation(_nextButton);
+                OreUiThemeHelper.ApplyOreUiTheme(_nextButton, OreUiButtonVariant.Primary);
             }
 
             if (_skipButton != null)
             {
                 _skipButton.Pressed += OnSkipButtonPressed;
                 _buttonAnimation?.SetupButtonAnimation(_skipButton);
+                OreUiThemeHelper.ApplyOreUiTheme(_nextButton, OreUiButtonVariant.Secondary);
             }
 
             await LoadStoryData();

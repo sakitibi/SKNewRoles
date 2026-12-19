@@ -53,6 +53,14 @@ namespace SKNewRoles2.Lobby.JOIN
 			_buttonAnimation.SetupButtonAnimation(_joinPrivateRoomButton);
 			_buttonAnimation.SetupButtonAnimation(_skinEditButton);
 
+			OreUiThemeHelper.ApplyOreUiTheme(_loginButton, OreUiButtonVariant.Primary);
+			OreUiThemeHelper.ApplyOreUiTheme(_logoutButton, OreUiButtonVariant.Destructive);
+			OreUiThemeHelper.ApplyOreUiTheme(_backButton, OreUiButtonVariant.Secondary);
+			OreUiThemeHelper.ApplyOreUiTheme(_createRoomButton, OreUiButtonVariant.Primary);
+			OreUiThemeHelper.ApplyOreUiTheme(_joinPublicRoomButton, OreUiButtonVariant.Secondary);
+			OreUiThemeHelper.ApplyOreUiTheme(_joinPrivateRoomButton, OreUiButtonVariant.Secondary);
+			OreUiThemeHelper.ApplyOreUiTheme(_skinEditButton, OreUiButtonVariant.Secondary);
+
 			_sessionManager = SessionManager.Instance;
 
 			if (_sessionManager != null)
