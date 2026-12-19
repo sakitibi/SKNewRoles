@@ -30,7 +30,7 @@ void BlockRegistry::populate_default_blocks(HashMap<String, String> &map) {
     map[vformat("%sdirt_path", ns)]                = vformat("%sDirtPath.tscn", base_path);
     map[vformat("%ssand", ns)]                     = vformat("%sSand.tscn", base_path);
     map[vformat("%sgravel", ns)]                   = vformat("%sGravel.tscn", base_path);
-    map[vformat("%moss_block", ns)]                = vformat("%MossBlock.tscn", base_path);
+    map[vformat("%smoss_block", ns)]               = vformat("%sMossBlock.tscn", base_path);
 
     map[vformat("%sstone", ns)]                    = vformat("%sStone/Stone.tscn", base_path);
     map[vformat("%scobblestone", ns)]              = vformat("%sStone/Cobblestone.tscn", base_path);

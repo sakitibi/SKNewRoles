@@ -8,6 +8,10 @@ layout(push_constant, std430) uniform PushConstants {
     uint _pad0;
     uint _pad1;
     uint _pad2;
+    uint occupancy_capacity;
+    uint _pad3;
+    uint _pad4;
+    uint _pad5;
 } pc;
 
 layout(set = 0, binding = 0, std430) readonly buffer BlockCoords {
@@ -31,6 +35,10 @@ layout(set = 0, binding = 3, std430) writeonly buffer VertexOut {
 layout(set = 0, binding = 4, std430) writeonly buffer IndexOut {
     uint indices[];
 } out_indices;
+
+layout(set = 0, binding = 5, std430) readonly buffer OccupancyHash {
+    ivec4 cells[];
+} occupancy;
 
 const ivec3 FACE_NORMALS[6] = ivec3[6](
     ivec3( 1,  0,  0),
@@ -66,15 +74,24 @@ const vec2 FACE_UVS[4] = vec2[4](
 const uint QUAD_TRIS[6] = uint[6](0u, 1u, 2u, 0u, 2u, 3u);
 
 bool is_neighbor_occupying(ivec3 target_pos) {
-    for (uint i = 0u; i < pc.total_blocks; ++i) {
-        if (in_blocks.coords[i].xyz == target_pos) {
+    uint hash = uint(target_pos.x) * 73856093u ^
+                uint(target_pos.y) * 19349663u ^
+                uint(target_pos.z) * 83492791u;
+    uint slot = hash & (pc.occupancy_capacity - 1u);
+    for (uint probe = 0u; probe < pc.occupancy_capacity; ++probe) {
+        ivec4 cell = occupancy.cells[slot];
+        if (cell.w == 0) {
+            return false;
+        }
+        if (all(equal(cell.xyz, target_pos))) {
             return true;
         }
+        slot = (slot + 1u) & (pc.occupancy_capacity - 1u);
     }
     return false;
 }
 
-void write_vertex(uint v_idx, vec3 pos, vec3 normal, vec2 uv) {
+void write_vertex(uint v_idx, vec3 pos, vec3 normal, vec2 uv, uint type_id, uint face_index) {
     uint base = v_idx * 12u;
     out_vertices.data[base + 0u] = pos.x;
     out_vertices.data[base + 1u] = pos.y;
@@ -88,8 +105,8 @@ void write_vertex(uint v_idx, vec3 pos, vec3 normal, vec2 uv) {
 
     out_vertices.data[base + 8u] = uv.x;
     out_vertices.data[base + 9u] = uv.y;
-    out_vertices.data[base + 10u] = 0.0;
-    out_vertices.data[base + 11u] = 0.0;
+    out_vertices.data[base + 10u] = float(type_id);
+    out_vertices.data[base + 11u] = float(face_index);
 }
 
 void main() {
@@ -120,7 +137,7 @@ void main() {
         vec3 nrm = vec3(FACE_NORMALS[f]);
         for (int c = 0; c < 4; ++c) {
             vec3 v_pos = vec3(base_pos) + FACE_CORNERS[f][c];
-            write_vertex(v_base + uint(c), v_pos, nrm, FACE_UVS[c]);
+            write_vertex(v_base + uint(c), v_pos, nrm, FACE_UVS[c], type_id, uint(f));
         }
 
         for (int t = 0; t < 6; ++t) {

@@ -17,17 +17,25 @@ bool ChunkFaceCullDispatcher::dispatch(
     RenderingDevice *rd,
     const String &shader_res_path,
     const FlatChunkBlockBuffer &flat,
+    const PackedByteArray &occupancy_hash,
+    uint32_t occupancy_capacity,
     std::vector<Vector3> &out_vertices,
     std::vector<Vector3> &out_normals,
     std::vector<Vector2> &out_uvs,
-    std::vector<int32_t> &out_indices
+    std::vector<int32_t> &out_indices,
+    std::vector<uint32_t> &out_type_ids,
+    std::vector<uint32_t> &out_face_indices
 ) {
     out_vertices.clear();
     out_normals.clear();
     out_uvs.clear();
     out_indices.clear();
+    out_type_ids.clear();
+    out_face_indices.clear();
 
-    if (!rd || flat.total_blocks == 0) {
+    if (!rd || flat.total_blocks == 0 || occupancy_capacity == 0 ||
+        (occupancy_capacity & (occupancy_capacity - 1u)) != 0u ||
+        occupancy_hash.is_empty()) {
         return false;
     }
 
@@ -72,15 +80,17 @@ bool ChunkFaceCullDispatcher::dispatch(
     RID buf_counters = rd->storage_buffer_create(static_cast<uint32_t>(b2_bytes.size()), b2_bytes);
     RID buf_vertices = rd->storage_buffer_create(static_cast<uint32_t>(b3_bytes.size()), b3_bytes);
     RID buf_indices = rd->storage_buffer_create(static_cast<uint32_t>(b4_bytes.size()), b4_bytes);
+    RID buf_occupancy = rd->storage_buffer_create(static_cast<uint32_t>(occupancy_hash.size()), occupancy_hash);
 
     GpuRidGuard g_coords(rd, buf_coords);
     GpuRidGuard g_flags(rd, buf_flags);
     GpuRidGuard g_counters(rd, buf_counters);
     GpuRidGuard g_vertices(rd, buf_vertices);
     GpuRidGuard g_indices(rd, buf_indices);
+    GpuRidGuard g_occupancy(rd, buf_occupancy);
 
     if (!buf_coords.is_valid() || !buf_flags.is_valid() || !buf_counters.is_valid() ||
-        !buf_vertices.is_valid() || !buf_indices.is_valid()) {
+        !buf_vertices.is_valid() || !buf_indices.is_valid() || !buf_occupancy.is_valid()) {
         return false;
     }
 
@@ -99,6 +109,7 @@ bool ChunkFaceCullDispatcher::dispatch(
     uniforms.push_back(make_uniform(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 2, buf_counters));
     uniforms.push_back(make_uniform(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 3, buf_vertices));
     uniforms.push_back(make_uniform(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 4, buf_indices));
+    uniforms.push_back(make_uniform(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 5, buf_occupancy));
 
     RID uniform_set = rd->uniform_set_create(uniforms, shader, 0);
     GpuRidGuard uniform_guard(rd, uniform_set);
@@ -111,7 +122,11 @@ bool ChunkFaceCullDispatcher::dispatch(
         uint32_t pad0;
         uint32_t pad1;
         uint32_t pad2;
-    } push{flat.total_blocks, 0u, 0u, 0u};
+        uint32_t occupancy_capacity;
+        uint32_t pad3;
+        uint32_t pad4;
+        uint32_t pad5;
+    } push{flat.total_blocks, 0u, 0u, 0u, occupancy_capacity, 0u, 0u, 0u};
 
     PackedByteArray push_bytes;
     push_bytes.resize(sizeof(PushConstants));
@@ -155,6 +170,8 @@ bool ChunkFaceCullDispatcher::dispatch(
         out_vertices,
         out_normals,
         out_uvs,
-        out_indices
+        out_indices,
+        out_type_ids,
+        out_face_indices
     );
 }

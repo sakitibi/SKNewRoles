@@ -68,9 +68,12 @@ HashMap<String, Vector<Vector3>> ChunkDataParser::parse_chunk_positions(
 
     for (int i = 0; i < sections.size(); ++i) {
         Dictionary section = sections[i];
-        if (!section.has("block_states") || !section.has("Y")) continue;
+        if (!section.has("block_states") && !section.has("BlockStates")) continue;
+        if (!section.has("Y") && !section.has("y")) continue;
 
-        int section_y = static_cast<int>(section["Y"]);
+        int section_y = section.has("Y")
+            ? static_cast<int>(section["Y"])
+            : static_cast<int>(section["y"]);
 
         if (section_y > 127) {
             section_y -= 256;
@@ -78,13 +81,19 @@ HashMap<String, Vector<Vector3>> ChunkDataParser::parse_chunk_positions(
 
         if (section_y < min_section_y || section_y > max_section_y) continue;
 
-        Dictionary block_states = section["block_states"];
-        if (!block_states.has("palette")) continue;
+        Dictionary block_states = section.has("block_states")
+            ? Dictionary(section["block_states"])
+            : Dictionary(section["BlockStates"]);
+        if (!block_states.has("palette") && !block_states.has("Palette")) continue;
 
-        Array palette = block_states["palette"];
+        Array palette = block_states.has("palette")
+            ? Array(block_states["palette"])
+            : Array(block_states["Palette"]);
         PackedInt64Array data_array;
         if (block_states.has("data")) {
             data_array = block_states["data"];
+        } else if (block_states.has("Data")) {
+            data_array = block_states["Data"];
         }
 
         int palette_size = palette.size();

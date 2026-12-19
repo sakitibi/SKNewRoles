@@ -17,7 +17,9 @@ namespace godot {
                 std::vector<Vector3> &out_vertices,
                 std::vector<Vector3> &out_normals,
                 std::vector<Vector2> &out_uvs,
-                std::vector<int32_t> &out_indices
+                std::vector<int32_t> &out_indices,
+                std::vector<uint32_t> &out_type_ids,
+                std::vector<uint32_t> &out_face_indices
             );
     };
 }
