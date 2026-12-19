@@ -16,6 +16,7 @@ namespace SKNewRoles2.Game.UI
         [Export] private MainGameScene _scene;
 
         private RichTextLabel _historyLabel;
+        private Panel _historyPanel;
         private Panel _inputPanel;
         private LineEdit _inputLine;
 
@@ -40,10 +41,12 @@ namespace SKNewRoles2.Game.UI
         {
             MouseFilter = MouseFilterEnum.Ignore;
 
+            _historyPanel = GetNode<Panel>("ChatContainer/ChatHistoryPanel");
             _historyLabel = GetNode<RichTextLabel>(_historyLabelPath);
             _inputPanel = GetNode<Panel>(_inputPanelPath);
             _inputLine = GetNode<LineEdit>(_inputLinePath);
 
+            _historyPanel.MouseFilter = MouseFilterEnum.Ignore;
             _historyLabel.BbcodeEnabled = true;
             _historyLabel.ScrollFollowing = true;
             _historyLabel.SelectionEnabled = false;
