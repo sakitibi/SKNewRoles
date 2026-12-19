@@ -184,7 +184,7 @@ namespace SKNewRoles2.Game.Network
 
 								if (!string.IsNullOrWhiteSpace(rawText))
 								{
-									OnChatMessageReceived?.Invoke(senderId, senderName, rawText, channel);
+									OnChatMessageReceived?.Invoke(senderId, rawSenderName, rawText, channel);
 								}
 								break;
 							}
