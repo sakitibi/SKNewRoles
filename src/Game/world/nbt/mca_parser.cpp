@@ -93,16 +93,31 @@ std::vector<uint8_t> MCAParser::get_raw_chunk_nbt_native(const std::string &mca_
     file.read(reinterpret_cast<char*>(compressed_data.data()), length - 1);
 
     if (compression_type == 2) {
-        uLongf dest_len = 16 * 1024 * 1024;
-        std::vector<uint8_t> decompressed(dest_len);
+        const uLong source_len = static_cast<uLong>(compressed_data.size());
+        uLongf dest_len = static_cast<uLongf>(16u * 1024u * 1024u);
+        const uLongf max_dest_len = static_cast<uLongf>(128u * 1024u * 1024u);
+        std::vector<uint8_t> decompressed(static_cast<size_t>(dest_len));
 
         int res = uncompress(
-            decompressed.data(), &dest_len,
-            compressed_data.data(), compressed_data.size()
+            reinterpret_cast<Bytef*>(decompressed.data()),
+            &dest_len,
+            reinterpret_cast<const Bytef*>(compressed_data.data()),
+            source_len
         );
 
+        while (res == Z_BUF_ERROR && dest_len < max_dest_len) {
+            dest_len = (dest_len * 2u <= max_dest_len) ? (dest_len * 2u) : max_dest_len;
+            decompressed.resize(static_cast<size_t>(dest_len));
+            res = uncompress(
+                reinterpret_cast<Bytef*>(decompressed.data()),
+                &dest_len,
+                reinterpret_cast<const Bytef*>(compressed_data.data()),
+                source_len
+            );
+        }
+
         if (res == Z_OK) {
-            decompressed.resize(dest_len);
+            decompressed.resize(static_cast<size_t>(dest_len));
             UtilityFunctions::print(vformat("[MCAParser] zlib uncompress SUCCESS: %d bytes -> %d bytes", (int)compressed_data.size(), (int)dest_len));
             return decompressed;
         } else {

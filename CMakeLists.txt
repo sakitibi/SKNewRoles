@@ -34,7 +34,7 @@ FetchContent_MakeAvailable(godot-cpp)
 FetchContent_Declare(
     zlib
     GIT_REPOSITORY https://github.com/madler/zlib.git
-    GIT_TAG        v1.3.1
+    GIT_TAG        v1.4
 )
 FetchContent_MakeAvailable(zlib)
 
@@ -78,6 +78,8 @@ set(SOURCES
     src/Game/world/chunk/builders/gpu/chunk_gpu_buffer_packer.cpp
     src/Game/world/chunk/builders/gpu/chunk_gpu_compute_helper.cpp
     src/Game/world/chunk/builders/gpu/flat_chunk_buffer.cpp
+    src/Game/world/chunk/builders/gpu/chunk_face_cull_mesh_unpacker.cpp
+    src/Game/world/chunk/builders/gpu/chunk_face_cull_shader_loader.cpp
     src/Game/world/nbt/mca_parser.cpp
     src/Game/world/nbt/nbt_types.cpp
     src/Game/world/nbt/nbt_reader.cpp

@@ -1,13 +1,12 @@
 #include "chunk_face_cull_dispatcher.h"
+#include "chunk_face_cull_mesh_unpacker.h"
+#include "chunk_face_cull_shader_loader.h"
 #include "chunk_gpu_buffer_packer.h"
 
-#include <godot_cpp/classes/rd_shader_file.hpp>
 #include <godot_cpp/classes/rd_shader_spirv.hpp>
 #include <godot_cpp/classes/rd_uniform.hpp>
-#include <godot_cpp/classes/resource.hpp>
-#include <godot_cpp/classes/resource_loader.hpp>
-#include <godot_cpp/variant/typed_array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/typed_array.hpp>
 
 #include <algorithm>
 #include <cstring>
@@ -23,22 +22,16 @@ bool ChunkFaceCullDispatcher::dispatch(
     std::vector<Vector2> &out_uvs,
     std::vector<int32_t> &out_indices
 ) {
+    out_vertices.clear();
+    out_normals.clear();
+    out_uvs.clear();
+    out_indices.clear();
+
     if (!rd || flat.total_blocks == 0) {
         return false;
     }
 
-    Ref<Resource> loaded = ResourceLoader::get_singleton()->load(shader_res_path);
-    if (loaded.is_null()) {
-        return false;
-    }
-
-    RDShaderFile *raw_shader_file = Object::cast_to<RDShaderFile>(loaded.ptr());
-    Ref<RDShaderFile> shader_file(raw_shader_file);
-    if (shader_file.is_null()) {
-        return false;
-    }
-
-    Ref<RDShaderSPIRV> spirv = shader_file->get_spirv();
+    Ref<RDShaderSPIRV> spirv = ChunkFaceCullShaderLoader::load_spirv(rd, shader_res_path);
     if (spirv.is_null()) {
         return false;
     }
@@ -144,37 +137,24 @@ bool ChunkFaceCullDispatcher::dispatch(
     const uint32_t v_count = std::min(out_counts[0], max_vertices);
     const uint32_t i_count = std::min(out_counts[1], max_indices);
 
-    PackedByteArray out_v_bytes = rd->buffer_get_data(buf_vertices, 0, v_count * 12u * sizeof(float));
-    PackedByteArray out_i_bytes = rd->buffer_get_data(buf_indices, 0, i_count * sizeof(uint32_t));
-
-    if (out_v_bytes.size() < static_cast<int>(v_count * 12u * sizeof(float)) ||
-        out_i_bytes.size() < static_cast<int>(i_count * sizeof(uint32_t))) {
-        return false;
+    if (v_count == 0u || i_count == 0u) {
+        return true;
     }
 
-    const float *v_ptr = reinterpret_cast<const float *>(out_v_bytes.ptr());
-    const uint32_t *i_ptr = reinterpret_cast<const uint32_t *>(out_i_bytes.ptr());
+    const uint32_t v_bytes_len = v_count * 12u * static_cast<uint32_t>(sizeof(float));
+    const uint32_t i_bytes_len = i_count * static_cast<uint32_t>(sizeof(uint32_t));
 
-    out_vertices.clear();
-    out_normals.clear();
-    out_uvs.clear();
-    out_indices.clear();
+    PackedByteArray out_v_bytes = rd->buffer_get_data(buf_vertices, 0, v_bytes_len);
+    PackedByteArray out_i_bytes = rd->buffer_get_data(buf_indices, 0, i_bytes_len);
 
-    out_vertices.reserve(v_count);
-    out_normals.reserve(v_count);
-    out_uvs.reserve(v_count);
-    out_indices.reserve(i_count);
-
-    for (uint32_t v = 0; v < v_count; ++v) {
-        const uint32_t base = v * 12u;
-        out_vertices.emplace_back(v_ptr[base + 0u], v_ptr[base + 1u], v_ptr[base + 2u]);
-        out_normals.emplace_back(v_ptr[base + 4u], v_ptr[base + 5u], v_ptr[base + 6u]);
-        out_uvs.emplace_back(v_ptr[base + 8u], v_ptr[base + 9u]);
-    }
-
-    for (uint32_t k = 0; k < i_count; ++k) {
-        out_indices.push_back(static_cast<int32_t>(i_ptr[k]));
-    }
-
-    return true;
+    return ChunkFaceCullMeshUnpacker::unpack(
+        out_v_bytes,
+        out_i_bytes,
+        v_count,
+        i_count,
+        out_vertices,
+        out_normals,
+        out_uvs,
+        out_indices
+    );
 }
