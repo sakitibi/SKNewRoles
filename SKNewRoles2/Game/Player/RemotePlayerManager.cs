@@ -116,6 +116,7 @@ namespace SKNewRoles2.Game.Player
 				targetPlayer.SetMeta("player_id", senderId);
 
 				AddChild(targetPlayer);
+				targetPlayer.AddToGroup("remote_player");
 
 				_otherPlayers[senderId] = targetPlayer;
 				_otherPlayerHps[senderId] = 20;
