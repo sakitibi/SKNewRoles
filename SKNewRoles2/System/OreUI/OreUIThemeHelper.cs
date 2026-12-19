@@ -1,0 +1,116 @@
+using Godot;
+
+namespace SKNewRoles2.SNRSystem.OreUI
+{
+    public enum OreUiButtonVariant
+    {
+        Primary,
+        Destructive,
+        Secondary
+    }
+
+    public static class OreUiThemeHelper
+    {
+        private static readonly Color BorderDark = new(0.118f, 0.118f, 0.122f, 1f);
+        private static readonly Color BorderHoverWhite = new(1f, 1f, 1f, 1f);
+        private static readonly Color DisabledBg = new(0.282f, 0.286f, 0.290f, 1f);
+        private static readonly Color DisabledFont = new(0.55f, 0.55f, 0.56f, 1f);
+
+        public static void ApplyOreUiTheme(Button button, OreUiButtonVariant variant = OreUiButtonVariant.Primary)
+        {
+            if (button == null || !GodotObject.IsInstanceValid(button))
+            {
+                return;
+            }
+
+            (Color normalBg, Color hoverBg, Color pressedBg, Color pressedFont) = variant switch
+            {
+                OreUiButtonVariant.Destructive => (
+                    new Color(0.761f, 0.169f, 0.169f, 1f),
+                    new Color(0.863f, 0.247f, 0.247f, 1f),
+                    new Color(0.549f, 0.110f, 0.110f, 1f),
+                    new Color(0.95f, 0.88f, 0.88f, 1f)
+                ),
+                OreUiButtonVariant.Secondary => (
+                    new Color(0.32f, 0.33f, 0.35f, 1f),
+                    new Color(0.41f, 0.42f, 0.45f, 1f),
+                    new Color(0.23f, 0.24f, 0.26f, 1f),
+                    new Color(0.92f, 0.92f, 0.94f, 1f)
+                ),
+                _ => (
+                    new Color(0.235f, 0.522f, 0.153f, 1f),
+                    new Color(0.290f, 0.612f, 0.192f, 1f),
+                    new Color(0.165f, 0.392f, 0.106f, 1f),
+                    new Color(0.90f, 0.96f, 0.88f, 1f)
+                )
+            };
+
+            StyleBoxFlat normalStyle = CreateOreUiStyleBox(
+                bgColor: normalBg,
+                borderColor: BorderDark,
+                bottomBorderWidth: 8,
+                contentMarginTop: 0f,
+                contentMarginBottom: 6f
+            );
+
+            StyleBoxFlat hoverStyle = CreateOreUiStyleBox(
+                bgColor: hoverBg,
+                borderColor: BorderHoverWhite,
+                bottomBorderWidth: 8,
+                contentMarginTop: 0f,
+                contentMarginBottom: 6f
+            );
+
+            StyleBoxFlat pressedStyle = CreateOreUiStyleBox(
+                bgColor: pressedBg,
+                borderColor: BorderDark,
+                bottomBorderWidth: 4,
+                contentMarginTop: 4f,
+                contentMarginBottom: 2f
+            );
+
+            StyleBoxFlat disabledStyle = CreateOreUiStyleBox(
+                bgColor: DisabledBg,
+                borderColor: BorderDark,
+                bottomBorderWidth: 4,
+                contentMarginTop: 2f,
+                contentMarginBottom: 2f
+            );
+
+            StyleBoxFlat focusStyle = (StyleBoxFlat)hoverStyle.Duplicate();
+
+            button.AddThemeStyleboxOverride("normal", normalStyle);
+            button.AddThemeStyleboxOverride("hover", hoverStyle);
+            button.AddThemeStyleboxOverride("pressed", pressedStyle);
+            button.AddThemeStyleboxOverride("disabled", disabledStyle);
+            button.AddThemeStyleboxOverride("focus", focusStyle);
+
+            button.AddThemeColorOverride("font_color", Colors.White);
+            button.AddThemeColorOverride("font_hover_color", Colors.White);
+            button.AddThemeColorOverride("font_pressed_color", pressedFont);
+            button.AddThemeColorOverride("font_disabled_color", DisabledFont);
+            button.AddThemeColorOverride("font_focus_color", Colors.White);
+        }
+
+        private static StyleBoxFlat CreateOreUiStyleBox(
+            Color bgColor,
+            Color borderColor,
+            int bottomBorderWidth,
+            float contentMarginTop,
+            float contentMarginBottom)
+        {
+            return new StyleBoxFlat
+            {
+                BgColor = bgColor,
+                BorderWidthLeft = 3,
+                BorderWidthTop = 3,
+                BorderWidthRight = 3,
+                BorderWidthBottom = bottomBorderWidth,
+                BorderColor = borderColor,
+                AntiAliasing = false,
+                ContentMarginTop = contentMarginTop,
+                ContentMarginBottom = contentMarginBottom
+            };
+        }
+    }
+}

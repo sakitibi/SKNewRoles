@@ -1,5 +1,6 @@
 using Godot;
 using SKNewRoles2.Game.BGM;
+using SKNewRoles2.SNRSystem.OreUI;
 using System;
 using System.Collections.Generic;
 using System.IO.Compression;
@@ -16,7 +17,7 @@ namespace SKNewRoles2.SNRSystem
         private Button _nextButton;
         private Button _skipButton;
         private BGMManager _bgmManager;
-        private ButtonAnimation _buttonAnimation;
+        private OreUIButtonAnimation _buttonAnimation;
 
         private List<string> _storyPages = [];
         private int _currentPageIndex = 0;
@@ -31,7 +32,7 @@ namespace SKNewRoles2.SNRSystem
             _nextButton = GetNode<Button>("MarginContainer/VBoxContainer/ButtonContainer/NextButton");
             _skipButton = GetNode<Button>("MarginContainer/VBoxContainer/ButtonContainer/SkipButton");
             _bgmManager = GetNode<BGMManager>("BGMManager");
-            _buttonAnimation = GetNode<ButtonAnimation>("ButtonAnimation");
+            _buttonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
 
             if (_nextButton != null)
             {

@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using Godot;
 using SKNewRoles2.Game.BGM;
+using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.SNRSystem
 {
@@ -8,7 +9,7 @@ namespace SKNewRoles2.SNRSystem
     {
         private Button _startButton;
         private Button _exitButton;
-        private ButtonAnimation _buttonAnimation;
+        private OreUIButtonAnimation _buttonAnimation;
         private readonly BGMManager _bgmManager = new();
         private readonly uint[] BGMList = [
             1U, 2U, 3U,
@@ -20,7 +21,7 @@ namespace SKNewRoles2.SNRSystem
         {
             string basePath = "MarginContainer/VBoxContainer/HomePanel/";
 
-            _buttonAnimation = GetNode<ButtonAnimation>("ButtonAnimation");
+            _buttonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
             _startButton = GetNode<Button>(basePath + "StartButton");
             _exitButton = GetNode<Button>(basePath + "ExitButton");
 

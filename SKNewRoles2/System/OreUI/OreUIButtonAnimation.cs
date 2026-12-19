@@ -1,9 +1,9 @@
 using Godot;
 using System.Collections.Generic;
 
-namespace SKNewRoles2.SNRSystem
+namespace SKNewRoles2.SNRSystem.OreUI
 {
-    public partial class ButtonAnimation : Node2D
+    public partial class OreUIButtonAnimation : Node2D
     {
         public Vector2 MouseEnteredScale = new(1.03f, 1.03f);
         public Vector2 MouseExitedScale = Vector2.One;

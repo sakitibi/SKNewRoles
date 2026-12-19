@@ -2,7 +2,7 @@ using System.Threading.Tasks;
 using Godot;
 using SKNewRoles2.Game.BGM;
 using SKNewRoles2.SessionManagerSystem;
-using SKNewRoles2.SNRSystem;
+using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.Lobby.JOIN
 {
@@ -15,7 +15,7 @@ namespace SKNewRoles2.Lobby.JOIN
 		private Button _joinPublicRoomButton;
 		private Button _joinPrivateRoomButton;
 		private Button _skinEditButton;
-		private ButtonAnimation _buttonAnimation;
+		private OreUIButtonAnimation _buttonAnimation;
 		private BGMManager _bgmManager;
 		private SessionManager _sessionManager;
 		private Label _usernameLabel;
@@ -32,7 +32,7 @@ namespace SKNewRoles2.Lobby.JOIN
 			_joinPublicRoomButton = GetNode<Button>($"{basePath}JoinPublicRoomButton");
 			_joinPrivateRoomButton = GetNode<Button>($"{basePath}JoinPrivateRoomButton");
 			_skinEditButton = GetNode<Button>($"{basePath}SkinEditButton");
-			_buttonAnimation = GetNode<ButtonAnimation>("ButtonAnimation");
+			_buttonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
 			_bgmManager = GetNode<BGMManager>("BGMManager");
 			_usernameLabel = GetNode<Label>($"{basePath}NameLabel");
 

@@ -3,6 +3,7 @@ using System;
 using System.Text.Json;
 using SKNewRoles2.SessionManagerSystem;
 using SKNewRoles2.Game.BGM;
+using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.SNRSystem
 {
@@ -11,7 +12,7 @@ namespace SKNewRoles2.SNRSystem
         private LineEdit _codeInput;
         private Button _submitButton;
         private Button _cancelButton;
-        private ButtonAnimation _buttonAnimation;
+        private OreUIButtonAnimation _buttonAnimation;
         private readonly BGMManager _bgmManager = new();
         private Label _errorMessageLabel;
         private HttpRequest _supabaseRequest;
@@ -22,7 +23,7 @@ namespace SKNewRoles2.SNRSystem
             _submitButton = GetNode<Button>("MarginContainer/VBoxContainer/LoginPanel/SubmitButton");
             _cancelButton = GetNode<Button>("MarginContainer/VBoxContainer/LoginPanel/CancelButton");
             _errorMessageLabel = GetNode<Label>("MarginContainer/VBoxContainer/LoginPanel/ErrorMessageLabel");
-            _buttonAnimation = GetNode<ButtonAnimation>("ButtonAnimation");
+            _buttonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
             
             // HTTPRequestノードの取得
             _supabaseRequest = GetNode<HttpRequest>("SupabaseRequest");
