@@ -16,6 +16,7 @@ namespace SKNewRoles2.Game.Skill.Students.FortuneTeller
 
         public async Task UseSkill(Node user)
         {
+            GD.Print("占い師のスキルを使用します。");
             if (scene == null || !GodotObject.IsInstanceValid(scene)) return;
             if (user == null || !GodotObject.IsInstanceValid(user)) return;
 
