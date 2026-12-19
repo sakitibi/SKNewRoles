@@ -20,8 +20,12 @@ bool ChunkLoader::is_gpu_compute_available() {
 }
 
 void ChunkLoader::load_chunk_cpu(ChunkLoadData *data) {
+    if (!data) return;
+
     Dictionary chunk_data = MCAParser::parse_chunk(data->region_folder_path, data->coord.x, data->coord.y);
     if (chunk_data.is_empty()) {
+        data->categorized_positions.clear();
+        data->block_biomes.clear();
         data->has_data = true;
         return;
     }
@@ -32,7 +36,9 @@ void ChunkLoader::load_chunk_cpu(ChunkLoadData *data) {
     HashMap<Vector3, String> block_biomes;
 
     Array sections;
-    sections = chunk_data["sections"];
+    if (chunk_data.has("sections")) {
+        sections = chunk_data["sections"];
+    }
 
     for (uint32_t i = 0; i < static_cast<uint32_t>(sections.size()); ++i) {
         Dictionary section = sections[i];
@@ -84,6 +90,7 @@ void ChunkLoader::load_chunk_cpu(ChunkLoadData *data) {
         }
     }
 
+    uint32_t total_filtered_blocks = 0;
     for (const KeyValue<String, Vector<Vector3>> &entry : raw_positions) {
         String block_type = entry.key;
         const Vector<Vector3> &pos_list = entry.value;
@@ -107,6 +114,7 @@ void ChunkLoader::load_chunk_cpu(ChunkLoadData *data) {
         if (valid_count > 0) {
             valid_positions.resize(valid_count);
             filtered_positions[block_type] = valid_positions;
+            total_filtered_blocks += valid_count;
         }
     }
 
@@ -145,8 +153,8 @@ void ChunkLoader::load_chunk_cpu(ChunkLoadData *data) {
     );
     data->has_data = true;
 
-    UtilityFunctions::print(vformat("[ChunkLoader] Coord (%d, %d) parsed blocks count: %d, biomes count: %d",
-        data->coord.x, data->coord.y, data->categorized_positions.size(), data->block_biomes.size()));
+    UtilityFunctions::print(vformat("[ChunkLoader] Coord (%d, %d) parsed block types: %d, total blocks: %d, biomes count: %d",
+        data->coord.x, data->coord.y, data->categorized_positions.size(), total_filtered_blocks, data->block_biomes.size()));
 }
 
 void ChunkLoader::async_load_worker(void *p_userdata) {

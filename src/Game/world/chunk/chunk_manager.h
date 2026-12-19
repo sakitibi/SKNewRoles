@@ -27,6 +27,7 @@ namespace godot {
             float min_height = -64.0f;
             float max_height = 320.0f;
 
+            bool initial_load_started = false;
             bool initial_load_complete = false;
             bool first_update = true;
             NodePath player_path;

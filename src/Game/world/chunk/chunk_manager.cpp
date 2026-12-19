@@ -102,7 +102,11 @@ void ChunkManager::_safe_preload_block_meshes() {
 }
 
 void ChunkManager::_check_and_complete_initial_load() {
-    if (!initial_load_complete && pending_tasks.is_empty() && queue_processor.is_queue_empty()) {
+    if (!initial_load_started || initial_load_complete) {
+        return;
+    }
+
+    if (pending_tasks.is_empty() && queue_processor.is_queue_empty()) {
         initial_load_complete = true;
         call_deferred("verity_initial_collisions");
         UtilityFunctions::print("[ChunkManager] All pending chunk tasks finished and applied.");
@@ -138,6 +142,9 @@ void ChunkManager::_process(double delta) {
         UtilityFunctions::print(vformat("[ChunkManager] Player position updated -> Chunk Coord: (%d, %d)", new_chunk_coord.x, new_chunk_coord.y));
 
         ChunkUpdater::update_chunks_around_player(this, center_pos);
+        if (!pending_tasks.is_empty() || !queue_processor.is_queue_empty()) {
+            initial_load_started = true;
+        }
     }
 }
 
@@ -177,6 +184,7 @@ void ChunkManager::_on_chunk_loaded(Variant p_userdata) {
     if (data->has_data) {
         chunk_biome_data_map[coord] = data->block_biomes;
         queue_processor.push_completed_data(data);
+        initial_load_started = true;
     } else {
         delete data;
     }
