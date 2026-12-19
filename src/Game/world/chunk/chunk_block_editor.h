@@ -7,6 +7,8 @@
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include "chunk_mesh_builder.h"
+#include <memory>
+#include <mutex>
 
 namespace godot {
     class ChunkBlockEditor : public Object {
