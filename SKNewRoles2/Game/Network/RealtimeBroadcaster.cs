@@ -217,9 +217,10 @@ namespace SKNewRoles2.Game.Network
             Node node = GetBroadcasterNode();
             if (node == null) return;
 
+            string b64SenderName = Convert.ToBase64String(Encoding.UTF8.GetBytes(senderName));
             string b64Message = Convert.ToBase64String(Encoding.UTF8.GetBytes(message));
 
-            node.Call("send_chat_message", connection.CppObject, topic, senderId, senderName, b64Message, channel);
+            node.Call("send_chat_message", connection.CppObject, topic, senderId, b64SenderName, b64Message, channel);
             GD.Print($"💬 [RealtimeBroadcaster] チャット送信: [{channel}] {senderName}: {message}");
         }
     }

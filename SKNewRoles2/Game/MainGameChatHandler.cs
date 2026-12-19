@@ -4,7 +4,7 @@ using SKNewRoles2.Game.UI;
 
 namespace SKNewRoles2.Game.Handler
 {
-    public sealed class MainGameChatHandler(MainGameScene scene, RealtimeConnection connection, NodePath chatUIPath)
+    public sealed class MainGameChatHandler(MainGameScene scene, RealtimeConnection connection, NodePath chatUIPath, Node2D lobbyManager)
     {
         private const ulong ChatSendCooldownMsec = 400;
 
@@ -109,6 +109,13 @@ namespace SKNewRoles2.Game.Handler
         {
             if (_scene == null || !GodotObject.IsInstanceValid(_scene)) return;
             if (_chatUI == null || !GodotObject.IsInstanceValid(_chatUI)) return;
+
+            if (_scene.Usernames[senderId] == null)
+            {
+                GD.Print("Usernames[senderId] がnullなので、Usernames[senderId]にsenderNameを代入します。");
+                lobbyManager.Call("update_remote_player_username", senderId, senderName);
+                _scene.Usernames[senderId] = senderName;
+            }
 
             string resolvedName = !string.IsNullOrEmpty(senderName)
                 ? senderName

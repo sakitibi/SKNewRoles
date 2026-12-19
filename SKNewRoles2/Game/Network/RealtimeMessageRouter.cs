@@ -179,6 +179,7 @@ namespace SKNewRoles2.Game.Network
 								string text = payload.TryGetProperty("message", out JsonElement msgElem) ? msgElem.GetString() : string.Empty;
 								string channel = payload.TryGetProperty("channel", out JsonElement chElem) ? chElem.GetString() : "all";
 
+								string rawSenderName = Encoding.UTF8.GetString(Convert.FromBase64String(senderName));
 								string rawText = Encoding.UTF8.GetString(Convert.FromBase64String(text));
 
 								if (!string.IsNullOrWhiteSpace(rawText))

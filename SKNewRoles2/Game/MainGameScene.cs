@@ -56,6 +56,7 @@ namespace SKNewRoles2.Game
 		private FortuneTellerFT _fortuneTellerFT;
 		private WitchMagic _witchMagic;
 		internal Dictionary<string, uint> AllPlayerRoles { get; set; } = [];
+		private Node2D _lobbyManagerNode;
 
 		public RealtimeConnection Connection => _connection;
 		private readonly RealtimeConnection _connection = new();
@@ -99,7 +100,9 @@ namespace SKNewRoles2.Game
 			_bgmManager = new();
 			AddChild(_bgmManager);
 
-			_mainGameSceneChat = new(this, _connection);
+			_lobbyManagerNode = GetNode<Node2D>("LobbyManager");
+
+			_mainGameSceneChat = new(this, _connection, _lobbyManagerNode);
 
 			_uiController = new();
 			AddChild(_uiController);
@@ -263,10 +266,10 @@ namespace SKNewRoles2.Game
 
 		private void LoadUsernamesFromLobbyManager()
 		{
-			Node2D lobbyManagerNode = GetNode<Node2D>("LobbyManager");
-			if (lobbyManagerNode != null && lobbyManagerNode.HasMethod("get_remote_player_usernames"))
+			
+			if (_lobbyManagerNode != null && _lobbyManagerNode.HasMethod("get_remote_player_usernames"))
 			{
-				Godot.Collections.Dictionary usernamesDict = lobbyManagerNode.Call("get_remote_player_usernames").AsGodotDictionary();
+				Godot.Collections.Dictionary usernamesDict = _lobbyManagerNode.Call("get_remote_player_usernames").AsGodotDictionary();
 				foreach (KeyValuePair<Variant, Variant> kvp in usernamesDict)
 				{
 					string playerId = kvp.Key.ToString();
