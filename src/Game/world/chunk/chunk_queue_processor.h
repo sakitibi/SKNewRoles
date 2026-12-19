@@ -4,9 +4,9 @@
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <cstdint>
 #include <queue>
-
-#include "chunk_loader.h"
+#include "chunk_loader_types.h"
 
 namespace godot {
     class ChunkQueueProcessor {
@@ -29,7 +29,7 @@ namespace godot {
                 HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map
             );
 
-            void set_max_chunks_per_frame(int max_chunks) { max_chunks_per_frame = max_chunks; }
-            int get_max_chunks_per_frame() const { return max_chunks_per_frame; }
+            void set_max_chunks_per_frame(uint32_t max_chunks) { max_chunks_per_frame = max_chunks; }
+            uint32_t get_max_chunks_per_frame() const { return max_chunks_per_frame; }
     };
 }

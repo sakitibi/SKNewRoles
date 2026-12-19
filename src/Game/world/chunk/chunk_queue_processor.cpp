@@ -40,19 +40,27 @@ void ChunkQueueProcessor::process_queue(
     while (!completed_queue.empty() && processed_count < max_chunks_per_frame) {
         ChunkLoadData *data = completed_queue.front();
         completed_queue.pop();
+        processed_count++;
 
-        if (data) {
-            Vector2i coord = data->coord;
-            Node3D *chunk_node = ChunkLoader::create_chunk_node(coord, chunk_size, data->built_data);
-            if (chunk_node) {
-                parent_node->add_child(chunk_node);
-                loaded_chunks[coord] = chunk_node;
-                chunk_block_data_map[coord] = data->categorized_positions;
-                UtilityFunctions::print(vformat("[ChunkQueueProcessor] Chunk (%d, %d) created and added to scene (queued).", coord.x, coord.y));
-            }
-            delete data;
+        if (!data) {
+            continue;
         }
 
-        processed_count++;
+        Vector2i coord = data->coord;
+        Node3D *chunk_node = ChunkLoader::create_chunk_node(coord, chunk_size, data->built_data);
+        if (chunk_node) {
+            if (loaded_chunks.has(coord) && loaded_chunks[coord]) {
+                Node3D *old_node = loaded_chunks[coord];
+                if (old_node != chunk_node) {
+                    old_node->queue_free();
+                }
+            }
+            parent_node->add_child(chunk_node);
+            loaded_chunks[coord] = chunk_node;
+            chunk_block_data_map[coord] = data->categorized_positions;
+            UtilityFunctions::print(vformat("[ChunkQueueProcessor] Chunk (%d, %d) created and added to scene (queued).", coord.x, coord.y));
+        }
+
+        delete data;
     }
 }

@@ -101,20 +101,23 @@ void ChunkManager::_safe_preload_block_meshes() {
     UtilityFunctions::print("[ChunkManager] Preload completed successfully on main thread.");
 }
 
-void ChunkManager::_process(double delta) {
-    if (Engine::get_singleton()->is_editor_hint()) return;
-
-    queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map);
-
+void ChunkManager::_check_and_complete_initial_load() {
     if (!initial_load_complete && pending_tasks.is_empty() && queue_processor.is_queue_empty()) {
         initial_load_complete = true;
         call_deferred("verity_initial_collisions");
         UtilityFunctions::print("[ChunkManager] All pending chunk tasks finished and applied.");
     }
+}
+
+void ChunkManager::_process(double delta) {
+    if (Engine::get_singleton()->is_editor_hint()) return;
+
+    queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map);
+    _check_and_complete_initial_load();
 
     Vector3 center_pos = Vector3(0, 0, 0);
     Node3D *player = find_local_player();
-    
+
     if (player) {
         center_pos = player->get_global_position();
     } else {
@@ -133,7 +136,7 @@ void ChunkManager::_process(double delta) {
         first_update = false;
         current_chunk_coord = new_chunk_coord;
         UtilityFunctions::print(vformat("[ChunkManager] Player position updated -> Chunk Coord: (%d, %d)", new_chunk_coord.x, new_chunk_coord.y));
-        
+
         ChunkUpdater::update_chunks_around_player(this, center_pos);
     }
 }
@@ -144,7 +147,7 @@ void ChunkManager::unload_chunk(const Vector2i &coord) {
     Node3D *chunk_node = loaded_chunks[coord];
     loaded_chunks.erase(coord);
     chunk_block_data_map.erase(coord);
-    
+
     chunk_biome_data_map.erase(coord);
 
     if (chunk_node) {
@@ -176,12 +179,6 @@ void ChunkManager::_on_chunk_loaded(Variant p_userdata) {
         queue_processor.push_completed_data(data);
     } else {
         delete data;
-    }
-
-    if (!initial_load_complete && pending_tasks.is_empty() && queue_processor.is_queue_empty()) {
-        initial_load_complete = true;
-        call_deferred("verity_initial_collisions");
-        UtilityFunctions::print("[ChunkManager] All pending chunk tasks finished.");
     }
 }
 

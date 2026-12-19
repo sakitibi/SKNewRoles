@@ -7,6 +7,8 @@
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/vector3.hpp>
+#include <cmath>
+#include <utility>
 
 #include "chunk_loader.h"
 #include "chunk_queue_processor.h"
@@ -35,7 +37,7 @@ namespace godot {
             HashMap<Vector2i, Node3D *> loaded_chunks;
             HashMap<Vector2i, int64_t> pending_tasks;
             HashMap<Vector2i, HashMap<String, Vector<Vector3>>> chunk_block_data_map;
-            
+
             HashMap<Vector2i, HashMap<Vector3, String>> chunk_biome_data_map;
 
             ChunkQueueProcessor queue_processor;
@@ -43,6 +45,7 @@ namespace godot {
 
             Node3D *find_local_player();
             void _safe_preload_block_meshes();
+            void _check_and_complete_initial_load();
 
             inline std::pair<int, int> calculate_native_chunk_coord(float x, float z, float size) const {
                 return {

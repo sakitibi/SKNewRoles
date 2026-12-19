@@ -51,14 +51,8 @@ void ChunkUpdater::update_chunks_around_player(ChunkManager *manager, const Vect
         }
     }
 
-    UtilityFunctions::print(vformat("[ChunkManager] Chunk update status: requested=%d / pending=%d / loaded=%d", 
+    UtilityFunctions::print(vformat("[ChunkManager] Chunk update status: requested=%d / pending=%d / loaded=%d",
         requested, pending_tasks.size(), loaded_chunks.size()));
-
-    if (!manager->is_initial_load_complete() && pending_tasks.is_empty()) {
-        manager->set_initial_load_complete(true);
-        manager->call_deferred("verity_initial_collisions");
-        UtilityFunctions::print("[ChunkManager] Initial chunk loading completed.");
-    }
 
     auto end_time = std::chrono::high_resolution_clock::now();
     auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
