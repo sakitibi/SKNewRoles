@@ -16,6 +16,13 @@ namespace SKNewRoles2.SNRSystem.OreUI
         private static readonly Color DisabledBg = new(0.282f, 0.286f, 0.290f, 1f);
         private static readonly Color DisabledFont = new(0.55f, 0.55f, 0.56f, 1f);
 
+        // LineEdit用カラー
+        private static readonly Color LineEditNormalBg = new(0.149f, 0.153f, 0.161f, 1f);
+        private static readonly Color LineEditFocusBg = new(0.180f, 0.184f, 0.196f, 1f);
+        private static readonly Color LineEditReadOnlyBg = new(0.110f, 0.114f, 0.120f, 1f);
+        private static readonly Color LineEditPlaceholderFont = new(0.58f, 0.60f, 0.63f, 1f);
+        private static readonly Color LineEditSelectionColor = new(0.235f, 0.522f, 0.153f, 0.55f);
+
         public static void ApplyOreUiTheme(Button button, OreUiButtonVariant variant = OreUiButtonVariant.Primary)
         {
             if (button == null || !GodotObject.IsInstanceValid(button))
@@ -92,6 +99,38 @@ namespace SKNewRoles2.SNRSystem.OreUI
             button.AddThemeColorOverride("font_focus_color", Colors.White);
         }
 
+        public static void ApplyOreUiTheme(LineEdit lineEdit)
+        {
+            if (lineEdit == null || !GodotObject.IsInstanceValid(lineEdit))
+            {
+                return;
+            }
+
+            StyleBoxFlat normalStyle = CreateLineEditStyleBox(
+                bgColor: LineEditNormalBg,
+                borderColor: BorderDark
+            );
+
+            StyleBoxFlat focusStyle = CreateLineEditStyleBox(
+                bgColor: LineEditFocusBg,
+                borderColor: BorderHoverWhite
+            );
+
+            StyleBoxFlat readOnlyStyle = CreateLineEditStyleBox(
+                bgColor: LineEditReadOnlyBg,
+                borderColor: BorderDark
+            );
+
+            lineEdit.AddThemeStyleboxOverride("normal", normalStyle);
+            lineEdit.AddThemeStyleboxOverride("focus", focusStyle);
+            lineEdit.AddThemeStyleboxOverride("read_only", readOnlyStyle);
+
+            lineEdit.AddThemeColorOverride("font_color", Colors.White);
+            lineEdit.AddThemeColorOverride("font_placeholder_color", LineEditPlaceholderFont);
+            lineEdit.AddThemeColorOverride("font_uneditable_color", DisabledFont);
+            lineEdit.AddThemeColorOverride("selection_color", LineEditSelectionColor);
+        }
+
         private static StyleBoxFlat CreateOreUiStyleBox(
             Color bgColor,
             Color borderColor,
@@ -110,6 +149,24 @@ namespace SKNewRoles2.SNRSystem.OreUI
                 AntiAliasing = false,
                 ContentMarginTop = contentMarginTop,
                 ContentMarginBottom = contentMarginBottom
+            };
+        }
+
+        private static StyleBoxFlat CreateLineEditStyleBox(Color bgColor, Color borderColor)
+        {
+            return new StyleBoxFlat
+            {
+                BgColor = bgColor,
+                BorderWidthLeft = 3,
+                BorderWidthTop = 3,
+                BorderWidthRight = 3,
+                BorderWidthBottom = 3,
+                BorderColor = borderColor,
+                AntiAliasing = false,
+                ContentMarginLeft = 10f,
+                ContentMarginRight = 10f,
+                ContentMarginTop = 6f,
+                ContentMarginBottom = 6f
             };
         }
     }
