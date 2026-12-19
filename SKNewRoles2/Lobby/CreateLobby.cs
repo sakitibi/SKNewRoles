@@ -2,6 +2,7 @@ using Godot;
 using System;
 using System.Text;
 using SKNewRoles2.SessionManagerSystem;
+using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.Lobby
 {
@@ -11,6 +12,7 @@ namespace SKNewRoles2.Lobby
         private Button _confirmButton;
         private Button _cancelButton;
         private Label _statusLabel;
+        private OreUIButtonAnimation _buttonAnimation;
 
         private const string AllowedChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
         public override void _Ready()
@@ -19,10 +21,17 @@ namespace SKNewRoles2.Lobby
             _confirmButton = GetNode<Button>("MarginContainer/VBoxContainer/Panel/VBoxContainer/ConfirmButton");
             _cancelButton = GetNode<Button>("MarginContainer/VBoxContainer/Panel/VBoxContainer/CancelButton");
             _statusLabel = GetNode<Label>("MarginContainer/VBoxContainer/Panel/VBoxContainer/StatusLabel");
+            _buttonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
 
             _confirmButton.Pressed += OnConfirmButtonPressed;
             _cancelButton.Pressed += OnCancelButtonPressed;
             _lobbyNameInput.TextChanged += OnLobbyNameChanged;
+            
+            _buttonAnimation.SetupButtonAnimation(_confirmButton);
+            _buttonAnimation.SetupButtonAnimation(_cancelButton);
+
+            OreUiThemeHelper.ApplyOreUiTheme(_confirmButton, OreUiButtonVariant.Primary);
+            OreUiThemeHelper.ApplyOreUiTheme(_cancelButton, OreUiButtonVariant.Destructive);
 
             _statusLabel.Text = "";
             _confirmButton.Disabled = true;
