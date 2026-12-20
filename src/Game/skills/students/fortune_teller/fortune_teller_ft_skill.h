@@ -21,7 +21,7 @@ namespace godot {
             std::unordered_set<uint32_t> _mod_werewolf_faction_ids;
             Dictionary _custom_side_keys;
 
-            bool is_werewolf_side_for_mod(uint32_t role_id, uint32_t faction_id) const;
+            bool is_werewolf_side_for_mod(uint32_t role_id) const;
             String resolve_side_key_for_mod(uint32_t role_id, uint32_t faction_id, bool is_werewolf_side) const;
             String resolve_side_label_for_mod(const String &side_key, uint32_t role_id, bool is_werewolf_side) const;
 

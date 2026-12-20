@@ -89,8 +89,8 @@ Dictionary FortuneTellerFTSkill::evaluate_fortune(
     uint32_t role_id,
     uint32_t faction_id
 ) {
-    UtilityFunctions::print(vformat("[fortune_teller_ft_skill] fortune_telling target_id: %s", target_user_id));
-    const bool is_werewolf_side = is_werewolf_side_for_mod(role_id, faction_id);
+    UtilityFunctions::print(vformat("[fortune_teller_ft_skill] fortune_telling target_role_id: %s", role_id));
+    const bool is_werewolf_side = is_werewolf_side_for_mod(role_id);
     const String side_key = resolve_side_key_for_mod(role_id, faction_id, is_werewolf_side);
     const String side_label = resolve_side_label_for_mod(side_key, role_id, is_werewolf_side);
 
@@ -167,14 +167,11 @@ void FortuneTellerFTSkill::clear_custom_side_keys() {
     _custom_side_keys.clear();
 }
 
-bool FortuneTellerFTSkill::is_werewolf_side_for_mod(uint32_t role_id, uint32_t faction_id) const {
+bool FortuneTellerFTSkill::is_werewolf_side_for_mod(uint32_t role_id) const {
     if (role_id == 1u) {
         return true;
     }
     if (_mod_werewolf_role_ids.find(role_id) != _mod_werewolf_role_ids.end()) {
-        return true;
-    }
-    if (_mod_werewolf_faction_ids.find(faction_id) != _mod_werewolf_faction_ids.end()) {
         return true;
     }
     return false;
