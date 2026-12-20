@@ -6,7 +6,6 @@ using SKNewRoles2.Lobby.JOIN.Services.Realtime;
 using SKNewRoles2.Lobby.UI;
 using SKNewRoles2.Game.BGM;
 using SKNewRoles2.SessionManagerSystem;
-using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.Lobby
 {

@@ -101,6 +101,7 @@ set(SOURCES
     src/Game/hotbar.cpp
     src/Game/combat_registry.cpp
     src/Game/victory_manager.cpp
+    src/Game/oreui_slider.cpp
     src/Game/skills/students/fortune_teller/fortune_teller_ft_skill.cpp
     src/Game/skills/witch/witch/witch_magic.cpp
     src/Lobby/lobby_manager.cpp

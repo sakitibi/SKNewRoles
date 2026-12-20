@@ -22,6 +22,8 @@ namespace SKNewRoles2.SNRSystem.OreUI
         private static readonly Color LineEditReadOnlyBg = new(0.110f, 0.114f, 0.120f, 1f);
         private static readonly Color LineEditPlaceholderFont = new(0.58f, 0.60f, 0.63f, 1f);
         private static readonly Color LineEditSelectionColor = new(0.235f, 0.522f, 0.153f, 0.55f);
+        // Panel用カラー
+        private static readonly Color PanelBg = new(0.165f, 0.169f, 0.176f, 0.96f);
 
         public static void ApplyOreUiTheme(Button button, OreUiButtonVariant variant = OreUiButtonVariant.Primary)
         {
@@ -129,6 +131,31 @@ namespace SKNewRoles2.SNRSystem.OreUI
             lineEdit.AddThemeColorOverride("font_placeholder_color", LineEditPlaceholderFont);
             lineEdit.AddThemeColorOverride("font_uneditable_color", DisabledFont);
             lineEdit.AddThemeColorOverride("selection_color", LineEditSelectionColor);
+        }
+
+        public static void ApplyOreUiThemePanel(Panel panel)
+        {
+            if (panel == null || !GodotObject.IsInstanceValid(panel))
+            {
+                return;
+            }
+
+            StyleBoxFlat panelStyle = new()
+            {
+                BgColor = PanelBg,
+                BorderWidthLeft = 3,
+                BorderWidthTop = 3,
+                BorderWidthRight = 3,
+                BorderWidthBottom = 6,
+                BorderColor = BorderDark,
+                AntiAliasing = false,
+                ContentMarginLeft = 16f,
+                ContentMarginRight = 16f,
+                ContentMarginTop = 16f,
+                ContentMarginBottom = 16f
+            };
+
+            panel.AddThemeStyleboxOverride("panel", panelStyle);
         }
 
         private static StyleBoxFlat CreateOreUiStyleBox(
