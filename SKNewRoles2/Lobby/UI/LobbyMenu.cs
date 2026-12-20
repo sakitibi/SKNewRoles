@@ -34,7 +34,7 @@ namespace SKNewRoles2.Lobby.UI
 			PrivacyToggleButton = GetNode<Button>("CanvasLayer/PrivacyToggleButton");
 			LeaveButton = GetNode<Button>("CanvasLayer/LeaveButton");
 			StartGameButton = GetNode<Button>("CanvasLayer/StartGameButton");
-			RoleAssignButton = GetNode<Button>("CanvasLayer/RoleAssignButton");
+			RoleAssignButton = GetNode<Button>("CanvasLayer/RoleAssignSettingButton");
 			_oreUIButtonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
 
 			_oreUIButtonAnimation.SetupButtonAnimation(PrivacyToggleButton);
