@@ -116,6 +116,14 @@ namespace SKNewRoles2.Game.Skill.Students.FortuneTeller
             string sideLabel = evalResult.TryGetValue("side_label", out Variant labelVal) && !string.IsNullOrEmpty(labelVal.ToString())
                 ? labelVal.ToString()
                 : (isWerewolfSide ? "人狼" : "生徒");
+            if (sideLabel == "Werewolf")
+            {
+                sideLabel = "人狼";
+            }
+            else if (sideLabel == "Students")
+            {
+                sideLabel = "生徒";
+            }
 
             string summary = $"{displayName}さんは{sideLabel}です。";
             evalResult["summary"] = summary;
