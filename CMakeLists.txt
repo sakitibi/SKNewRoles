@@ -71,6 +71,8 @@ set(SOURCES
     src/Game/world/chunk/chunk_veritier.cpp
     src/Game/world/chunk/player_finder.cpp
     src/Game/world/chunk/chunk_loader_gpu.cpp
+    src/Game/world/chunk/chunk_biome_query.cpp
+    src/Game/world/chunk/chunk_range_replacer.cpp
     src/Game/world/chunk/builders/chunk_data_parser.cpp
     src/Game/world/chunk/builders/chunk_mesh_builder_new.cpp
     src/Game/world/chunk/builders/block_surface_emitter.cpp

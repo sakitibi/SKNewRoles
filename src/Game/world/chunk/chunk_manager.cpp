@@ -5,6 +5,8 @@
 #include "chunk_block_editor.h"
 #include "player_finder.h"
 #include "chunk_updater.h"
+#include "chunk_biome_query.h"
+#include "chunk_range_replacer.h"
 #include "../../../Blocks/block_mesh_cache.h"
 
 #include <godot_cpp/core/object.hpp>
@@ -49,6 +51,12 @@ void ChunkManager::_bind_methods() {
 
     ClassDB::bind_method(D_METHOD("is_initial_load_complete"), &ChunkManager::is_initial_load_complete);
     ClassDB::bind_method(D_METHOD("verity_initial_collisions"), &ChunkManager::verity_initial_collisions);
+
+    ClassDB::bind_method(
+        D_METHOD("replace_blocks_in_range", "min_pos", "max_pos", "target_block"),
+        &ChunkManager::replace_blocks_in_range,
+        DEFVAL("stone")
+    );
 
     ClassDB::bind_method(D_METHOD("spawn_falling_block", "spawn_pos", "block_type"), &ChunkManager::spawn_falling_block, DEFVAL("stone"));
     ClassDB::bind_method(D_METHOD("_on_block_landed", "land_pos", "block_type"), &ChunkManager::_on_block_landed);
@@ -166,27 +174,30 @@ void ChunkManager::unload_chunk(const Vector2i &coord) {
 }
 
 Dictionary ChunkManager::get_current_chunk_block_biomes() {
-    Dictionary result;
-
     Vector3 center_pos = Vector3(0.0f, 0.0f, 0.0f);
-    Node3D *player = find_local_player();
-    if (player) {
+    if (Node3D *player = find_local_player()) {
         center_pos = player->get_global_position();
     }
+    return ChunkBiomeQuery::get_chunk_block_biomes(center_pos, chunk_size, chunk_biome_data_map);
+}
 
-    auto [native_x, native_z] = calculate_native_chunk_coord(center_pos.x, center_pos.z, chunk_size);
-    Vector2i target_coord = Vector2i(native_x, native_z);
+void ChunkManager::replace_blocks_in_range(const Vector3 &min_pos, const Vector3 &max_pos, const String &target_block) {
+    ChunkRangeReplacer::replace_blocks_in_range(
+        min_pos,
+        max_pos,
+        target_block,
+        chunk_size,
+        persistent_block_overrides,
+        chunk_block_data_map
+    );
+}
 
-    const HashMap<Vector3, String> *biome_map = chunk_biome_data_map.getptr(target_coord);
-    if (!biome_map) {
-        return result;
-    }
-
-    for (const KeyValue<Vector3, String> &entry : *biome_map) {
-        result[entry.key] = entry.value;
-    }
-
-    return result;
+void ChunkManager::_apply_persistent_overrides_to_chunk(const Vector2i &coord) {
+    ChunkRangeReplacer::apply_overrides_to_chunk(
+        coord,
+        persistent_block_overrides,
+        chunk_block_data_map
+    );
 }
 
 void ChunkManager::_async_load_task(Variant p_userdata) {

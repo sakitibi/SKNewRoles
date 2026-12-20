@@ -148,7 +148,7 @@ namespace SKNewRoles2.Lobby
 			{
 				if (_cppLobbyManager.HasMethod("update_remote_player_skin"))
 				{
-					var godotDict = new Godot.Collections.Dictionary<string, string>();
+					Godot.Collections.Dictionary<string, string> godotDict = [];
 					foreach (KeyValuePair<string, string> kvp in skinPresets)
 					{
 						godotDict[kvp.Key] = kvp.Value;

@@ -48,6 +48,9 @@ namespace godot {
             void _safe_preload_block_meshes();
             void _check_and_complete_initial_load();
 
+            HashMap<Vector2i, HashMap<Vector3, String>> persistent_block_overrides;
+            void _apply_persistent_overrides_to_chunk(const Vector2i &coord);
+
             inline std::pair<int, int> calculate_native_chunk_coord(float x, float z, float size) const {
                 return {
                     static_cast<int>(std::floor(x / size)),
@@ -80,6 +83,7 @@ namespace godot {
             HashMap<Vector2i, HashMap<Vector3, String>> &get_chunk_biome_data_map() { return chunk_biome_data_map; }
 
             Dictionary get_current_chunk_block_biomes();
+            void replace_blocks_in_range(const Vector3 &min_pos, const Vector3 &max_pos, const String &target_block = "stone");
 
             void unload_chunk(const Vector2i &coord);
 
