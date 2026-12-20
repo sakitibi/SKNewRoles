@@ -3,6 +3,7 @@
 [ext_resource type="FontFile" uid="uid://br5t7n57fruc7" path="res://Fonts/UDDigiKyokashoProN-Regular.ttf" id="1_6pedr"]
 [ext_resource type="Script" uid="uid://b3h26jrtp4vu" path="res://SKNewRoles2/Lobby/UI/LobbyMenu.cs" id="1_syfuq"]
 [ext_resource type="FontFile" uid="uid://bcuxsq3rxn1b4" path="res://Fonts/UDDigiKyokashoProN-Bold.ttf" id="2_syfuq"]
+[ext_resource type="Script" uid="uid://bbgqhj7l377hq" path="res://SKNewRoles2/System/OreUI/OreUIButtonAnimation.cs" id="4_s2c3o"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_s2c3o"]
 bg_color = Color(0, 0.6666667, 0.5921569, 1)
@@ -81,3 +82,6 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_ma218")
 theme_override_styles/hover = SubResource("StyleBoxFlat_idohh")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_0iane")
 text = "開始"
+
+[node name="ButtonAnimation" type="Node2D" parent="." unique_id=864087897]
+script = ExtResource("4_s2c3o")

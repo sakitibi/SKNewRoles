@@ -20,7 +20,6 @@
 [ext_resource type="StyleBox" uid="uid://dvcomf0c4jxtq" path="res://Resources/Themes/slot_normal_style.tres" id="14_7yt2m"]
 [ext_resource type="StyleBox" uid="uid://cg3im1pa6ex1u" path="res://Resources/Themes/slot_selected_style.tres" id="15_f3uto"]
 [ext_resource type="Script" uid="uid://xlntletcndko" path="res://SKNewRoles2/Game/UI/ChatUI.cs" id="20_hvat2"]
-[ext_resource type="Script" uid="uid://bbgqhj7l377hq" path="res://SKNewRoles2/System/OreUI/OreUIButtonAnimation.cs" id="21_2l7fd"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_6ylr1"]
 sky_top_color = Color(0.4627451, 0.67058825, 1, 1)
@@ -602,6 +601,3 @@ text = "60"
 [node name="LobbyManager" type="LobbyManager" parent="." unique_id=559521719]
 
 [node name="FortuneTellerFTSkill" type="FortuneTellerFTSkill" parent="." unique_id=335562021]
-
-[node name="ButtonAnimation" type="Node2D" parent="." unique_id=1103436891]
-script = ExtResource("21_2l7fd")

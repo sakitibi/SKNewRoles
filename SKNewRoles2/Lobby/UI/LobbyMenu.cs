@@ -19,7 +19,7 @@ namespace SKNewRoles2.Lobby.UI
 
 		private RoomUI _roomUI;
 		private LobbyRoom _lobbyRoom;
-        private OreUIButtonAnimation _oreUIButtonAnimation;
+		private OreUIButtonAnimation _oreUIButtonAnimation;
 		private bool _isLobbyInitialized = false;
 
 		public override void _Ready()
@@ -28,7 +28,7 @@ namespace SKNewRoles2.Lobby.UI
 			PrivacyToggleButton = GetNode<Button>("CanvasLayer/PrivacyToggleButton");
 			LeaveButton = GetNode<Button>("CanvasLayer/LeaveButton");
 			StartGameButton = GetNode<Button>("CanvasLayer/StartGameButton");
-            _oreUIButtonAnimation = GetTree().Root.GetNode<OreUIButtonAnimation>("ButtonAnimation");
+			_oreUIButtonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
 
 			_oreUIButtonAnimation.SetupButtonAnimation(PrivacyToggleButton);
 			_oreUIButtonAnimation.SetupButtonAnimation(LeaveButton);
