@@ -79,6 +79,8 @@ namespace godot {
             HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &get_chunk_block_data_map() { return chunk_block_data_map; }
             HashMap<Vector2i, HashMap<Vector3, String>> &get_chunk_biome_data_map() { return chunk_biome_data_map; }
 
+            Dictionary get_current_chunk_block_biomes();
+
             void unload_chunk(const Vector2i &coord);
 
             void set_chunk_size(float p_size);

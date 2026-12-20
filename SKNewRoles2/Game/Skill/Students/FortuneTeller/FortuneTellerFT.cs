@@ -102,6 +102,7 @@ namespace SKNewRoles2.Game.Skill.Students.FortuneTeller
             Godot.Collections.Dictionary evalResult = skillCpp.Call(
                 "evaluate_fortune",
                 targetUserId,
+                scene.Usernames[targetUserId],
                 roleId,
                 factionId
             ).AsGodotDictionary();

@@ -16,6 +16,12 @@ namespace SKNewRoles2.Game.BGM
         private bool _isStopping = false;
         private bool _isLoop = true;
         private int _generation = 0;
+        private bool _isPaused = false;
+        public bool IsPaused =>
+            _isPaused &&
+            _bgmPlayer != null &&
+            IsInstanceValid(_bgmPlayer) &&
+            _bgmPlayer.StreamPaused;
 
         public List<string> BgmPaths { get; set; } =
         [
@@ -155,6 +161,42 @@ namespace SKNewRoles2.Game.BGM
                     GD.Print("🎵 [BGMManager] BGMを停止しました。");
                 }
                 _bgmPlayer.Stream = null;
+            }
+        }
+
+        public void PauseBgm()
+        {
+            if (_bgmPlayer != null && IsInstanceValid(_bgmPlayer) && _bgmPlayer.Playing && !_bgmPlayer.StreamPaused)
+            {
+                _bgmPlayer.StreamPaused = true;
+                _isPaused = true;
+                GD.Print("⏸️ [BGMManager] BGMを一時停止しました。");
+            }
+        }
+
+        public void ResumeBgm()
+        {
+            _isPaused = false;
+            if (_bgmPlayer != null && IsInstanceValid(_bgmPlayer))
+            {
+                _bgmPlayer.StreamPaused = false;
+                if (!_isStopping && _bgmPlayer.Stream != null && !_bgmPlayer.Playing)
+                {
+                    _bgmPlayer.Play();
+                }
+                GD.Print("▶️ [BGMManager] BGMを再開しました。");
+            }
+        }
+
+        public void TogglePauseBgm()
+        {
+            if (IsPaused)
+            {
+                ResumeBgm();
+            }
+            else
+            {
+                PauseBgm();
             }
         }
 

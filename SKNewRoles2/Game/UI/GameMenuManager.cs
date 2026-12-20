@@ -1,11 +1,19 @@
 using Godot;
+using SKNewRoles2.Game.BGM;
 using SKNewRoles2.Game.Network;
 using SKNewRoles2.Game.Player;
 using SKNewRoles2.Lobby.UI;
 
 namespace SKNewRoles2.Game.UI
 {
-    public class GameMenuManager(MainGameScene gameScene, PackedScene menuScene, MainGamePlayerHandler playerHandler, RealtimeConnection connection, string myUserId)
+    public class GameMenuManager(
+        MainGameScene gameScene,
+        PackedScene menuScene,
+        MainGamePlayerHandler playerHandler,
+        RealtimeConnection connection,
+        string myUserId,
+        BGMManager bgmManager
+    )
     {
         private Control _activeMenuInstance;
 
@@ -65,6 +73,7 @@ namespace SKNewRoles2.Game.UI
             {
                 _activeMenuInstance.Visible = true;
                 Input.MouseMode = Input.MouseModeEnum.Visible;
+                bgmManager.PauseBgm();
                 
                 if (playerHandler?.MyPlayerInstance != null)
                 {
@@ -80,6 +89,7 @@ namespace SKNewRoles2.Game.UI
             DestroyMenu();
 
             Input.MouseMode = Input.MouseModeEnum.Captured;
+            bgmManager.ResumeBgm();
             if (playerHandler?.MyPlayerInstance != null)
             {
                 playerHandler.MyPlayerInstance.Call("set_movement_enabled", true);

@@ -60,6 +60,7 @@ namespace SKNewRoles2.Game
 
 		public RealtimeConnection Connection => _connection;
 		private readonly RealtimeConnection _connection = new();
+		public Godot.Collections.Dictionary CurrentChunkBlockBiomes { get; private set; } = [];
 
 		public int CurrentHp { get; set; } = 20;
 		public int MaxHp { get; set; } = 20;
@@ -136,7 +137,7 @@ namespace SKNewRoles2.Game
 				}));
 			}
 
-			_menuManager = new(this, _menuScene, _playerHandler, _connection, myId);
+			_menuManager = new(this, _menuScene, _playerHandler, _connection, myId, _bgmManager);
 			_victoryHandler = new(this, _connection, _menuManager, _playerHandler);
 			_victoryHandler.Initialize();
 
@@ -262,6 +263,7 @@ namespace SKNewRoles2.Game
 			_ = _uiHandler?.UpdateHungerUIFromPlayer();
 
 			_playerTransformSyncHandler?.ProcessMovementSync();
+			UpdateCurrentChunkBlockBiomes();
 		}
 
 		private void LoadUsernamesFromLobbyManager()
@@ -282,6 +284,30 @@ namespace SKNewRoles2.Game
 			{
 				GD.Print("⚠️ [MainGameScene] LobbyManager が見つからないか、メソッドが存在しません。");
 			}
+		}
+
+		public void UpdateCurrentChunkBlockBiomes()
+		{
+			if (_chunkManagerCpp != null && IsInstanceValid(_chunkManagerCpp) && _chunkManagerCpp.HasMethod("get_current_chunk_block_biomes"))
+			{
+				CurrentChunkBlockBiomes = _chunkManagerCpp.Call("get_current_chunk_block_biomes").AsGodotDictionary();
+			}
+			else
+			{
+				CurrentChunkBlockBiomes = [];
+			}
+		}
+
+		public string GetBiomeAt(Vector3 targetPos)
+		{
+			UpdateCurrentChunkBlockBiomes();
+
+			if (CurrentChunkBlockBiomes.TryGetValue(targetPos, out Variant biomeVal))
+			{
+				return biomeVal.ToString();
+			}
+
+			return string.Empty;
 		}
 
 		public static string GetMyUserId()

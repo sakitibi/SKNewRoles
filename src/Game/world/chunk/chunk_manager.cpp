@@ -56,6 +56,8 @@ void ChunkManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("_async_load_task", "p_userdata"), &ChunkManager::_async_load_task);
     ClassDB::bind_method(D_METHOD("_on_chunk_loaded", "p_userdata"), &ChunkManager::_on_chunk_loaded);
     ClassDB::bind_method(D_METHOD("_safe_preload_block_meshes"), &ChunkManager::_safe_preload_block_meshes);
+
+    ClassDB::bind_method(D_METHOD("get_current_chunk_block_biomes"), &ChunkManager::get_current_chunk_block_biomes);
 }
 
 ChunkManager::ChunkManager() {}
@@ -161,6 +163,30 @@ void ChunkManager::unload_chunk(const Vector2i &coord) {
         chunk_node->queue_free();
     }
     UtilityFunctions::print(vformat("[ChunkManager] Chunk (%d, %d) unloaded.", coord.x, coord.y));
+}
+
+Dictionary ChunkManager::get_current_chunk_block_biomes() {
+    Dictionary result;
+
+    Vector3 center_pos = Vector3(0.0f, 0.0f, 0.0f);
+    Node3D *player = find_local_player();
+    if (player) {
+        center_pos = player->get_global_position();
+    }
+
+    auto [native_x, native_z] = calculate_native_chunk_coord(center_pos.x, center_pos.z, chunk_size);
+    Vector2i target_coord = Vector2i(native_x, native_z);
+
+    const HashMap<Vector3, String> *biome_map = chunk_biome_data_map.getptr(target_coord);
+    if (!biome_map) {
+        return result;
+    }
+
+    for (const KeyValue<Vector3, String> &entry : *biome_map) {
+        result[entry.key] = entry.value;
+    }
+
+    return result;
 }
 
 void ChunkManager::_async_load_task(Variant p_userdata) {
