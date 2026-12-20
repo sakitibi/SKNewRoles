@@ -45,6 +45,7 @@ namespace SKNewRoles2.Lobby.UI
 		private bool _isReady;
 
 		public event Action<Dictionary<uint, int>> OnRoleSettingsSaved;
+		public event Action CloseRequested;
 
 		public Dictionary<uint, int> CurrentRoleAssignments { get; private set; } = new()
 		{
@@ -352,6 +353,10 @@ namespace SKNewRoles2.Lobby.UI
 			{
 				OnRoleSettingsSaved?.Invoke(CurrentRoleAssignments);
 			}
+
+			CloseRequested?.Invoke();
+			Visible = false;
+			QueueFree();
 		}
 	}
 }

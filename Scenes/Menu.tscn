@@ -2,6 +2,7 @@
 
 [ext_resource type="FontFile" uid="uid://br5t7n57fruc7" path="res://Fonts/UDDigiKyokashoProN-Regular.ttf" id="1_6pedr"]
 [ext_resource type="Script" uid="uid://b3h26jrtp4vu" path="res://SKNewRoles2/Lobby/UI/LobbyMenu.cs" id="1_syfuq"]
+[ext_resource type="PackedScene" uid="uid://xt15rybk84cj" path="res://Scenes/RoleAssignSettingUI.tscn" id="2_ma218"]
 [ext_resource type="FontFile" uid="uid://bcuxsq3rxn1b4" path="res://Fonts/UDDigiKyokashoProN-Bold.ttf" id="2_syfuq"]
 [ext_resource type="Script" uid="uid://bbgqhj7l377hq" path="res://SKNewRoles2/System/OreUI/OreUIButtonAnimation.cs" id="4_s2c3o"]
 
@@ -36,6 +37,7 @@ corner_radius_bottom_left = 30
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("1_syfuq")
+_roleAssignSettingScene = ExtResource("2_ma218")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=941802121]
 
@@ -82,6 +84,15 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_ma218")
 theme_override_styles/hover = SubResource("StyleBoxFlat_idohh")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_0iane")
 text = "開始"
+
+[node name="RoleAssignSettingButton" type="Button" parent="CanvasLayer" unique_id=871769825]
+offset_left = 126.0
+offset_top = 390.0
+offset_right = 614.0
+offset_bottom = 484.0
+theme_override_fonts/font = ExtResource("1_6pedr")
+theme_override_font_sizes/font_size = 60
+text = "役職アサイン設定"
 
 [node name="ButtonAnimation" type="Node2D" parent="." unique_id=864087897]
 script = ExtResource("4_s2c3o")

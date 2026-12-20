@@ -4,6 +4,7 @@
 [ext_resource type="FontFile" uid="uid://br5t7n57fruc7" path="res://Fonts/UDDigiKyokashoProN-Regular.ttf" id="2_67ex4"]
 [ext_resource type="PackedScene" uid="uid://cxksvslgxwdtw" path="res://Scenes/Menu.tscn" id="2_tm6sf"]
 [ext_resource type="PackedScene" uid="uid://da4etnx7lybvw" path="res://Scenes/Prefabs/Blocks/Stone/Stone.tscn" id="3_6h38u"]
+[ext_resource type="PackedScene" uid="uid://xt15rybk84cj" path="res://Scenes/RoleAssignSettingUI.tscn" id="3_btpec"]
 [ext_resource type="PackedScene" uid="uid://m6hx5x2hhw1o" path="res://Scenes/Prefabs/Blocks/GrassBlock.tscn" id="3_yf6jr"]
 [ext_resource type="Script" uid="uid://c4sucmv0tl32g" path="res://SKNewRoles2/Lobby/LobbyBridge.cs" id="6_67ex4"]
 [ext_resource type="PackedScene" uid="uid://6llaatunfapt" path="res://Scenes/Prefabs/Player.tscn" id="6_tm6sf"]
@@ -25,6 +26,7 @@ ambient_light_energy = 0.45
 [node name="LobbyRoom3d" type="Node3D" unique_id=1488161932]
 script = ExtResource("1_me3y1")
 _lobbyMenuScene = ExtResource("2_tm6sf")
+_roleAssignSettingScene = ExtResource("3_btpec")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1093374520]
 environment = SubResource("Environment_0iane")

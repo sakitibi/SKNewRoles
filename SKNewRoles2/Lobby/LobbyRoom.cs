@@ -14,6 +14,7 @@ namespace SKNewRoles2.Lobby
 		internal Label RoomInfoLabel;
 
 		[Export] private PackedScene _lobbyMenuScene;
+		[Export] private PackedScene _roleAssignSettingScene;
 
 		internal Dictionary<string, Node3D> _otherPlayers = [];
 		private readonly Dictionary<string, Dictionary<string, string>> _remotePlayerSkins = [];
@@ -25,6 +26,7 @@ namespace SKNewRoles2.Lobby
 		private LobbyPlayerSkinSyncHandler _skinSyncHandler;
 		private LobbyMenuManager _menuManager;
 		private RoomUI _roomUIInstance;
+		private RoleAssignSettingUI _roleAssignUI;
 		internal bool _isTransitioning = false;
 		private bool _eventsRegistered = false;
 		private readonly BGMManager _bgmManager = new();
@@ -99,6 +101,7 @@ namespace SKNewRoles2.Lobby
 
 			try
 			{
+				CloseRoleAssignSettingUI();
 				_menuManager?.DestroyMenu(_roomUIInstance);
 
 				await LobbyCountdownManager.StartCountdownAndTransitionAsync(
@@ -152,7 +155,7 @@ namespace SKNewRoles2.Lobby
 				if (IsInstanceValid(playerNode))
 				{
 					playerNode.QueueFree();
-			}
+				}
 				_otherPlayers.Remove(playerId);
 			}
 
@@ -166,7 +169,7 @@ namespace SKNewRoles2.Lobby
 		{
 			if (string.IsNullOrEmpty(playerId) || string.IsNullOrEmpty(username)) return;
 
-			Node lobbyManagerNode = GetNode<Node>("LobbyManager");
+			Node lobbyManagerNode = GetNodeOrNull<Node>("LobbyManager");
 
 			if (lobbyManagerNode != null && lobbyManagerNode.HasMethod("update_remote_player_username"))
 			{
@@ -175,6 +178,53 @@ namespace SKNewRoles2.Lobby
 			else
 			{
 				GD.PrintErr($"⚠️ [OnPlayerUsernameReceived] LobbyManager が見つからないためユーザー名を保存できません: {playerId} -> {username}");
+			}
+		}
+
+		private void ShowRoleAssignSettingUI()
+		{
+			if (_roleAssignUI == null || !IsInstanceValid(_roleAssignUI))
+			{
+				_roleAssignUI = _roleAssignSettingScene != null
+					? _roleAssignSettingScene.Instantiate<RoleAssignSettingUI>()
+					: new();
+
+				_roleAssignUI.CloseRequested += OnRoleAssignUIClosed;
+				_roleAssignUI.TreeExited += OnRoleAssignUIClosed;
+				GetTree()?.CurrentScene?.AddChild(_roleAssignUI);
+			}
+
+			_roleAssignUI.Visible = true;
+		}
+
+		private void CloseRoleAssignSettingUI()
+		{
+			if (_roleAssignUI == null) return;
+
+			_roleAssignUI.CloseRequested -= OnRoleAssignUIClosed;
+			_roleAssignUI.TreeExited -= OnRoleAssignUIClosed;
+
+			if (IsInstanceValid(_roleAssignUI))
+			{
+				_roleAssignUI.QueueFree();
+			}
+
+			_roleAssignUI = null;
+		}
+
+		private void OnRoleAssignUIClosed()
+		{
+			if (_roleAssignUI != null)
+			{
+				_roleAssignUI.CloseRequested -= OnRoleAssignUIClosed;
+				_roleAssignUI.TreeExited -= OnRoleAssignUIClosed;
+				_roleAssignUI = null;
+			}
+
+			if (IsInstanceValid(this) && LobbyMenu.isLobby && !_isTransitioning)
+			{
+				_menuManager?.ToggleMenu(_roomUIInstance);
+				Input.MouseMode = Input.MouseModeEnum.Visible;
 			}
 		}
 
@@ -188,6 +238,8 @@ namespace SKNewRoles2.Lobby
 
 		private async void CleanupEvents()
 		{
+			CloseRoleAssignSettingUI();
+
 			if (!_eventsRegistered) return;
 			_eventsRegistered = false;
 

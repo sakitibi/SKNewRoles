@@ -12,37 +12,47 @@ namespace SKNewRoles2.Lobby.UI
 	{
 		public event Action ResumeRequested;
 
+		[Export] private PackedScene _roleAssignSettingScene;
+
 		public Button PrivacyToggleButton;
 		public Button LeaveButton;
 		public Button StartGameButton;
+		public Button RoleAssignButton;
 		internal static bool isLobby = false;
 
 		private RoomUI _roomUI;
 		private LobbyRoom _lobbyRoom;
+		private CanvasLayer _canvasLayer;
 		private OreUIButtonAnimation _oreUIButtonAnimation;
+		private RoleAssignSettingUI _roleAssignUI;
 		private bool _isLobbyInitialized = false;
 
 		public override void _Ready()
 		{
 			GD.Print("🖥️ [LobbyMenu] メニューシーンが _Ready になりました。");
+			_canvasLayer = GetNode<CanvasLayer>("CanvasLayer");
 			PrivacyToggleButton = GetNode<Button>("CanvasLayer/PrivacyToggleButton");
 			LeaveButton = GetNode<Button>("CanvasLayer/LeaveButton");
 			StartGameButton = GetNode<Button>("CanvasLayer/StartGameButton");
+			RoleAssignButton = GetNode<Button>("CanvasLayer/RoleAssignButton");
 			_oreUIButtonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
 
 			_oreUIButtonAnimation.SetupButtonAnimation(PrivacyToggleButton);
 			_oreUIButtonAnimation.SetupButtonAnimation(LeaveButton);
 			_oreUIButtonAnimation.SetupButtonAnimation(StartGameButton);
+			_oreUIButtonAnimation.SetupButtonAnimation(RoleAssignButton);
 
 			OreUiThemeHelper.ApplyOreUiTheme(PrivacyToggleButton, OreUiButtonVariant.Destructive);
 			OreUiThemeHelper.ApplyOreUiTheme(LeaveButton, OreUiButtonVariant.Destructive);
 			OreUiThemeHelper.ApplyOreUiTheme(StartGameButton, OreUiButtonVariant.Primary);
+			OreUiThemeHelper.ApplyOreUiTheme(RoleAssignButton, OreUiButtonVariant.Secondary);
 
 			Input.MouseMode = Input.MouseModeEnum.Visible;
 			if (!isLobby)
 			{
 				if (PrivacyToggleButton != null) PrivacyToggleButton?.Disabled = true;
 				if (StartGameButton != null) StartGameButton?.Disabled = true;
+				if (RoleAssignButton != null) RoleAssignButton?.Disabled = true;
 			}
 		}
 
@@ -67,7 +77,7 @@ namespace SKNewRoles2.Lobby.UI
 			{
 				if (PrivacyToggleButton != null && _roomUI != null)
 				{
-					PrivacyToggleButton.Pressed += _roomUI.OnPrivacyToggleButtonPressed;
+					PrivacyToggleButton?.Pressed += _roomUI.OnPrivacyToggleButtonPressed;
 				}
 
 				if (StartGameButton != null)
@@ -78,6 +88,11 @@ namespace SKNewRoles2.Lobby.UI
 				if (LeaveButton != null)
 				{
 					LeaveButton?.Pressed += OnLeaveButtonPressed;
+				}
+
+				if (RoleAssignButton != null)
+				{
+					RoleAssignButton?.Pressed += OnRoleAssignButtonPressed;
 				}
 
 				_isLobbyInitialized = true;
@@ -95,6 +110,12 @@ namespace SKNewRoles2.Lobby.UI
 				StartGameButton.Disabled = !isHost;
 			}
 
+			if (RoleAssignButton != null)
+			{
+				RoleAssignButton.Visible = true;
+				RoleAssignButton.Disabled = !isHost;
+			}
+
 			if (LeaveButton != null)
 			{
 				LeaveButton.Visible = true;
@@ -104,6 +125,63 @@ namespace SKNewRoles2.Lobby.UI
 			if (_roomUI != null && SessionManager.Instance != null)
 			{
 				_ = _roomUI.UpdatePrivacyButtonVisual(SessionManager.Instance.IsPublic);
+			}
+		}
+
+		private void OnRoleAssignButtonPressed()
+		{
+			bool isHost = SessionManager.Instance != null && SessionManager.Instance.IsHost;
+			if (!isLobby || !isHost || (RoleAssignButton != null && RoleAssignButton.Disabled))
+			{
+				GD.Print("⚠️ [LobbyMenu] 役職設定画面を開く条件を満たしていません。");
+				return;
+			}
+
+			SetMenuVisible(false);
+			ShowRoleAssignSettingUI();
+			Input.MouseMode = Input.MouseModeEnum.Visible;
+		}
+
+		private void ShowRoleAssignSettingUI()
+		{
+			if (_roleAssignUI == null || !IsInstanceValid(_roleAssignUI))
+			{
+				if (_roleAssignSettingScene != null)
+				{
+					_roleAssignUI = _roleAssignSettingScene.Instantiate<RoleAssignSettingUI>();
+				}
+				else
+				{
+					_roleAssignUI = new();
+				}
+
+				_roleAssignUI.TreeExited += OnRoleAssignUIClosed;
+				GetTree()?.CurrentScene?.AddChild(_roleAssignUI);
+			}
+
+			_roleAssignUI.Visible = true;
+		}
+
+		private void OnRoleAssignUIClosed()
+		{
+			if (_roleAssignUI != null)
+			{
+				_roleAssignUI?.TreeExited -= OnRoleAssignUIClosed;
+				_roleAssignUI = null;
+			}
+
+			if (IsInstanceValid(this) && isLobby)
+			{
+				SetMenuVisible(true);
+			}
+		}
+
+		private void SetMenuVisible(bool visible)
+		{
+			Visible = visible;
+			if (_canvasLayer != null && IsInstanceValid(_canvasLayer))
+			{
+				_canvasLayer.Visible = visible;
 			}
 		}
 
@@ -152,6 +230,7 @@ namespace SKNewRoles2.Lobby.UI
 
 			if (PrivacyToggleButton != null) PrivacyToggleButton?.Visible = false;
 			if (StartGameButton != null) StartGameButton?.Visible = false;
+			if (RoleAssignButton != null) RoleAssignButton?.Visible = false;
 
 			if (LeaveButton != null)
 			{
