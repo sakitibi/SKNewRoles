@@ -14,6 +14,7 @@ using SKNewRoles2.Game.Skill.Students.FortuneTeller;
 using SKNewRoles2.Game.Skill.Witch.Witch;
 using SKNewRoles2.Game.UI;
 using SKNewRoles2.Game.Role;
+using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.Game
 {
@@ -57,6 +58,7 @@ namespace SKNewRoles2.Game
 		private WitchMagic _witchMagic;
 		internal Dictionary<string, uint> AllPlayerRoles { get; set; } = [];
 		private Node2D _lobbyManagerNode;
+		private OreUIButtonAnimation _buttonAnimation;
 
 		public RealtimeConnection Connection => _connection;
 		private readonly RealtimeConnection _connection = new();
@@ -81,6 +83,8 @@ namespace SKNewRoles2.Game
 		public override async void _Ready()
 		{
 			GD.Print("[_Ready] 開始");
+
+			_buttonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
 
 			_playerCombatSyncHandler = new(this);
 			_playerTransformSyncHandler = new(this);
@@ -137,7 +141,7 @@ namespace SKNewRoles2.Game
 				}));
 			}
 
-			_menuManager = new(this, _menuScene, _playerHandler, _connection, myId, _bgmManager);
+			_menuManager = new(this, _menuScene, _playerHandler, _connection, myId, _bgmManager, _buttonAnimation);
 			_victoryHandler = new(this, _connection, _menuManager, _playerHandler);
 			_victoryHandler.Initialize();
 

@@ -3,6 +3,7 @@ using SKNewRoles2.Game.BGM;
 using SKNewRoles2.Game.Network;
 using SKNewRoles2.Game.Player;
 using SKNewRoles2.Lobby.UI;
+using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.Game.UI
 {
@@ -12,10 +13,11 @@ namespace SKNewRoles2.Game.UI
         MainGamePlayerHandler playerHandler,
         RealtimeConnection connection,
         string myUserId,
-        BGMManager bgmManager
+        BGMManager bgmManager,
+        OreUIButtonAnimation oreUIButtonAnimation
     )
     {
-        private Control _activeMenuInstance;
+        private LobbyMenu _activeMenuInstance;
 
         public bool IsMenuOpen =>
             _activeMenuInstance != null && GodotObject.IsInstanceValid(_activeMenuInstance) && _activeMenuInstance.Visible;
@@ -44,7 +46,7 @@ namespace SKNewRoles2.Game.UI
             if (_activeMenuInstance == null && menuScene != null)
             {
                 LobbyMenu.isLobby = false;
-                _activeMenuInstance = menuScene.Instantiate<Control>();
+                _activeMenuInstance = new(oreUIButtonAnimation);
 
                 CanvasLayer canvasLayer = gameScene.GetNodeOrNull<CanvasLayer>("MenuCanvasLayer");
                 if (canvasLayer == null)

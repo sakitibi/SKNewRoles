@@ -4,10 +4,11 @@ using SKNewRoles2.Lobby.JOIN.Services.Realtime;
 using SKNewRoles2.SessionManagerSystem;
 using SKNewRoles2.Game.Network;
 using System.Threading.Tasks;
+using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.Lobby.UI
 {
-    public partial class LobbyMenu : Control
+    public partial class LobbyMenu(OreUIButtonAnimation oreUIButtonAnimation) : Control
     {
         public event Action ResumeRequested;
 
@@ -26,6 +27,14 @@ namespace SKNewRoles2.Lobby.UI
             PrivacyToggleButton = GetNode<Button>("CanvasLayer/PrivacyToggleButton");
             LeaveButton = GetNode<Button>("CanvasLayer/LeaveButton");
             StartGameButton = GetNode<Button>("CanvasLayer/StartGameButton");
+
+            oreUIButtonAnimation.SetupButtonAnimation(PrivacyToggleButton);
+            oreUIButtonAnimation.SetupButtonAnimation(LeaveButton);
+            oreUIButtonAnimation.SetupButtonAnimation(StartGameButton);
+
+            OreUiThemeHelper.ApplyOreUiTheme(PrivacyToggleButton, OreUiButtonVariant.Destructive);
+            OreUiThemeHelper.ApplyOreUiTheme(LeaveButton, OreUiButtonVariant.Destructive);
+            OreUiThemeHelper.ApplyOreUiTheme(StartGameButton, OreUiButtonVariant.Primary);
 
             Input.MouseMode = Input.MouseModeEnum.Visible;
             if (!isLobby)

@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Godot;
 using SKNewRoles2.Lobby.JOIN.Services;
 using SKNewRoles2.SessionManagerSystem;
+using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.Lobby.UI
 {
@@ -84,6 +85,15 @@ namespace SKNewRoles2.Lobby.UI
 
             privacyBtn.Text = isPublic ? "公開中" : "非公開";
             privacyBtn.SelfModulate = new(1, 1, 1, 1);
+
+            if (isPublic)
+            {
+                OreUiThemeHelper.ApplyOreUiTheme(privacyBtn, OreUiButtonVariant.Primary);
+            }
+            else
+            {
+                OreUiThemeHelper.ApplyOreUiTheme(privacyBtn, OreUiButtonVariant.Destructive);
+            }
 
             string[] states = ["normal", "hover", "pressed"];
             Color[] colors = [normalColor, hoverColor, pressedColor];

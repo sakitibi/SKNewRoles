@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://m6hx5x2hhw1o" path="res://Scenes/Prefabs/Blocks/GrassBlock.tscn" id="3_yf6jr"]
 [ext_resource type="Script" uid="uid://c4sucmv0tl32g" path="res://SKNewRoles2/Lobby/LobbyBridge.cs" id="6_67ex4"]
 [ext_resource type="PackedScene" uid="uid://6llaatunfapt" path="res://Scenes/Prefabs/Player.tscn" id="6_tm6sf"]
+[ext_resource type="Script" uid="uid://bbgqhj7l377hq" path="res://SKNewRoles2/System/OreUI/OreUIButtonAnimation.cs" id="8_btpec"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_tm6sf"]
 sky_top_color = Color(0.4627451, 0.67058825, 1, 1)
@@ -67,3 +68,6 @@ transform = Transform3D(1, 0, 0, 0, 3, 0, 0, 0, 8, 4.5, 1.5, 0)
 [node name="LobbyManager" type="LobbyManager" parent="." unique_id=1950573728]
 other_player_prefab = ExtResource("6_tm6sf")
 script = ExtResource("6_67ex4")
+
+[node name="ButtonAnimation" type="Node2D" parent="." unique_id=383804095]
+script = ExtResource("8_btpec")

@@ -6,6 +6,7 @@ using SKNewRoles2.Lobby.JOIN.Services.Realtime;
 using SKNewRoles2.Lobby.UI;
 using SKNewRoles2.Game.BGM;
 using SKNewRoles2.SessionManagerSystem;
+using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.Lobby
 {
@@ -24,6 +25,7 @@ namespace SKNewRoles2.Lobby
 		private LobbyRemotePlayerManager _remotePlayerManager;
 		private LobbyPlayerSkinSyncHandler _skinSyncHandler;
 		private LobbyMenuManager _menuManager;
+		private OreUIButtonAnimation _buttonAnimation;
 
 		private RoomUI _roomUIInstance;
 		internal bool _isTransitioning = false;
@@ -46,13 +48,14 @@ namespace SKNewRoles2.Lobby
 			_dummyPlayerPrefab = ResourceLoader.Exists("res://Scenes/Prefabs/LobbyPlayerDummy.tscn")
 				? GD.Load<PackedScene>("res://Scenes/Prefabs/LobbyPlayerDummy.tscn")
 				: playerPrefab;
+			_buttonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
 
 			_myPlayerManager = new(this, playerPrefab);
 			_remotePlayerManager = new(this, _dummyPlayerPrefab, _otherPlayers);
 			_skinSyncHandler = new(_remotePlayerSkins, _otherPlayers);
 
 			_roomUIInstance = new(this);
-			_menuManager = new(this, _lobbyMenuScene, _myPlayerManager);
+			_menuManager = new(this, _lobbyMenuScene, _myPlayerManager, _buttonAnimation);
 
 			LobbyMenu.isLobby = true;
 
