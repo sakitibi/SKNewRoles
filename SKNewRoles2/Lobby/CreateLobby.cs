@@ -3,6 +3,8 @@ using System;
 using System.Text;
 using SKNewRoles2.SessionManagerSystem;
 using SKNewRoles2.SNRSystem.OreUI;
+using SKNewRoles2.Game.BGM;
+using System.Threading.Tasks;
 
 namespace SKNewRoles2.Lobby
 {
@@ -13,6 +15,7 @@ namespace SKNewRoles2.Lobby
         private Button _cancelButton;
         private Label _statusLabel;
         private OreUIButtonAnimation _buttonAnimation;
+        private BGMManager _bgmManager;
 
         private const string AllowedChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
         public override void _Ready()
@@ -22,6 +25,7 @@ namespace SKNewRoles2.Lobby
             _cancelButton = GetNode<Button>("MarginContainer/VBoxContainer/Panel/VBoxContainer/CancelButton");
             _statusLabel = GetNode<Label>("MarginContainer/VBoxContainer/Panel/VBoxContainer/StatusLabel");
             _buttonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
+            _bgmManager = GetNode<BGMManager>("BGMManager");
 
             _confirmButton.Pressed += OnConfirmButtonPressed;
             _cancelButton.Pressed += OnCancelButtonPressed;
@@ -45,6 +49,7 @@ namespace SKNewRoles2.Lobby
 
         private async void OnConfirmButtonPressed()
         {
+            await _bgmManager.PlayBgm(1.0f, [5U], false);
             string lobbyName = _lobbyNameInput.Text.Trim();
             string roomCode = GenerateRandomRoomCode(8);
 
@@ -81,8 +86,10 @@ namespace SKNewRoles2.Lobby
             }
         }
 
-        private void OnCancelButtonPressed()
+        private async void OnCancelButtonPressed()
         {
+            _ = _bgmManager.PlayBgm(2.0f, [5U], false);
+			await Task.Delay(250);
             GetTree().ChangeSceneToFile("res://Scenes/LobbySelect.tscn");
         }
 

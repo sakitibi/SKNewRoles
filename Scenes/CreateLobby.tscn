@@ -4,6 +4,7 @@
 [ext_resource type="FontFile" uid="uid://bcuxsq3rxn1b4" path="res://Fonts/UDDigiKyokashoProN-Bold.ttf" id="2_sjs2x"]
 [ext_resource type="FontFile" uid="uid://br5t7n57fruc7" path="res://Fonts/UDDigiKyokashoProN-Regular.ttf" id="3_cex2x"]
 [ext_resource type="Script" uid="uid://bbgqhj7l377hq" path="res://SKNewRoles2/System/OreUI/OreUIButtonAnimation.cs" id="4_cex2x"]
+[ext_resource type="Script" uid="uid://c3no22e8pac6a" path="res://SKNewRoles2/Game/BGM/BGMManager.cs" id="5_rvwvo"]
 
 [node name="CreateLobby" type="Control" unique_id=584594070]
 layout_mode = 3
@@ -128,3 +129,6 @@ text = "キャンセル"
 
 [node name="ButtonAnimation" type="Node2D" parent="." unique_id=236939616]
 script = ExtResource("4_cex2x")
+
+[node name="BGMManager" type="Node" parent="." unique_id=1115363294]
+script = ExtResource("5_rvwvo")

@@ -51,8 +51,7 @@ namespace SKNewRoles2.SNRSystem
             if (_startButton != null) _startButton?.Disabled = true;
             if (_exitButton != null) _exitButton?.Disabled = true;
 
-            uint[] buttonClickSoundIdx = [5U];
-            _ = _bgmManager.PlayBgm(2.0f, buttonClickSoundIdx, false);
+            _ = _bgmManager.PlayBgm(2.0f, [5U], false);
             await Task.Delay(250);
 
             if (!IsInsideTree()) return;
