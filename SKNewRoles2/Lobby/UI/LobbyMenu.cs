@@ -1,10 +1,12 @@
 using Godot;
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using SKNewRoles2.Lobby.JOIN.Services.Realtime;
 using SKNewRoles2.SessionManagerSystem;
 using SKNewRoles2.Game.Network;
-using System.Threading.Tasks;
 using SKNewRoles2.SNRSystem.OreUI;
+
 
 namespace SKNewRoles2.Lobby.UI
 {
@@ -26,6 +28,8 @@ namespace SKNewRoles2.Lobby.UI
 		private OreUIButtonAnimation _oreUIButtonAnimation;
 		private RoleAssignSettingUI _roleAssignUI;
 		private bool _isLobbyInitialized = false;
+		private bool isHost;
+		internal static Dictionary<uint, int> RoleAssignSetting = [];
 
 		public override void _Ready()
 		{
@@ -36,6 +40,8 @@ namespace SKNewRoles2.Lobby.UI
 			StartGameButton = GetNode<Button>("CanvasLayer/StartGameButton");
 			RoleAssignButton = GetNode<Button>("CanvasLayer/RoleAssignSettingButton");
 			_oreUIButtonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
+
+			isHost = SessionManager.Instance != null && SessionManager.Instance.IsHost;
 
 			_oreUIButtonAnimation.SetupButtonAnimation(PrivacyToggleButton);
 			_oreUIButtonAnimation.SetupButtonAnimation(LeaveButton);
@@ -54,13 +60,10 @@ namespace SKNewRoles2.Lobby.UI
 				if (StartGameButton != null) StartGameButton?.Disabled = true;
 				if (RoleAssignButton != null) RoleAssignButton?.Disabled = true;
 			}
-		}
 
-		public override void _Process(double delta)
-		{
-			if (Input.MouseMode != Input.MouseModeEnum.Visible)
+			if (isHost)
 			{
-				Input.MouseMode = Input.MouseModeEnum.Visible;
+				RoleAssignSetting = RoleAssignStorage.LoadFromFile();
 			}
 		}
 

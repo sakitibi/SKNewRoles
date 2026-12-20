@@ -29,6 +29,8 @@ namespace SKNewRoles2.Lobby.UI
 				string json = JsonSerializer.Serialize(assignments ?? [], SerializerOptions);
 				File.WriteAllText(fullPath, json);
 
+				LobbyMenu.RoleAssignSetting = assignments;
+
 				GD.Print($"💾 [RoleAssignSettingUI] 役職アサイン設定を保存しました: {fullPath}");
 				return true;
 			}
