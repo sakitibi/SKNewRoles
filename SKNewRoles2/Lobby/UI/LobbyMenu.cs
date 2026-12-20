@@ -139,6 +139,7 @@ namespace SKNewRoles2.Lobby.UI
 
 			SetMenuVisible(false);
 			ShowRoleAssignSettingUI();
+			RoleAssignSettingUI.IsRoleAssignSettingUIOpen = true;
 			Input.MouseMode = Input.MouseModeEnum.Visible;
 		}
 
@@ -173,6 +174,7 @@ namespace SKNewRoles2.Lobby.UI
 			if (IsInstanceValid(this) && isLobby)
 			{
 				SetMenuVisible(true);
+				RoleAssignSettingUI.IsRoleAssignSettingUIOpen = false;
 			}
 		}
 

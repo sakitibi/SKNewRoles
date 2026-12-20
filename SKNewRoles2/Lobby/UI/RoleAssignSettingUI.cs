@@ -17,6 +17,7 @@ namespace SKNewRoles2.Lobby.UI
 		private Control _rolesContainer;
 		private Label _statusLabel;
 		private Button _saveButton;
+		public static bool IsRoleAssignSettingUIOpen { get; set; } = false;
 
 		private readonly List<RoleAssignEntryDefinition> _defaultDefinitions =
 		[

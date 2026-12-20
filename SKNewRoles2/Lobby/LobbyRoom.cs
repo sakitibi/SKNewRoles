@@ -81,7 +81,7 @@ namespace SKNewRoles2.Lobby
 
 		public override void _UnhandledInput(InputEvent @event)
 		{
-			if (@event.IsActionPressed("ui_cancel"))
+			if (@event.IsActionPressed("ui_cancel") && !RoleAssignSettingUI.IsRoleAssignSettingUIOpen)
 			{
 				GD.Print("🔑 [LobbyRoom] ESCキー（ui_cancel）を検出しました。ToggleMenuを呼び出します。");
 				_menuManager.ToggleMenu(_roomUIInstance);
