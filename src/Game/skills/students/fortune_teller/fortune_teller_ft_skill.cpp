@@ -14,7 +14,7 @@ void FortuneTellerFTSkill::_bind_methods() {
         DEFVAL(0.3f)
     );
     ClassDB::bind_method(
-        D_METHOD("evaluate_fortune", "target_user_id", "target_user_name", "role_id", "faction_id"),
+        D_METHOD("evaluate_fortune", "target_user_id", "role_id", "faction_id"),
         &FortuneTellerFTSkill::evaluate_fortune
     );
 
@@ -86,7 +86,6 @@ int32_t FortuneTellerFTSkill::find_best_target_index(
 
 Dictionary FortuneTellerFTSkill::evaluate_fortune(
     const String &target_user_id,
-    const String &target_user_name,
     uint32_t role_id,
     uint32_t faction_id
 ) {
@@ -95,13 +94,6 @@ Dictionary FortuneTellerFTSkill::evaluate_fortune(
     const String side_key = resolve_side_key_for_mod(role_id, faction_id, is_werewolf_side);
     const String side_label = resolve_side_label_for_mod(side_key, role_id, is_werewolf_side);
 
-    String formatted = _summary_format;
-    formatted = formatted.replace("{user_id}", target_user_id);
-    formatted = formatted.replace("{user_name}", target_user_name);
-    formatted = formatted.replace("{side}", side_label);
-    formatted = formatted.replace("{role_id}", String::num_int64(role_id));
-    formatted = formatted.replace("{faction_id}", String::num_int64(faction_id));
-
     Dictionary out;
     out["target_user_id"] = target_user_id;
     out["role_id"] = role_id;
@@ -109,10 +101,8 @@ Dictionary FortuneTellerFTSkill::evaluate_fortune(
     out["is_werewolf_side"] = is_werewolf_side;
     out["side_key"] = side_key;
     out["side_label"] = side_label;
-    out["summary"] = formatted;
 
     emit_signal("fortune_evaluated", out);
-    UtilityFunctions::print(vformat("[fortune_teller_ft_skill] out_summary: %s", out["summary"]));
     return out;
 }
 
@@ -122,9 +112,6 @@ void FortuneTellerFTSkill::set_display_config(const Dictionary &config) {
     }
     if (config.has("student_label")) {
         _student_label = config["student_label"].operator String();
-    }
-    if (config.has("summary_format")) {
-        _summary_format = config["summary_format"].operator String();
     }
     if (config.has("custom_labels") && config["custom_labels"].get_type() == Variant::DICTIONARY) {
         Dictionary labels = config["custom_labels"];
@@ -139,7 +126,6 @@ Dictionary FortuneTellerFTSkill::get_display_config() const {
     Dictionary cfg;
     cfg["werewolf_label"] = _werewolf_label;
     cfg["student_label"] = _student_label;
-    cfg["summary_format"] = _summary_format;
     cfg["custom_labels"] = _custom_labels.duplicate();
     return cfg;
 }

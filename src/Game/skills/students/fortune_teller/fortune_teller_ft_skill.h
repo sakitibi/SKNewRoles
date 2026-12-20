@@ -1,13 +1,11 @@
 #pragma once
 
 #include <godot_cpp/classes/node.hpp>
-#include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
-#include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/vector3.hpp>
-#include <cstdint>
 #include <unordered_set>
 
 namespace godot {
@@ -15,9 +13,8 @@ namespace godot {
         GDCLASS(FortuneTellerFTSkill, Node)
 
         private:
-            String _werewolf_label = "人狼";
-            String _student_label = "生徒";
-            String _summary_format = "{user_name}さんは{side}です。";
+            String _werewolf_label = "Werewolf";
+            String _student_label = "Students";
             Dictionary _custom_labels;
 
             std::unordered_set<uint32_t> _mod_werewolf_role_ids;
@@ -45,7 +42,6 @@ namespace godot {
 
             Dictionary evaluate_fortune(
                 const String &target_user_id,
-                const String &target_user_name,
                 uint32_t role_id,
                 uint32_t faction_id
             );

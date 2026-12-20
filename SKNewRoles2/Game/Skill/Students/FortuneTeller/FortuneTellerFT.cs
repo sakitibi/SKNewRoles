@@ -102,10 +102,23 @@ namespace SKNewRoles2.Game.Skill.Students.FortuneTeller
             Godot.Collections.Dictionary evalResult = skillCpp.Call(
                 "evaluate_fortune",
                 targetUserId,
-                scene.Usernames[targetUserId],
                 roleId,
                 factionId
             ).AsGodotDictionary();
+
+            string displayName = scene.Usernames != null &&
+                scene.Usernames.TryGetValue(targetUserId, out string mappedName) &&
+                !string.IsNullOrEmpty(mappedName)
+                ? mappedName
+                : targetUserId;
+
+            bool isWerewolfSide = evalResult.TryGetValue("is_werewolf_side", out Variant sideVal) && sideVal.AsBool();
+            string sideLabel = evalResult.TryGetValue("side_label", out Variant labelVal) && !string.IsNullOrEmpty(labelVal.ToString())
+                ? labelVal.ToString()
+                : (isWerewolfSide ? "人狼" : "生徒");
+
+            string summary = $"{displayName}さんは{sideLabel}です。";
+            evalResult["summary"] = summary;
 
             _fortuneTellerFTMod.NotifyFortuneResult(evalResult);
         }
