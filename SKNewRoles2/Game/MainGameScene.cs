@@ -14,7 +14,6 @@ using SKNewRoles2.Game.Skill.Students.FortuneTeller;
 using SKNewRoles2.Game.Skill.Witch.Witch;
 using SKNewRoles2.Game.UI;
 using SKNewRoles2.Game.Role;
-using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.Game
 {
