@@ -74,7 +74,7 @@ namespace SKNewRoles2.Game
 			{"iron_pickaxe", 1},
 		};
 
-		private readonly uint[] BGMList = [0U, 1U];
+		private readonly uint[] BGMList = [0U, 1U, 6U];
 
 		public List<Func<Task>> CustomModLogicAsyncs { get; set; } = [];
 

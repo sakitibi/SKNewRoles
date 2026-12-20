@@ -30,7 +30,8 @@ namespace SKNewRoles2.Game.BGM
             $"{BgmPathBases}BGM/title_bgm1.mp3",
             $"{BgmPathBases}BGM/title_bgm2.mp3",
             $"{BgmPathBases}BGM/title_bgm3.mp3",
-            $"{BgmPathBases}button_click.ogg"
+            $"{BgmPathBases}button_click.ogg",
+            $"{BgmPathBases}BGM/game_bgm4.ogg",
         ];
 
         public override void _Ready()
