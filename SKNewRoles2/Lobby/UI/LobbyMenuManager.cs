@@ -1,13 +1,11 @@
 using Godot;
-using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.Lobby.UI
 {
     public class LobbyMenuManager(
         LobbyRoom lobbyRoom,
         PackedScene menuScene,
-        LobbyMyPlayerManager lobbyMyPlayerManager,
-        OreUIButtonAnimation oreUIButtonAnimation
+        LobbyMyPlayerManager lobbyMyPlayerManager
     )
     {
         private LobbyMenu _activeMenuInstance;
@@ -33,7 +31,7 @@ namespace SKNewRoles2.Lobby.UI
             {
                 GD.Print("📂 [LobbyMenuManager] メニューを新規インスタンス化します。");
 
-                _activeMenuInstance = new(oreUIButtonAnimation);
+                _activeMenuInstance = menuScene.Instantiate<LobbyMenu>();
                 lobbyRoom.GetNode<CanvasLayer>("CanvasLayer").AddChild(_activeMenuInstance);
 
                 if (_activeMenuInstance is LobbyMenu menu)

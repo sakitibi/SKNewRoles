@@ -25,8 +25,6 @@ namespace SKNewRoles2.Lobby
 		private LobbyRemotePlayerManager _remotePlayerManager;
 		private LobbyPlayerSkinSyncHandler _skinSyncHandler;
 		private LobbyMenuManager _menuManager;
-		private OreUIButtonAnimation _buttonAnimation;
-
 		private RoomUI _roomUIInstance;
 		internal bool _isTransitioning = false;
 		private bool _eventsRegistered = false;
@@ -48,14 +46,13 @@ namespace SKNewRoles2.Lobby
 			_dummyPlayerPrefab = ResourceLoader.Exists("res://Scenes/Prefabs/LobbyPlayerDummy.tscn")
 				? GD.Load<PackedScene>("res://Scenes/Prefabs/LobbyPlayerDummy.tscn")
 				: playerPrefab;
-			_buttonAnimation = GetNode<OreUIButtonAnimation>("ButtonAnimation");
 
 			_myPlayerManager = new(this, playerPrefab);
 			_remotePlayerManager = new(this, _dummyPlayerPrefab, _otherPlayers);
 			_skinSyncHandler = new(_remotePlayerSkins, _otherPlayers);
 
 			_roomUIInstance = new(this);
-			_menuManager = new(this, _lobbyMenuScene, _myPlayerManager, _buttonAnimation);
+			_menuManager = new(this, _lobbyMenuScene, _myPlayerManager);
 
 			LobbyMenu.isLobby = true;
 
