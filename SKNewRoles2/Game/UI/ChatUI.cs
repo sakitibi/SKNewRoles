@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using SKNewRoles2.SNRSystem.OreUI;
 
 namespace SKNewRoles2.Game.UI
 {
@@ -45,6 +46,8 @@ namespace SKNewRoles2.Game.UI
             _historyLabel = GetNode<RichTextLabel>(_historyLabelPath);
             _inputPanel = GetNode<Panel>(_inputPanelPath);
             _inputLine = GetNode<LineEdit>(_inputLinePath);
+
+            OreUiThemeHelper.ApplyOreUiThemeInput(_inputLine);
 
             _historyPanel.MouseFilter = MouseFilterEnum.Ignore;
             _historyLabel.BbcodeEnabled = true;

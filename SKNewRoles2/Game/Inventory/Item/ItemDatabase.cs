@@ -8,7 +8,7 @@ namespace SKNewRoles2.Game.Inventory.Item
 	{
 		public static ItemDatabase Instance { get; private set; }
 
-		[Export] private Godot.Collections.Array<ItemData> _itemList = [];
+		[Export] private ItemData[] _itemList = [];
 		private readonly Dictionary<string, ItemData> _database = [];
 
 		public override void _Ready()
