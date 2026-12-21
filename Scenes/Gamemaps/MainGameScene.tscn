@@ -20,6 +20,7 @@
 [ext_resource type="StyleBox" uid="uid://dvcomf0c4jxtq" path="res://Resources/Themes/slot_normal_style.tres" id="14_7yt2m"]
 [ext_resource type="StyleBox" uid="uid://cg3im1pa6ex1u" path="res://Resources/Themes/slot_selected_style.tres" id="15_f3uto"]
 [ext_resource type="Script" uid="uid://xlntletcndko" path="res://SKNewRoles2/Game/UI/ChatUI.cs" id="20_hvat2"]
+[ext_resource type="Script" uid="uid://83udxulmr4c7" path="res://SKNewRoles2/Game/DayNightCycleBridge.cs" id="21_2l7fd"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_6ylr1"]
 sky_top_color = Color(0.4627451, 0.67058825, 1, 1)
@@ -146,7 +147,7 @@ _uiController = NodePath("../UILayer/HotbarUI/HotbarUIController")
 
 [node name="ItemDatabase" type="Node" parent="." unique_id=1868778557]
 script = ExtResource("2_247uh")
-_itemList = Array[ExtResource("3_pspun")]([SubResource("Resource_j2gfs"), SubResource("Resource_247uh"), SubResource("Resource_pspun"), SubResource("Resource_hx67e"), SubResource("Resource_7yt2m"), SubResource("Resource_f3uto"), SubResource("Resource_hvat2")])
+_itemList = [SubResource("Resource_j2gfs"), SubResource("Resource_247uh"), SubResource("Resource_pspun"), SubResource("Resource_hx67e"), SubResource("Resource_7yt2m"), SubResource("Resource_f3uto"), SubResource("Resource_hvat2")]
 
 [node name="RealtimeBroadcaster" type="RealtimeBroadcaster" parent="." unique_id=546843032]
 
@@ -601,3 +602,6 @@ text = "60"
 [node name="LobbyManager" type="LobbyManager" parent="." unique_id=559521719]
 
 [node name="FortuneTellerFTSkill" type="FortuneTellerFTSkill" parent="." unique_id=335562021]
+
+[node name="DayNightCycleBridge" type="Node" parent="." unique_id=1313160133]
+script = ExtResource("21_2l7fd")

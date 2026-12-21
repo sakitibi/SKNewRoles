@@ -102,6 +102,9 @@ set(SOURCES
     src/Game/combat_registry.cpp
     src/Game/victory_manager.cpp
     src/Game/oreui_slider.cpp
+    src/Game/day_night_cycle_manager.cpp
+    src/Game/day_night_cycle_state.cpp
+    src/Game/day_night_visual_controller.cpp
     src/Game/skills/students/fortune_teller/fortune_teller_ft_skill.cpp
     src/Game/skills/witch/witch/witch_magic.cpp
     src/Lobby/lobby_manager.cpp
