@@ -89,6 +89,11 @@ set(SOURCES
     src/Game/world/nbt/mca_parser.cpp
     src/Game/world/nbt/nbt_types.cpp
     src/Game/world/nbt/nbt_reader.cpp
+    src/Game/world/cycle/day_night_cycle_manager.cpp
+    src/Game/world/cycle/day_night_cycle_state.cpp
+    src/Game/world/cycle/day_night_visual_controller.cpp
+    src/Game/world/cycle/indoor_light_controller.cpp
+    src/Game/world/cycle/skylight_grid.cpp
     src/Game/realtime/realtime_broadcaster.cpp
     src/Game/realtime/realtime_connection.cpp
     src/Game/realtime/realtime_packet_builder.cpp
@@ -102,9 +107,6 @@ set(SOURCES
     src/Game/combat_registry.cpp
     src/Game/victory_manager.cpp
     src/Game/oreui_slider.cpp
-    src/Game/day_night_cycle_manager.cpp
-    src/Game/day_night_cycle_state.cpp
-    src/Game/day_night_visual_controller.cpp
     src/Game/skills/students/fortune_teller/fortune_teller_ft_skill.cpp
     src/Game/skills/witch/witch/witch_magic.cpp
     src/Lobby/lobby_manager.cpp

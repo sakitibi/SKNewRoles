@@ -11,6 +11,8 @@
 #include "Game/world/chunk/chunk_block_editor.h"
 #include "Game/world/chunk/chunk_manager.h"
 #include "Game/world/chunk/chunk_mesh_builder.h"
+#include "Game/world/cycle/day_night_cycle_manager.h"
+#include "Game/world/cycle/indoor_light_controller.h"
 #include "Game/realtime/realtime_broadcaster.h"
 #include "Game/realtime/realtime_connection.h"
 #include "Game/role_manager.h"
@@ -23,7 +25,6 @@
 #include "Game/combat_registry.h"
 #include "Game/victory_manager.h"
 #include "Game/oreui_slider.h"
-#include "Game/day_night_cycle_manager.h"
 
 #include "Game/skills/students/fortune_teller/fortune_teller_ft_skill.h"
 #include "Game/skills/witch/witch/witch_magic.h"
@@ -73,6 +74,7 @@ void initialize_player_module(ModuleInitializationLevel p_level) {
     ClassDB::register_class<VictoryManager>();
     ClassDB::register_class<OreUISlider>();
     ClassDB::register_class<DayNightCycleManager>();
+    ClassDB::register_class<IndoorLightController>();
     ClassDB::register_class<LobbyManager>();
     ClassDB::register_class<LobbyQueryService>();
     ClassDB::register_class<SkinPainter>();
