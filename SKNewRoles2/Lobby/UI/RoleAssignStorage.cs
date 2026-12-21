@@ -15,7 +15,7 @@ namespace SKNewRoles2.Lobby.UI
 			WriteIndented = true
 		};
 
-		public static bool SaveToFile(Dictionary<uint, int> assignments)
+		public static bool SaveToFile(Dictionary<uint, ushort> assignments)
 		{
 			try
 			{
@@ -41,14 +41,14 @@ namespace SKNewRoles2.Lobby.UI
 			}
 		}
 
-		public static Dictionary<uint, int> LoadFromFile()
+		public static Dictionary<uint, ushort> LoadFromFile()
 		{
 			try
 			{
 				string fullPath = ProjectSettings.GlobalizePath(SavePathGodot);
 				if (!File.Exists(fullPath))
 				{
-					return new Dictionary<uint, int>
+					return new Dictionary<uint, ushort>
 					{
 						[RoleAssignRoleIds.FortuneTeller] = 1,
 						[RoleAssignRoleIds.Witch] = 1
@@ -56,7 +56,7 @@ namespace SKNewRoles2.Lobby.UI
 				}
 
 				string json = File.ReadAllText(fullPath);
-				Dictionary<uint, int> loaded = JsonSerializer.Deserialize<Dictionary<uint, int>>(json);
+				Dictionary<uint, ushort> loaded = JsonSerializer.Deserialize<Dictionary<uint, ushort>>(json);
 				return loaded ?? [];
 			}
 			catch (Exception ex)

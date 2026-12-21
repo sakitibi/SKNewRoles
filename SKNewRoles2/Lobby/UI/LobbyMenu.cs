@@ -29,7 +29,7 @@ namespace SKNewRoles2.Lobby.UI
 		private RoleAssignSettingUI _roleAssignUI;
 		private bool _isLobbyInitialized = false;
 		private bool isHost;
-		internal static Dictionary<uint, int> RoleAssignSetting = [];
+		internal static Dictionary<uint, ushort> RoleAssignSetting = [];
 
 		public override void _Ready()
 		{

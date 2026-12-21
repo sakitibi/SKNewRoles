@@ -45,10 +45,10 @@ namespace SKNewRoles2.Lobby.UI
 		private readonly Dictionary<uint, RoleAssignEntryDefinition> _modDefinitions = [];
 		private bool _isReady;
 
-		public event Action<Dictionary<uint, int>> OnRoleSettingsSaved;
+		public event Action<Dictionary<uint, ushort>> OnRoleSettingsSaved;
 		public event Action CloseRequested;
 
-		public Dictionary<uint, int> CurrentRoleAssignments { get; private set; } = new()
+		public Dictionary<uint, ushort> CurrentRoleAssignments { get; private set; } = new()
 		{
 			[RoleAssignRoleIds.FortuneTeller] = 1,
 			[RoleAssignRoleIds.Witch] = 1
@@ -77,7 +77,7 @@ namespace SKNewRoles2.Lobby.UI
 		public void RegisterModRole(
 			uint roleId,
 			string displayName,
-			int defaultCount = 0,
+			ushort defaultCount = 0,
 			int minValue = 0,
 			int maxValue = 5)
 		{
@@ -98,7 +98,7 @@ namespace SKNewRoles2.Lobby.UI
 
 			if (!CurrentRoleAssignments.ContainsKey(roleId))
 			{
-				CurrentRoleAssignments[roleId] = Math.Clamp(defaultCount, def.MinValue, def.MaxValue);
+				CurrentRoleAssignments[roleId] = (ushort)Math.Clamp(defaultCount, def.MinValue, def.MaxValue);
 			}
 
 			if (_isReady)
@@ -303,7 +303,7 @@ namespace SKNewRoles2.Lobby.UI
 			}
 		}
 
-		private void ApplyAssignmentsToSliders(Dictionary<uint, int> assignments)
+		private void ApplyAssignmentsToSliders(Dictionary<uint, ushort> assignments)
 		{
 			if (assignments == null)
 				return;
@@ -314,7 +314,7 @@ namespace SKNewRoles2.Lobby.UI
 				if (slider == null)
 					continue;
 
-				if (assignments.TryGetValue(pair.Key, out int count))
+				if (assignments.TryGetValue(pair.Key, out ushort count))
 				{
 					slider.Value = Math.Clamp(count, (int)slider.MinValue, (int)slider.MaxValue);
 				}
@@ -325,15 +325,15 @@ namespace SKNewRoles2.Lobby.UI
 			}
 		}
 
-		private Dictionary<uint, int> ReadAssignmentsFromSliders()
+		private Dictionary<uint, ushort> ReadAssignmentsFromSliders()
 		{
-			Dictionary<uint, int> result = CurrentRoleAssignments;
+			Dictionary<uint, ushort> result = CurrentRoleAssignments;
 
 			foreach (KeyValuePair<uint, RoleSliderBinding> pair in _bindings)
 			{
 				if (pair.Value.Slider != null)
 				{
-					result[pair.Key] = (int)Math.Round(pair.Value.Slider.Value);
+					result[pair.Key] = (ushort)Math.Round(pair.Value.Slider.Value);
 				}
 			}
 

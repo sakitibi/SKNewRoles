@@ -10,7 +10,7 @@ namespace SKNewRoles2.Lobby.UI
 	{
 		public uint RoleId { get; init; }
 		public string DisplayName { get; init; }
-		public int DefaultCount { get; init; } = 0;
+		public ushort DefaultCount { get; init; } = 0;
 		public int MinValue { get; init; } = 0;
 		public int MaxValue { get; init; } = 5;
 		public bool IsModRole { get; init; }
