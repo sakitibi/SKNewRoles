@@ -48,7 +48,7 @@ namespace SKNewRoles2.Lobby.UI
 				string fullPath = ProjectSettings.GlobalizePath(SavePathGodot);
 				if (!File.Exists(fullPath))
 				{
-					return new Dictionary<uint, ushort>
+					return new()
 					{
 						[RoleAssignRoleIds.FortuneTeller] = 1,
 						[RoleAssignRoleIds.Witch] = 1

@@ -265,6 +265,8 @@ namespace SKNewRoles2.Lobby.JOIN.Services.Realtime
 
             string senderId = GetSenderId();
 
+            if (!SessionManager.Instance.IsHost) return;
+
             RealtimePayload broadcastPayload = new()
             {
                 topic = GetTopic(),
