@@ -9,7 +9,6 @@ namespace SKNewRoles2.Game
 		public const int MaxLightLevel = 15;
 
 		[Export] private NodePath _indoorLightControllerPath = new("../IndoorLightController");
-		[Export] private NodePath _chunkManagerPath = new("../ChunkManager");
 		[Export] private NodePath _dayNightManagerPath = new("../DayNightCycleManager");
 
 		private Node _lightController;
@@ -30,11 +29,6 @@ namespace SKNewRoles2.Game
 		{
 			if (_lightController == null || !IsInstanceValid(_lightController))
 				return;
-
-			if (!_chunkManagerPath.IsEmpty)
-			{
-				_lightController.Set("chunk_manager_path", _chunkManagerPath);
-			}
 
 			if (!_dayNightManagerPath.IsEmpty)
 			{

@@ -38,21 +38,10 @@ void IndoorLightController::_bind_methods() {
 }
 
 bool IndoorLightController::_is_block_opaque(const Vector3i &block_pos) const {
-	if (_chunk_manager_path.is_empty()) {
+	if (_chunk_manager == nullptr) {
 		return false;
 	}
-	Node *cm = get_node_or_null(_chunk_manager_path);
-	if (cm == nullptr) {
-		return false;
-	}
-
-	if (cm->has_method("is_block_solid")) {
-		return cm->call("is_block_solid", block_pos).booleanize();
-	}
-	if (cm->has_method("has_block")) {
-		return cm->call("has_block", block_pos).booleanize();
-	}
-	return false;
+	return _chunk_manager->is_block_solid(block_pos);
 }
 
 float IndoorLightController::_get_time_of_day_factor() const {
@@ -83,6 +72,14 @@ Vector3i IndoorLightController::_world_to_block(const Vector3 &world_pos) const 
 		static_cast<int>(std::floor(world_pos.y / s)),
 		static_cast<int>(std::floor(world_pos.z / s))
 	);
+}
+
+void IndoorLightController::set_chunk_manager(ChunkManager *p_chunk_manager) {
+	_chunk_manager = p_chunk_manager;
+}
+
+ChunkManager *IndoorLightController::get_chunk_manager() const {
+	return _chunk_manager;
 }
 
 void IndoorLightController::set_chunk_manager_path(const NodePath &path) {

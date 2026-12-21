@@ -41,6 +41,9 @@ void ChunkManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_max_height", "p_height"), &ChunkManager::set_max_height);
     ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "max_height"), "set_max_height", "get_max_height");
 
+    ClassDB::bind_method(D_METHOD("has_block_at", "block_pos"), &ChunkManager::has_block_at);
+    ClassDB::bind_method(D_METHOD("is_block_solid", "block_pos"), &ChunkManager::is_block_solid);
+
     ClassDB::bind_method(D_METHOD("get_player_path"), &ChunkManager::get_player_path);
     ClassDB::bind_method(D_METHOD("set_player_path", "p_path"), &ChunkManager::set_player_path);
     ADD_PROPERTY(PropertyInfo(Variant::NODE_PATH, "player_path"), "set_player_path", "get_player_path");
@@ -171,6 +174,48 @@ void ChunkManager::unload_chunk(const Vector2i &coord) {
         chunk_node->queue_free();
     }
     UtilityFunctions::print(vformat("[ChunkManager] Chunk (%d, %d) unloaded.", coord.x, coord.y));
+}
+
+bool ChunkManager::has_block_at(const Vector3i &block_pos) const {
+	if (chunk_size <= 0.0f) {
+		return false;
+	}
+
+	auto [cx, cz] = calculate_native_chunk_coord(
+		static_cast<float>(block_pos.x),
+		static_cast<float>(block_pos.z),
+		chunk_size
+	);
+	Vector2i chunk_coord(cx, cz);
+
+	if (!chunk_block_data_map.has(chunk_coord)) {
+		return false;
+	}
+
+	const HashMap<String, Vector<Vector3>> &block_map = chunk_block_data_map[chunk_coord];
+	Vector3 target(
+		static_cast<float>(block_pos.x),
+		static_cast<float>(block_pos.y),
+		static_cast<float>(block_pos.z)
+	);
+
+	for (const KeyValue<String, Vector<Vector3>> &kv : block_map) {
+		const Vector<Vector3> &positions = kv.value;
+		for (int i = 0; i < positions.size(); ++i) {
+			const Vector3 &p = positions[i];
+			if (static_cast<int>(std::floor(p.x)) == block_pos.x &&
+			    static_cast<int>(std::floor(p.y)) == block_pos.y &&
+			    static_cast<int>(std::floor(p.z)) == block_pos.z) {
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+
+bool ChunkManager::is_block_solid(const Vector3i &block_pos) const {
+	return has_block_at(block_pos);
 }
 
 Dictionary ChunkManager::get_current_chunk_block_biomes() {

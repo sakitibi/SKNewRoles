@@ -87,6 +87,9 @@ namespace godot {
 
             void unload_chunk(const Vector2i &coord);
 
+            bool has_block_at(const Vector3i &block_pos) const;
+            bool is_block_solid(const Vector3i &block_pos) const;
+
             void set_chunk_size(float p_size);
             float get_chunk_size() const;
 
