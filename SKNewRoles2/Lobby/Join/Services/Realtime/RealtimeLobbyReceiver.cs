@@ -172,6 +172,14 @@ namespace SKNewRoles2.Lobby.JOIN.Services.Realtime
                                 RealtimeEvents.RaisePlayerUsernameReceived(pId, username);
                                 break;
                             }
+                            case "role_assign_setting":
+                            {
+                                Dictionary<uint, ushort> roleAssignSetting =
+                                    JsonSerializer.Deserialize<Dictionary<uint, ushort>>(innerPayload.GetProperty("role_assign"));
+                                GD.Print($"👋 [Realtime] 役職アサイン設定を受信しました: {roleAssignSetting}");
+                                RealtimeEvents.RaiseRoleAssignSettingReceived(roleAssignSetting);
+                                break;
+                            }
                         }
                     }
                 }

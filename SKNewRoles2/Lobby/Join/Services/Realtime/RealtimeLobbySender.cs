@@ -250,5 +250,49 @@ namespace SKNewRoles2.Lobby.JOIN.Services.Realtime
             client.SendText(json);
             GD.Print($"📡 [ユーザー名送信] ユーザー名をブロードキャストしました -> ID: {senderId}, Name: {username}");
         }
+
+        /// <summary>
+        /// 役職アサイン設定を他のプレイヤーに通知します。
+        /// </summary>
+        public static void LobbySendRoleAssign(Dictionary<uint, ushort> roleAssignSetting)
+        {
+            WebSocketPeer client = RealtimeConnectionService.RealtimeClient;
+            if (client == null || client.GetReadyState() != WebSocketPeer.State.Open)
+            {
+                GD.PrintErr($"⚠️ [役職設定通知スキップ] WebSocketがオープンではありません。ReadyState: {client?.GetReadyState()}");
+                return;
+            }
+
+            string senderId = GetSenderId();
+
+            RealtimePayload broadcastPayload = new()
+            {
+                topic = GetTopic(),
+                @event = "broadcast",
+                payload = new
+                {
+                    type = "broadcast",
+                    @event = "role_assign_setting",
+                    payload = new
+                    {
+                        player_id = senderId,
+                        role_assign = JsonSerializer.Serialize(roleAssignSetting)
+                    }
+                },
+                @ref = null
+            };
+
+            string json = JsonSerializer.Serialize(broadcastPayload);
+            Error err = client.SendText(json);
+
+            if (err == Error.Ok)
+            {
+                GD.Print($"📡 [退出通知送信] 退出ブロードキャストを送信しました -> Topic: {GetTopic()} | PlayerID: {senderId}");
+            }
+            else
+            {
+                GD.PrintErr($"❌ [退出通知送信エラー] Error: {err}");
+            }
+        }
     }
 }

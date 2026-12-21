@@ -76,6 +76,7 @@ namespace SKNewRoles2.Lobby
 			RealtimeEvents.OnPlayerLeaveReceived += OnRemotePlayerLeaveReceived;
 			RealtimeEvents.OnPlayerSkinReceived += _skinSyncHandler.OnRemotePlayerSkinReceived;
 			RealtimeEvents.OnPlayerUsernameReceived += OnPlayerUsernameReceived;
+			RealtimeEvents.OnRoleAssignSettingReceived += OnRoleAssignSettingReceived;
 			_eventsRegistered = true;
 		}
 
@@ -181,6 +182,12 @@ namespace SKNewRoles2.Lobby
 			}
 		}
 
+		private void OnRoleAssignSettingReceived(Dictionary<uint, ushort> roleAssignSetting)
+		{
+			if (roleAssignSetting.Count == 0) return;
+			RoleAssignStorage.SaveToFile(roleAssignSetting);
+		}
+
 		private void ShowRoleAssignSettingUI()
 		{
 			if (_roleAssignUI == null || !IsInstanceValid(_roleAssignUI))
@@ -246,6 +253,7 @@ namespace SKNewRoles2.Lobby
 			RealtimeEvents.OnGameStartReceived -= HandleGameStartReceived;
 			RealtimeEvents.OnPlayerLeaveReceived -= OnRemotePlayerLeaveReceived;
 			RealtimeEvents.OnPlayerUsernameReceived -= OnPlayerUsernameReceived;
+			RealtimeEvents.OnRoleAssignSettingReceived -= OnRoleAssignSettingReceived;
 
 			if (_skinSyncHandler != null)
 			{

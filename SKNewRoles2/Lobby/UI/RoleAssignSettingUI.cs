@@ -1,4 +1,5 @@
 using Godot;
+using SKNewRoles2.Lobby.JOIN.Services.Realtime;
 using System;
 using System.Collections.Generic;
 
@@ -352,6 +353,7 @@ namespace SKNewRoles2.Lobby.UI
 
 			if (ok)
 			{
+				RealtimeLobbySender.LobbySendRoleAssign(CurrentRoleAssignments);
 				OnRoleSettingsSaved?.Invoke(CurrentRoleAssignments);
 			}
 
