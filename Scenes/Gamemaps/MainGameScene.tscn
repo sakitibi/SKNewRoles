@@ -23,8 +23,8 @@
 [ext_resource type="Script" uid="uid://83udxulmr4c7" path="res://SKNewRoles2/Game/DayNightCycleBridge.cs" id="21_2l7fd"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_6ylr1"]
-sky_top_color = Color(0.4627451, 0.67058825, 1, 1)
-sky_horizon_color = Color(0.4627451, 0.67058825, 1, 1)
+sky_top_color = Color(0.28, 0.55, 0.92, 1)
+sky_horizon_color = Color(0.68, 0.84, 0.98, 1)
 
 [sub_resource type="Sky" id="Sky_fd3aw"]
 sky_material = SubResource("ProceduralSkyMaterial_6ylr1")
@@ -129,9 +129,9 @@ _menuScene = ExtResource("2_xogyc")
 environment = SubResource("Environment_hvat2")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1028467469]
-transform = Transform3D(1, 0, 0, 0, 0.7071068, 0.7071068, 0, -0.7071068, 0.7071068, 0, 10, 0)
-light_color = Color(0.8, 0.8, 0.8, 1)
-light_energy = 0.65
+transform = Transform3D(0.8660254, 0.4829629, -0.12940954, 0, 0.25881907, 0.9659258, 0.5, -0.83651626, 0.22414389, 0, 10, 0)
+light_color = Color(1, 0.96, 0.88, 1)
+light_energy = 1.15
 sky_mode = 1
 
 [node name="RoleManager" type="RoleManager" parent="." unique_id=1195971431]
@@ -603,5 +603,9 @@ text = "60"
 
 [node name="FortuneTellerFTSkill" type="FortuneTellerFTSkill" parent="." unique_id=335562021]
 
-[node name="DayNightCycleBridge" type="Node" parent="." unique_id=1313160133]
+[node name="DayNightCycleBridge" type="Node" parent="." unique_id=1313160133 node_paths=PackedStringArray("_cycleManager")]
 script = ExtResource("21_2l7fd")
+_cycleManager = NodePath("../DayNightCycleManager")
+
+[node name="DayNightCycleManager" type="DayNightCycleManager" parent="." unique_id=1857779711]
+elapsed = 13.931069555555755

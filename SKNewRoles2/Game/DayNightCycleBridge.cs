@@ -5,7 +5,7 @@ namespace SKNewRoles2.Game
 {
 	public partial class DayNightCycleBridge : Node
 	{
-		public const int PhaseDay = 0;
+		public const int PhaseDay = 1;
 		public const int PhaseNight = 1;
 		[Export] private Node _cycleManager;
 		public event Action<int> DayChanged;
