@@ -31,7 +31,7 @@ namespace godot {
             bool initial_load_complete = false;
             bool first_update = true;
             NodePath player_path;
-            IndoorLightController *indoor_light_controller = nullptr;
+            Node *indoor_light_controller = nullptr;
 
             uint64_t player_instance_id = 0;
             Vector2i current_chunk_coord = Vector2i(-999999, -999999);
@@ -92,8 +92,6 @@ namespace godot {
 
             bool has_block_at(const Vector3i &block_pos) const;
             bool is_block_solid(const Vector3i &block_pos) const;
-
-            Node *indoor_light_controller = nullptr;
 
             void set_indoor_light_controller(Node *p_controller);
             Node *get_indoor_light_controller() const;
