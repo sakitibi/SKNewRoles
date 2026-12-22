@@ -12,6 +12,7 @@
 
 #include "chunk_loader.h"
 #include "chunk_queue_processor.h"
+#include "../cycle/indoor_light_controller.h"
 
 namespace godot {
     class ChunkManager : public Node3D {
@@ -31,6 +32,7 @@ namespace godot {
             bool initial_load_complete = false;
             bool first_update = true;
             NodePath player_path;
+            IndoorLightController *indoor_light_controller = nullptr;
 
             uint64_t player_instance_id = 0;
             Vector2i current_chunk_coord = Vector2i(-999999, -999999);
@@ -47,6 +49,8 @@ namespace godot {
             Node3D *find_local_player();
             void _safe_preload_block_meshes();
             void _check_and_complete_initial_load();
+            void _sync_indoor_light_controller();
+            void _rebuild_indoor_skylight();
 
             HashMap<Vector2i, HashMap<Vector3, String>> persistent_block_overrides;
             void _apply_persistent_overrides_to_chunk(const Vector2i &coord);
@@ -89,6 +93,9 @@ namespace godot {
 
             bool has_block_at(const Vector3i &block_pos) const;
             bool is_block_solid(const Vector3i &block_pos) const;
+
+            void set_indoor_light_controller(IndoorLightController *p_controller);
+            IndoorLightController *get_indoor_light_controller() const;
 
             void set_chunk_size(float p_size);
             float get_chunk_size() const;

@@ -1,4 +1,5 @@
 #include "indoor_light_controller.h"
+#include "../chunk/chunk_manager.h"
 
 #include <algorithm>
 #include <cmath>
