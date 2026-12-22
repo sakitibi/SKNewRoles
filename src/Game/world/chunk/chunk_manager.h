@@ -12,7 +12,6 @@
 
 #include "chunk_loader.h"
 #include "chunk_queue_processor.h"
-#include "../cycle/indoor_light_controller.h"
 
 namespace godot {
     class ChunkManager : public Node3D {
@@ -94,8 +93,10 @@ namespace godot {
             bool has_block_at(const Vector3i &block_pos) const;
             bool is_block_solid(const Vector3i &block_pos) const;
 
-            void set_indoor_light_controller(IndoorLightController *p_controller);
-            IndoorLightController *get_indoor_light_controller() const;
+            Node *indoor_light_controller = nullptr;
+
+            void set_indoor_light_controller(Node *p_controller);
+            Node *get_indoor_light_controller() const;
 
             void set_chunk_size(float p_size);
             float get_chunk_size() const;

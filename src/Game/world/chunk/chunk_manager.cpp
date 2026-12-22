@@ -8,6 +8,7 @@
 #include "chunk_biome_query.h"
 #include "chunk_range_replacer.h"
 #include "../../../Blocks/block_mesh_cache.h"
+#include "../cycle/indoor_light_controller.h"
 
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/classes/engine.hpp>
@@ -94,32 +95,32 @@ void ChunkManager::_sync_indoor_light_controller() {
     }
 
     if (indoor_light_controller == nullptr && get_parent() != nullptr) {
-        Node *found = get_parent()->find_child("IndoorLightController", true, false);
-        if (found != nullptr) {
-            indoor_light_controller = static_cast<IndoorLightController *>(found);
-        }
+        indoor_light_controller = get_parent()->find_child("IndoorLightController", true, false);
     }
 
-    if (indoor_light_controller != nullptr) {
-        indoor_light_controller->set_chunk_manager(this);
+    IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
+    if (light_ctrl != nullptr) {
+        light_ctrl->set_chunk_manager(this);
     }
 }
 
 void ChunkManager::_rebuild_indoor_skylight() {
     _sync_indoor_light_controller();
-    if (indoor_light_controller != nullptr) {
-        indoor_light_controller->rebuild_skylight();
+    IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
+    if (light_ctrl != nullptr) {
+        light_ctrl->rebuild_skylight();
     }
 }
 
-void ChunkManager::set_indoor_light_controller(IndoorLightController *p_controller) {
+void ChunkManager::set_indoor_light_controller(Node *p_controller) {
     indoor_light_controller = p_controller;
-    if (indoor_light_controller != nullptr) {
-        indoor_light_controller->set_chunk_manager(this);
+    IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
+    if (light_ctrl != nullptr) {
+        light_ctrl->set_chunk_manager(this);
     }
 }
 
-IndoorLightController *ChunkManager::get_indoor_light_controller() const {
+Node *ChunkManager::get_indoor_light_controller() const {
     return indoor_light_controller;
 }
 
