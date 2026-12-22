@@ -10,9 +10,10 @@ namespace SKNewRoles2.Lobby.UI
 		public Label ValueLabel { get; init; }
 	}
 
-	public static class RoleAssignSliderFactory
+	public class RoleAssignSliderFactory
 	{
-		public static CreatedModRoleRow CreateModRoleRow(RoleAssignEntryDefinition def, int rowIndex = 0)
+		private FontFile _boldFont = GD.Load<FontFile>("res:///Fonts/UDDigiKyokashoProN-Bold.ttf");
+		public CreatedModRoleRow CreateModRoleRow(RoleAssignEntryDefinition def, int rowIndex = 0)
 		{
 			const float rowHeight = 96.0f;
 			const float rowSpacing = 16.0f;
@@ -81,6 +82,7 @@ namespace SKNewRoles2.Lobby.UI
 			};
 			nameLabel.AddThemeColorOverride("font_color", new(0.92f, 0.94f, 0.97f, 1.0f));
 			nameLabel.AddThemeFontSizeOverride("font_size", 26);
+			nameLabel.AddThemeFontOverride("font", _boldFont);
 
 			Godot.Range slider = ClassDB.Instantiate("OreUISlider").As<Godot.Range>();
 			if (slider == null)
@@ -127,6 +129,7 @@ namespace SKNewRoles2.Lobby.UI
 			};
 			valueLabel.AddThemeColorOverride("font_color", new(0.55f, 0.92f, 0.68f, 1.0f));
 			valueLabel.AddThemeFontSizeOverride("font_size", 28);
+			valueLabel.AddThemeFontOverride("font", _boldFont);
 
 			inner.AddChild(nameLabel);
 			inner.AddChild(slider);

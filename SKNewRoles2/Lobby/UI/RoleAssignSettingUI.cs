@@ -45,6 +45,7 @@ namespace SKNewRoles2.Lobby.UI
 		private readonly Dictionary<uint, RoleSliderBinding> _bindings = [];
 		private readonly Dictionary<uint, RoleAssignEntryDefinition> _modDefinitions = [];
 		private bool _isReady;
+		private RoleAssignSliderFactory _roleAssignSliderFactory = new();
 
 		public event Action<Dictionary<uint, ushort>> OnRoleSettingsSaved;
 		public event Action CloseRequested;
@@ -238,7 +239,7 @@ namespace SKNewRoles2.Lobby.UI
 				return;
 			}
 
-			CreatedModRoleRow created = RoleAssignSliderFactory.CreateModRoleRow(def, rowIndex);
+			CreatedModRoleRow created = _roleAssignSliderFactory.CreateModRoleRow(def, rowIndex);
 			RoleAssignSliderFactory.ApplyOreSliderConfig(created.Slider);
 			_rolesContainer.AddChild(created.RowNode);
 			created.Slider.ValueChanged += OnSliderValueChanged;
