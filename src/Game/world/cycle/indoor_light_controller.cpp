@@ -5,6 +5,7 @@
 #include <cmath>
 #include <godot_cpp/classes/canvas_item.hpp>
 #include <godot_cpp/classes/light3d.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 
 using namespace godot;
 
@@ -64,6 +65,26 @@ float IndoorLightController::_get_time_of_day_factor() const {
 		float to_day = (progress > 0.8f) ? std::clamp((progress - 0.8f) / 0.2f, 0.0f, 1.0f) : 0.0f;
 		return _night_ambient_factor + (1.0f - _night_ambient_factor) * to_day;
 	}
+}
+
+void IndoorLightController::debug_log_at_world_pos(const Vector3 &world_pos) const {
+	Vector3i bpos = _world_to_block(world_pos);
+	bool has_cm = (_chunk_manager != nullptr);
+	bool solid_self = _is_block_opaque(bpos);
+	bool solid_above1 = _is_block_opaque(bpos + Vector3i(0, 1, 0));
+	bool solid_above2 = _is_block_opaque(bpos + Vector3i(0, 2, 0));
+	int level = get_light_level_at_block_pos(bpos);
+
+	UtilityFunctions::print(vformat(
+		"[SkylightDebug] world=%s block=%s cm=%s solid(0,+1,+2)=(%s,%s,%s) level=%d",
+		world_pos,
+		bpos,
+		has_cm ? "OK" : "NULL",
+		solid_self ? "1" : "0",
+		solid_above1 ? "1" : "0",
+		solid_above2 ? "1" : "0",
+		level
+	));
 }
 
 Vector3i IndoorLightController::_world_to_block(const Vector3 &world_pos) const {
@@ -140,6 +161,7 @@ int IndoorLightController::get_light_level_at_block_pos(const Vector3i &block_po
 }
 
 int IndoorLightController::get_light_level_at_world_pos(const Vector3 &world_pos) const {
+	debug_log_at_world_pos(world_pos);
 	return get_light_level_at_block_pos(_world_to_block(world_pos));
 }
 

@@ -24,6 +24,7 @@ namespace godot {
 			bool _is_block_opaque(const Vector3i &block_pos) const;
 			float _get_time_of_day_factor() const;
 			Vector3i _world_to_block(const Vector3 &world_pos) const;
+			void debug_log_at_world_pos(const Vector3 &world_pos) const;
 
 		protected:
 			static void _bind_methods();
