@@ -136,6 +136,8 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
                stair_blocks.find(pos) == stair_blocks.end();
     });
 
+    const SkylightGrid *grid_ptr = &skylight_grid;
+
     const HashMap<String, String> &registry_map = BlockRegistry::get_block_scene_map();
     std::vector<std::vector<PureSurfaceData>> task_outputs(tasks.size());
 
