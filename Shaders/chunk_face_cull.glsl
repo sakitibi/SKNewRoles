@@ -143,7 +143,7 @@ void main() {
         uint i_base = atomicAdd(counters.index_count, 6u);
 
         float sky_light = 1.0;
-        if (idx < in_skylight.values.length()) {
+        if (idx < pc.total_blocks) {
             sky_light = clamp(in_skylight.values[idx], 0.0, 1.0);
         }
         vec4 v_color = vec4(sky_light, sky_light, sky_light, 1.0);
