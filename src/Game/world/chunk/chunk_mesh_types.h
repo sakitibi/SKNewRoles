@@ -1,6 +1,7 @@
 #pragma once
 
 #include <godot_cpp/classes/material.hpp>
+#include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>

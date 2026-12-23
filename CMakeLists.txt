@@ -86,6 +86,8 @@ set(SOURCES
     src/Game/world/chunk/builders/gpu/flat_chunk_buffer.cpp
     src/Game/world/chunk/builders/gpu/chunk_face_cull_mesh_unpacker.cpp
     src/Game/world/chunk/builders/gpu/chunk_face_cull_shader_loader.cpp
+    src/Game/world/chunk/builders/gpu/gpu_chunk_skylight_builder.cpp
+    src/Game/world/chunk/builders/gpu/gpu_chunk_surface_assembler.cpp
     src/Game/world/nbt/mca_parser.cpp
     src/Game/world/nbt/nbt_types.cpp
     src/Game/world/nbt/nbt_reader.cpp

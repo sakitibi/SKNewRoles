@@ -19,9 +19,11 @@ bool ChunkFaceCullDispatcher::dispatch(
     const FlatChunkBlockBuffer &flat,
     const PackedByteArray &occupancy_hash,
     uint32_t occupancy_capacity,
+    const PackedFloat32Array &skylight_values,
     std::vector<Vector3> &out_vertices,
     std::vector<Vector3> &out_normals,
     std::vector<Vector2> &out_uvs,
+    std::vector<Color> &out_colors,
     std::vector<int32_t> &out_indices,
     std::vector<uint32_t> &out_type_ids,
     std::vector<uint32_t> &out_face_indices
@@ -29,6 +31,7 @@ bool ChunkFaceCullDispatcher::dispatch(
     out_vertices.clear();
     out_normals.clear();
     out_uvs.clear();
+    out_colors.clear();
     out_indices.clear();
     out_type_ids.clear();
     out_face_indices.clear();
@@ -68,12 +71,20 @@ bool ChunkFaceCullDispatcher::dispatch(
     b2_bytes.fill(0);
 
     PackedByteArray b3_bytes;
-    b3_bytes.resize(static_cast<int>(max_vertices * 12u * sizeof(float)));
+    b3_bytes.resize(static_cast<int>(max_vertices * 16u * sizeof(float)));
     b3_bytes.fill(0);
 
     PackedByteArray b4_bytes;
     b4_bytes.resize(static_cast<int>(max_indices * sizeof(uint32_t)));
     b4_bytes.fill(0);
+
+    PackedFloat32Array sky_arr;
+    sky_arr.resize(static_cast<int>(flat.total_blocks));
+    float *sky_ptr = sky_arr.ptrw();
+    for (uint32_t i = 0; i < flat.total_blocks; ++i) {
+        sky_ptr[i] = (static_cast<int>(i) < skylight_values.size()) ? skylight_values[static_cast<int>(i)] : 1.0f;
+    }
+    PackedByteArray b6_bytes = sky_arr.to_byte_array();
 
     RID buf_coords = rd->storage_buffer_create(static_cast<uint32_t>(b0_bytes.size()), b0_bytes);
     RID buf_flags = rd->storage_buffer_create(static_cast<uint32_t>(b1_bytes.size()), b1_bytes);
@@ -81,6 +92,7 @@ bool ChunkFaceCullDispatcher::dispatch(
     RID buf_vertices = rd->storage_buffer_create(static_cast<uint32_t>(b3_bytes.size()), b3_bytes);
     RID buf_indices = rd->storage_buffer_create(static_cast<uint32_t>(b4_bytes.size()), b4_bytes);
     RID buf_occupancy = rd->storage_buffer_create(static_cast<uint32_t>(occupancy_hash.size()), occupancy_hash);
+    RID buf_skylight = rd->storage_buffer_create(static_cast<uint32_t>(b6_bytes.size()), b6_bytes);
 
     GpuRidGuard g_coords(rd, buf_coords);
     GpuRidGuard g_flags(rd, buf_flags);
@@ -88,9 +100,11 @@ bool ChunkFaceCullDispatcher::dispatch(
     GpuRidGuard g_vertices(rd, buf_vertices);
     GpuRidGuard g_indices(rd, buf_indices);
     GpuRidGuard g_occupancy(rd, buf_occupancy);
+    GpuRidGuard g_skylight(rd, buf_skylight);
 
     if (!buf_coords.is_valid() || !buf_flags.is_valid() || !buf_counters.is_valid() ||
-        !buf_vertices.is_valid() || !buf_indices.is_valid() || !buf_occupancy.is_valid()) {
+        !buf_vertices.is_valid() || !buf_indices.is_valid() || !buf_occupancy.is_valid() ||
+        !buf_skylight.is_valid()) {
         return false;
     }
 
@@ -110,6 +124,7 @@ bool ChunkFaceCullDispatcher::dispatch(
     uniforms.push_back(make_uniform(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 3, buf_vertices));
     uniforms.push_back(make_uniform(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 4, buf_indices));
     uniforms.push_back(make_uniform(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 5, buf_occupancy));
+    uniforms.push_back(make_uniform(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 6, buf_skylight));
 
     RID uniform_set = rd->uniform_set_create(uniforms, shader, 0);
     GpuRidGuard uniform_guard(rd, uniform_set);
@@ -156,7 +171,7 @@ bool ChunkFaceCullDispatcher::dispatch(
         return true;
     }
 
-    const uint32_t v_bytes_len = v_count * 12u * static_cast<uint32_t>(sizeof(float));
+    const uint32_t v_bytes_len = v_count * 16u * static_cast<uint32_t>(sizeof(float));
     const uint32_t i_bytes_len = i_count * static_cast<uint32_t>(sizeof(uint32_t));
 
     PackedByteArray out_v_bytes = rd->buffer_get_data(buf_vertices, 0, v_bytes_len);
@@ -170,6 +185,7 @@ bool ChunkFaceCullDispatcher::dispatch(
         out_vertices,
         out_normals,
         out_uvs,
+        out_colors,
         out_indices,
         out_type_ids,
         out_face_indices

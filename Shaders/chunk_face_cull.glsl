@@ -27,10 +27,13 @@ layout(set = 0, binding = 2, std430) buffer AtomicCounters {
     uint index_count;
 } counters;
 
-// 1頂点 = vec4(pos.xyz, 0.0) + vec4(normal.xyz, 0.0) + vec4(uv.xy, 0.0, 0.0) = 12 floats
 layout(set = 0, binding = 3, std430) writeonly buffer VertexOut {
     float data[];
 } out_vertices;
+
+layout(set = 0, binding = 6, std430) readonly buffer SkylightValues {
+    float values[];
+} in_skylight;
 
 layout(set = 0, binding = 4, std430) writeonly buffer IndexOut {
     uint indices[];
@@ -91,8 +94,8 @@ bool is_neighbor_occupying(ivec3 target_pos) {
     return false;
 }
 
-void write_vertex(uint v_idx, vec3 pos, vec3 normal, vec2 uv, uint type_id, uint face_index) {
-    uint base = v_idx * 12u;
+void write_vertex(uint v_idx, vec3 pos, vec3 normal, vec2 uv, uint type_id, uint face_index, vec4 color) {
+    uint base = v_idx * 16u;
     out_vertices.data[base + 0u] = pos.x;
     out_vertices.data[base + 1u] = pos.y;
     out_vertices.data[base + 2u] = pos.z;
@@ -107,6 +110,11 @@ void write_vertex(uint v_idx, vec3 pos, vec3 normal, vec2 uv, uint type_id, uint
     out_vertices.data[base + 9u] = uv.y;
     out_vertices.data[base + 10u] = float(type_id);
     out_vertices.data[base + 11u] = float(face_index);
+
+    out_vertices.data[base + 12u] = color.r;
+    out_vertices.data[base + 13u] = color.g;
+    out_vertices.data[base + 14u] = color.b;
+    out_vertices.data[base + 15u] = color.a;
 }
 
 void main() {
@@ -134,10 +142,16 @@ void main() {
         uint v_base = atomicAdd(counters.vertex_count, 4u);
         uint i_base = atomicAdd(counters.index_count, 6u);
 
+        float sky_light = 1.0;
+        if (idx < in_skylight.values.length()) {
+            sky_light = clamp(in_skylight.values[idx], 0.0, 1.0);
+        }
+        vec4 v_color = vec4(sky_light, sky_light, sky_light, 1.0);
+
         vec3 nrm = vec3(FACE_NORMALS[f]);
         for (int c = 0; c < 4; ++c) {
             vec3 v_pos = vec3(base_pos) + FACE_CORNERS[f][c];
-            write_vertex(v_base + uint(c), v_pos, nrm, FACE_UVS[c], type_id, uint(f));
+            write_vertex(v_base + uint(c), v_pos, nrm, FACE_UVS[c], type_id, uint(f), v_color);
         }
 
         for (int t = 0; t < 6; ++t) {
