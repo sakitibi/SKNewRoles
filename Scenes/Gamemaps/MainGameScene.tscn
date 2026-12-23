@@ -21,10 +21,11 @@
 [ext_resource type="StyleBox" uid="uid://cg3im1pa6ex1u" path="res://Resources/Themes/slot_selected_style.tres" id="15_f3uto"]
 [ext_resource type="Script" uid="uid://xlntletcndko" path="res://SKNewRoles2/Game/UI/ChatUI.cs" id="20_hvat2"]
 [ext_resource type="Script" uid="uid://83udxulmr4c7" path="res://SKNewRoles2/Game/DayNightCycleBridge.cs" id="21_2l7fd"]
+[ext_resource type="Script" uid="uid://co3y6jd50ojmg" path="res://SKNewRoles2/Game/IndoorLightBridge.cs" id="22_fhhv0"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_6ylr1"]
-sky_top_color = Color(0.28, 0.55, 0.92, 1)
-sky_horizon_color = Color(0.68, 0.84, 0.98, 1)
+sky_top_color = Color(0.030000001, 0.050000012, 0.13, 1)
+sky_horizon_color = Color(0.07999998, 0.120000005, 0.24000001, 1)
 
 [sub_resource type="Sky" id="Sky_fd3aw"]
 sky_material = SubResource("ProceduralSkyMaterial_6ylr1")
@@ -129,9 +130,9 @@ _menuScene = ExtResource("2_xogyc")
 environment = SubResource("Environment_hvat2")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1028467469]
-transform = Transform3D(0.8660254, 0.4829629, -0.12940954, 0, 0.25881907, 0.9659258, 0.5, -0.83651626, 0.22414389, 0, 10, 0)
-light_color = Color(1, 0.96, 0.88, 1)
-light_energy = 1.15
+transform = Transform3D(0.8660254, 0.17101006, -0.46984628, 0, 0.9396926, 0.3420201, 0.5, -0.2961981, 0.8137976, 0, 10, 0)
+light_color = Color(0.35000002, 0.48, 0.82, 1)
+light_energy = 0.19999999
 sky_mode = 1
 
 [node name="RoleManager" type="RoleManager" parent="." unique_id=1195971431]
@@ -608,4 +609,10 @@ script = ExtResource("21_2l7fd")
 _cycleManager = NodePath("../DayNightCycleManager")
 
 [node name="DayNightCycleManager" type="DayNightCycleManager" parent="." unique_id=1857779711]
-elapsed = 13.931069555555755
+phase = 1
+elapsed = 2.4846136666666627
+
+[node name="IndoorLightController" type="IndoorLightController" parent="." unique_id=733580994]
+
+[node name="IndoorLightBridge" type="Node" parent="." unique_id=1689664410]
+script = ExtResource("22_fhhv0")
