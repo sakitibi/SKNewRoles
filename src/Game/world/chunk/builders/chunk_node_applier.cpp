@@ -115,13 +115,18 @@ void ChunkNodeApplier::apply_chunk_data_to_node(Node3D *parent_node, const PureC
         array_mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, surface_arrays);
 
         if (surf.material.is_valid()) {
+            Ref<Material> applied_mat = surf.material;
             Ref<BaseMaterial3D> base_mat = surf.material;
             if (base_mat.is_valid()) {
-                base_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_TRIPLANAR, false);
-                base_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_WORLD_TRIPLANAR, false);
-                base_mat->set_flag(BaseMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
+                Ref<BaseMaterial3D> dup_mat = base_mat->duplicate();
+                if (dup_mat.is_valid()) {
+                    dup_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_TRIPLANAR, false);
+                    dup_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_WORLD_TRIPLANAR, false);
+                    dup_mat->set_flag(BaseMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
+                    applied_mat = dup_mat;
+                }
             }
-            array_mesh->surface_set_material(surf_idx, surf.material);
+            array_mesh->surface_set_material(surf_idx, applied_mat);
         }
     }
 

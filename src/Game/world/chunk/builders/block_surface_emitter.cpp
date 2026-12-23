@@ -24,11 +24,10 @@ namespace {
             block_id.find("DirtPath") != std::string::npos;
     }
 
-    inline Color sample_face_color(const SkylightGrid *skylight_grid, const Vector3i &sample_pos) {
+    inline Color sample_face_color(const SkylightGrid *skylight_grid, const Vector3i &sample_pos, float min_brightness = 0.05f) {
         if (!skylight_grid) {
             return Color(1.0f, 1.0f, 1.0f, 1.0f);
         }
-        constexpr float min_brightness = 0.05f;
         float sky_norm = skylight_grid->get_skylight_normalized(sample_pos);
         float brightness = min_brightness + (1.0f - min_brightness) * sky_norm;
         return Color(brightness, brightness, brightness, 1.0f);
@@ -171,7 +170,7 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
                     static_cast<int>(std::round(q.normal.y)),
                     static_cast<int>(std::round(q.normal.z))
                 );
-                Color c = sample_face_color(skylight_grid, grid_pos + normal_dir);
+                Color c = sample_face_color(skylight_grid, grid_pos + normal_dir, 0.05f);
                 Color face_colors[4] = {c, c, c, c};
                 append_quad(surface_map, mesh_data, q.mat_slot, world_v, q.normal, q.uv, face_colors, estimated_faces);
             }
