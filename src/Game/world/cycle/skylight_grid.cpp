@@ -1,9 +1,15 @@
 #include "skylight_grid.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <queue>
+#include <unordered_set>
 
 using namespace godot;
+
+namespace {
+	constexpr std::size_t MAX_RECOMPUTE_CELLS = 262144u;
+}
 
 bool SkylightGrid::_in_bounds(const Vector3i &p) const {
 	return p.x >= _min_x && p.x <= _max_x &&
@@ -34,6 +40,25 @@ void SkylightGrid::recompute(const IsOpaqueFn &is_opaque) {
 		return;
 	}
 
+	const uint64_t sx = static_cast<uint64_t>(static_cast<int64_t>(_max_x) - static_cast<int64_t>(_min_x) + 1);
+	const uint64_t sy = static_cast<uint64_t>(static_cast<int64_t>(_max_y) - static_cast<int64_t>(_min_y) + 1);
+	const uint64_t sz = static_cast<uint64_t>(static_cast<int64_t>(_max_z) - static_cast<int64_t>(_min_z) + 1);
+	if (sx == 0 || sy == 0 || sz == 0 || sx * sy * sz > MAX_RECOMPUTE_CELLS) {
+		return;
+	}
+
+	std::unordered_set<Vector3i, Vec3iHash> opaque_cache;
+	auto check_opaque = [&is_opaque, &opaque_cache](const Vector3i &p) -> bool {
+		if (opaque_cache.find(p) != opaque_cache.end()) {
+			return true;
+		}
+		if (is_opaque(p)) {
+			opaque_cache.insert(p);
+			return true;
+		}
+		return false;
+	};
+
 	std::queue<Vector3i> queue;
 
 	for (int x = _min_x; x <= _max_x; ++x) {
@@ -41,7 +66,7 @@ void SkylightGrid::recompute(const IsOpaqueFn &is_opaque) {
 			bool open_to_sky = true;
 			for (int y = _max_y; y >= _min_y; --y) {
 				Vector3i pos(x, y, z);
-				if (is_opaque(pos)) {
+				if (check_opaque(pos)) {
 					open_to_sky = false;
 					_light_levels[pos] = MIN_LIGHT_LEVEL;
 				} else if (open_to_sky) {
@@ -60,7 +85,10 @@ void SkylightGrid::recompute(const IsOpaqueFn &is_opaque) {
 		Vector3i(0, 0, 1), Vector3i(0, 0, -1)
 	};
 
-	while (!queue.empty()) {
+	std::size_t steps = 0;
+	const std::size_t max_steps = MAX_RECOMPUTE_CELLS * 6u;
+	while (!queue.empty() && steps < max_steps) {
+		++steps;
 		Vector3i current = queue.front();
 		queue.pop();
 
@@ -72,7 +100,7 @@ void SkylightGrid::recompute(const IsOpaqueFn &is_opaque) {
 
 		for (const Vector3i &d : dirs) {
 			Vector3i next = current + d;
-			if (!_in_bounds(next) || is_opaque(next)) {
+			if (!_in_bounds(next) || check_opaque(next)) {
 				continue;
 			}
 
