@@ -30,6 +30,7 @@ namespace godot {
         std::vector<Vector3> vertices;
         std::vector<Vector3> normals;
         std::vector<Vector2> uvs;
+        std::vector<Color> colors;
         std::vector<int32_t> indices;
         int vertex_count = 0;
     };

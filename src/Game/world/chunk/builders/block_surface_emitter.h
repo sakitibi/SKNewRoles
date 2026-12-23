@@ -4,6 +4,7 @@
 #include <vector>
 #include <unordered_map>
 #include <unordered_set>
+#include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/classes/material.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -13,6 +14,8 @@
 #include "../chunk_mesh_builder.h"
 
 namespace godot {
+    class SkylightGrid;
+
     template <typename HashT>
     struct ChunkGridSets {
         const std::unordered_set<Vector3i, HashT> &occupied_blocks;
@@ -38,6 +41,7 @@ namespace godot {
                 const Vector3 v[4],
                 const Vector3 &normal,
                 const Vector2 uv[4],
+                const Color colors[4],
                 size_t estimated_faces
             );
 
@@ -48,7 +52,8 @@ namespace godot {
                 const HashMap<String, String> &registry_map,
                 const std::unordered_set<Vector3i, HashT> &occupied_blocks,
                 const std::unordered_set<Vector3i, HashT> &dirt_path_blocks,
-                const std::unordered_set<Vector3i, HashT> &stair_blocks
+                const std::unordered_set<Vector3i, HashT> &stair_blocks,
+                const SkylightGrid *skylight_grid = nullptr
             );
     };
 }

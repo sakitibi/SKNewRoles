@@ -3,6 +3,7 @@
 #include "chunk_mesh_processor.h"
 #include "../../cube_mesh_utils.h"
 #include "../block_collision_shape.h"
+#include "../../cycle/skylight_grid.h"
 #include <cmath>
 #include <vector>
 
@@ -21,6 +22,14 @@ namespace {
         return block_id == "minecraft:dirt_path" ||
             block_id.find("dirt_path") != std::string::npos ||
             block_id.find("DirtPath") != std::string::npos;
+    }
+
+    inline Color sample_face_color(const SkylightGrid *skylight_grid, const Vector3i &sample_pos) {
+        if (!skylight_grid) {
+            return Color(1.0f, 1.0f, 1.0f, 1.0f);
+        }
+        float brightness = skylight_grid->get_skylight_normalized(sample_pos);
+        return Color(brightness, brightness, brightness, 1.0f);
     }
 }
 
@@ -72,6 +81,7 @@ void BlockSurfaceEmitter::append_quad(
     const Vector3 v[4],
     const Vector3 &normal,
     const Vector2 uv[4],
+    const Color colors[4],
     size_t estimated_faces
 ) {
     Ref<Material> face_mat = resolve_face_material(mesh_data, face_index);
@@ -88,6 +98,7 @@ void BlockSurfaceEmitter::append_quad(
         surf.vertices.reserve(estimated_faces * 4);
         surf.normals.reserve(estimated_faces * 4);
         surf.uvs.reserve(estimated_faces * 4);
+        surf.colors.reserve(estimated_faces * 4);
         surf.indices.reserve(estimated_faces * 6);
     }
 
@@ -96,6 +107,7 @@ void BlockSurfaceEmitter::append_quad(
         surf.vertices.push_back(v[i]);
         surf.normals.push_back(normal);
         surf.uvs.push_back(uv[i]);
+        surf.colors.push_back(colors ? colors[i] : Color(1.0f, 1.0f, 1.0f, 1.0f));
     }
 
     surf.indices.push_back(base_idx + 0);
@@ -115,7 +127,8 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
     const HashMap<String, String> &registry_map,
     const std::unordered_set<Vector3i, HashT> &occupied_blocks,
     const std::unordered_set<Vector3i, HashT> &dirt_path_blocks,
-    const std::unordered_set<Vector3i, HashT> &stair_blocks
+    const std::unordered_set<Vector3i, HashT> &stair_blocks,
+    const SkylightGrid *skylight_grid
 ) {
     std::vector<PureSurfaceData> surfaces_list;
     if (positions.empty()) return surfaces_list;
@@ -138,6 +151,8 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
     std::unordered_map<Material*, PureSurfaceData> surface_map;
 
     for (const Vector3 &pos : positions) {
+        Vector3i grid_pos = to_grid_pos(pos);
+
         if (is_stair) {
             Vector3 block_center(pos.x + 0.5f, pos.y + 0.5f, pos.z + 0.5f);
             size_t estimated_faces = positions.size() * stair_quads.size();
@@ -149,10 +164,16 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
                     block_center + q.v[2],
                     block_center + q.v[3]
                 };
-                append_quad(surface_map, mesh_data, q.mat_slot, world_v, q.normal, q.uv, estimated_faces);
+                Vector3i normal_dir(
+                    static_cast<int>(std::round(q.normal.x)),
+                    static_cast<int>(std::round(q.normal.y)),
+                    static_cast<int>(std::round(q.normal.z))
+                );
+                Color c = sample_face_color(skylight_grid, grid_pos + normal_dir);
+                Color face_colors[4] = {c, c, c, c};
+                append_quad(surface_map, mesh_data, q.mat_slot, world_v, q.normal, q.uv, face_colors, estimated_faces);
             }
         } else {
-            Vector3i grid_pos = to_grid_pos(pos);
             size_t estimated_faces = positions.size();
 
             for (int f = 0; f < 6; ++f) {
@@ -177,7 +198,9 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
                 Vector2 face_uv[4] = {
                     face.uvs[0], face.uvs[1], face.uvs[2], face.uvs[3]
                 };
-                append_quad(surface_map, mesh_data, f, world_v, face.normal, face_uv, estimated_faces);
+                Color c = sample_face_color(skylight_grid, neighbor_pos);
+                Color face_colors[4] = {c, c, c, c};
+                append_quad(surface_map, mesh_data, f, world_v, face.normal, face_uv, face_colors, estimated_faces);
             }
         }
     }
@@ -198,5 +221,6 @@ template std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces<
     const HashMap<String, String> &registry_map,
     const std::unordered_set<Vector3i, Vector3iHash> &occupied_blocks,
     const std::unordered_set<Vector3i, Vector3iHash> &dirt_path_blocks,
-    const std::unordered_set<Vector3i, Vector3iHash> &stair_blocks
+    const std::unordered_set<Vector3i, Vector3iHash> &stair_blocks,
+    const SkylightGrid *skylight_grid
 );

@@ -102,6 +102,40 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
         return a.positions->size() > b.positions->size();
     });
 
+    int min_x = 0, max_x = 15;
+    int min_y = -64, max_y = 320;
+    int min_z = 0, max_z = 15;
+    bool has_any_block = false;
+
+    for (const Vector3i &p : occupied_blocks) {
+        if (!has_any_block) {
+            min_x = max_x = p.x;
+            min_y = max_y = p.y;
+            min_z = max_z = p.z;
+            has_any_block = true;
+        } else {
+            min_x = std::min(min_x, p.x);
+            max_x = std::max(max_x, p.x);
+            min_y = std::min(min_y, p.y);
+            max_y = std::max(max_y, p.y);
+            min_z = std::min(min_z, p.z);
+            max_z = std::max(max_z, p.z);
+        }
+    }
+
+    SkylightGrid skylight_grid;
+    if (has_any_block) {
+        skylight_grid.set_bounds(
+            Vector3i(min_x - 1, min_y - 1, min_z - 1),
+            Vector3i(max_x + 1, max_y + 1, max_z + 1)
+        );
+    }
+    skylight_grid.recompute([&occupied_blocks, &dirt_path_blocks, &stair_blocks](const Vector3i &pos) {
+        return occupied_blocks.find(pos) != occupied_blocks.end() &&
+               dirt_path_blocks.find(pos) == dirt_path_blocks.end() &&
+               stair_blocks.find(pos) == stair_blocks.end();
+    });
+
     const HashMap<String, String> &registry_map = BlockRegistry::get_block_scene_map();
     std::vector<std::vector<PureSurfaceData>> task_outputs(tasks.size());
 
@@ -117,7 +151,7 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
         for (size_t i = 0; i < tasks.size(); i += range_size) {
             size_t end_idx = std::min(i + range_size, tasks.size());
 
-            threads.emplace_back([i, end_idx, &tasks, &task_outputs, &occupied_blocks, &dirt_path_blocks, &stair_blocks, &registry_map]() {
+            threads.emplace_back([i, end_idx, &tasks, &task_outputs, &occupied_blocks, &dirt_path_blocks, &stair_blocks, &registry_map, grid_ptr]() {
                 for (size_t t = i; t < end_idx; ++t) {
                     task_outputs[t] = BlockSurfaceEmitter::build_block_surfaces(
                         *tasks[t].block_id,
@@ -125,7 +159,8 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
                         registry_map,
                         occupied_blocks,
                         dirt_path_blocks,
-                        stair_blocks
+                        stair_blocks,
+                        grid_ptr
                     );
                 }
             });

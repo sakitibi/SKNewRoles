@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gpu/flat_chunk_buffer.h"
+#include "../../cycle/skylight_grid.h"
 #include <vector>
 #include <string>
 #include <unordered_map>

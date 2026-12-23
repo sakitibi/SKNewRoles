@@ -5,6 +5,7 @@
 #include <godot_cpp/classes/concave_polygon_shape3d.hpp>
 #include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/base_material3d.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <unordered_map>
 #include <vector>
@@ -35,20 +36,25 @@ void ChunkNodeApplier::apply_chunk_data_to_node(Node3D *parent_node, const PureC
         const auto &surfaces = block_pair.second;
         for (const auto &surf : surfaces) {
             if (surf.vertices.empty() || surf.material.is_null()) continue;
-            
+
             Material* mat_ptr = surf.material.ptr();
             PureSurfaceData &target = merged_surfaces[mat_ptr];
-            
+
             if (target.material.is_null()) {
                 target.material = surf.material;
             }
 
             int base_index_offset = target.vertex_count;
 
-            // ネイティブコンテナ間での一括結合
             target.vertices.insert(target.vertices.end(), surf.vertices.begin(), surf.vertices.end());
             target.normals.insert(target.normals.end(), surf.normals.begin(), surf.normals.end());
             target.uvs.insert(target.uvs.end(), surf.uvs.begin(), surf.uvs.end());
+
+            if (surf.colors.size() == surf.vertices.size()) {
+                target.colors.insert(target.colors.end(), surf.colors.begin(), surf.colors.end());
+            } else {
+                target.colors.insert(target.colors.end(), surf.vertices.size(), Color(1.0f, 1.0f, 1.0f, 1.0f));
+            }
 
             for (int idx : surf.indices) {
                 target.indices.push_back(idx + base_index_offset);
@@ -85,6 +91,12 @@ void ChunkNodeApplier::apply_chunk_data_to_node(Node3D *parent_node, const PureC
             uv_arr[i] = surf.uvs[i];
         }
 
+        PackedColorArray c_arr;
+        c_arr.resize(surf.vertices.size());
+        for (size_t i = 0; i < surf.vertices.size(); ++i) {
+            c_arr[i] = (i < surf.colors.size()) ? surf.colors[i] : Color(1.0f, 1.0f, 1.0f, 1.0f);
+        }
+
         PackedInt32Array i_arr;
         i_arr.resize(surf.indices.size());
         for (size_t i = 0; i < surf.indices.size(); ++i) {
@@ -96,6 +108,7 @@ void ChunkNodeApplier::apply_chunk_data_to_node(Node3D *parent_node, const PureC
         surface_arrays[Mesh::ARRAY_VERTEX] = v_arr;
         surface_arrays[Mesh::ARRAY_NORMAL] = n_arr;
         surface_arrays[Mesh::ARRAY_TEX_UV] = uv_arr;
+        surface_arrays[Mesh::ARRAY_COLOR] = c_arr;
         surface_arrays[Mesh::ARRAY_INDEX] = i_arr;
 
         int surf_idx = array_mesh->get_surface_count();
