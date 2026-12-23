@@ -80,7 +80,10 @@ namespace SKNewRoles2.Game
 		public int GetLightLevelAtWorld(Vector3 worldPos)
 		{
 			if (_lightController == null || !IsInstanceValid(_lightController))
+			{
+				GD.PrintErr($"[GetLightLevelAtWorld] _lightController invalid at {worldPos}");
 				return MaxLightLevel;
+			}
 
 			int level = _lightController.Call("get_light_level_at_world_pos", worldPos).AsInt32();
 			return Math.Clamp(level, MinLightLevel, MaxLightLevel);
