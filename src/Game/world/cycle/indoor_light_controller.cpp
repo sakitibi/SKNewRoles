@@ -41,9 +41,11 @@ void IndoorLightController::_bind_methods() {
 
 bool IndoorLightController::_is_block_opaque(const Vector3i &block_pos) const {
 	if (_chunk_manager == nullptr) {
+		UtilityFunctions::print(vformat("[SkylightDebug][Opaque] pos=%s -> false (_chunk_manager is NULL)", block_pos));
 		return false;
 	}
-	return _chunk_manager->is_block_solid(block_pos);
+	bool solid = _chunk_manager->is_block_solid(block_pos);
+	return solid;
 }
 
 float IndoorLightController::_get_time_of_day_factor() const {
@@ -52,6 +54,7 @@ float IndoorLightController::_get_time_of_day_factor() const {
 	}
 	Node *dn = get_node_or_null(_day_night_manager_path);
 	if (dn == nullptr) {
+		UtilityFunctions::print(vformat("[SkylightDebug][TOD] path=%s is NULL -> factor=1.0", _day_night_manager_path));
 		return 1.0f;
 	}
 
@@ -73,17 +76,25 @@ void IndoorLightController::debug_log_at_world_pos(const Vector3 &world_pos) con
 	bool solid_self = _is_block_opaque(bpos);
 	bool solid_above1 = _is_block_opaque(bpos + Vector3i(0, 1, 0));
 	bool solid_above2 = _is_block_opaque(bpos + Vector3i(0, 2, 0));
+	int sky_level = _grid.get_skylight_level(bpos);
+	float tod_factor = _get_time_of_day_factor();
 	int level = get_light_level_at_block_pos(bpos);
+	float norm_light = get_light_at_block_pos(bpos);
 
 	UtilityFunctions::print(vformat(
-		"[SkylightDebug] world=%s block=%s cm=%s solid(0,+1,+2)=(%s,%s,%s) level=%d",
+		"[SkylightDebug] world=%s block=%s voxel_size=%.2f cm=%s cm_path=%s solid(0,+1,+2)=(%s,%s,%s) sky=%d tod=%.3f level=%d norm=%.3f",
 		world_pos,
 		bpos,
+		_voxel_size,
 		has_cm ? "OK" : "NULL",
+		_chunk_manager_path,
 		solid_self ? "1" : "0",
 		solid_above1 ? "1" : "0",
 		solid_above2 ? "1" : "0",
-		level
+		sky_level,
+		tod_factor,
+		level,
+		norm_light
 	));
 }
 
@@ -98,6 +109,7 @@ Vector3i IndoorLightController::_world_to_block(const Vector3 &world_pos) const 
 
 void IndoorLightController::set_chunk_manager(ChunkManager *p_chunk_manager) {
 	_chunk_manager = p_chunk_manager;
+	UtilityFunctions::print(vformat("[SkylightDebug][SetChunkManager] ptr=%s", (_chunk_manager != nullptr) ? "OK" : "NULL"));
 }
 
 ChunkManager *IndoorLightController::get_chunk_manager() const {
@@ -106,6 +118,7 @@ ChunkManager *IndoorLightController::get_chunk_manager() const {
 
 void IndoorLightController::set_chunk_manager_path(const NodePath &path) {
 	_chunk_manager_path = path;
+	UtilityFunctions::print(vformat("[SkylightDebug][SetChunkManagerPath] path=%s", _chunk_manager_path));
 }
 
 NodePath IndoorLightController::get_chunk_manager_path() const {
@@ -114,6 +127,7 @@ NodePath IndoorLightController::get_chunk_manager_path() const {
 
 void IndoorLightController::set_day_night_manager_path(const NodePath &path) {
 	_day_night_manager_path = path;
+	UtilityFunctions::print(vformat("[SkylightDebug][SetDayNightPath] path=%s", _day_night_manager_path));
 }
 
 NodePath IndoorLightController::get_day_night_manager_path() const {
@@ -146,18 +160,24 @@ float IndoorLightController::get_night_ambient_factor() const {
 
 void IndoorLightController::set_bounds(const Vector3i &min_bound, const Vector3i &max_bound) {
 	_grid.set_bounds(min_bound, max_bound);
+	UtilityFunctions::print(vformat("[SkylightDebug][SetBounds] min=%s max=%s decay=%d", min_bound, max_bound, _grid.get_decay_per_step()));
 }
 
 void IndoorLightController::rebuild_skylight() {
+	UtilityFunctions::print(vformat("[SkylightDebug][RebuildStart] cm=%s decay=%d", (_chunk_manager != nullptr) ? "OK" : "NULL", _grid.get_decay_per_step()));
 	_grid.recompute([this](const Vector3i &pos) {
 		return _is_block_opaque(pos);
 	});
+	UtilityFunctions::print("[SkylightDebug][RebuildDone]");
 }
 
 int IndoorLightController::get_light_level_at_block_pos(const Vector3i &block_pos) const {
 	int sky_level = _grid.get_skylight_level(block_pos);
-	float scaled = static_cast<float>(sky_level) * _get_time_of_day_factor();
-	return std::clamp(static_cast<int>(std::lround(scaled)), SkylightGrid::MIN_LIGHT_LEVEL, SkylightGrid::MAX_LIGHT_LEVEL);
+	float tod_factor = _get_time_of_day_factor();
+	float scaled = static_cast<float>(sky_level) * tod_factor;
+	int level = std::clamp(static_cast<int>(std::lround(scaled)), SkylightGrid::MIN_LIGHT_LEVEL, SkylightGrid::MAX_LIGHT_LEVEL);
+	UtilityFunctions::print(vformat("[SkylightDebug][BlockLevel] pos=%s sky=%d tod=%.3f scaled=%.3f -> level=%d", block_pos, sky_level, tod_factor, scaled, level));
+	return level;
 }
 
 int IndoorLightController::get_light_level_at_world_pos(const Vector3 &world_pos) const {
@@ -176,10 +196,12 @@ float IndoorLightController::get_light_at_world_pos(const Vector3 &world_pos) co
 
 void IndoorLightController::apply_tint_to_node(Node *target, const Vector3 &world_pos, const Color &base_color) const {
 	if (target == nullptr) {
+		UtilityFunctions::print("[SkylightDebug][ApplyTint] target is NULL");
 		return;
 	}
 	float light = get_light_at_world_pos(world_pos);
 	Color tinted(base_color.r * light, base_color.g * light, base_color.b * light, base_color.a);
+	UtilityFunctions::print(vformat("[SkylightDebug][ApplyTint] target=%s world=%s light=%.3f tinted=%s", target->get_name(), world_pos, light, tinted));
 
 	Light3D *light3d = Object::cast_to<Light3D>(target);
 	if (light3d != nullptr) {
