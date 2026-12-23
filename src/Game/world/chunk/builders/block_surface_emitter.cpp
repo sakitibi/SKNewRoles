@@ -28,7 +28,9 @@ namespace {
         if (!skylight_grid) {
             return Color(1.0f, 1.0f, 1.0f, 1.0f);
         }
-        float brightness = skylight_grid->get_skylight_normalized(sample_pos);
+        constexpr float min_brightness = 0.05f;
+        float sky_norm = skylight_grid->get_skylight_normalized(sample_pos);
+        float brightness = min_brightness + (1.0f - min_brightness) * sky_norm;
         return Color(brightness, brightness, brightness, 1.0f);
     }
 }

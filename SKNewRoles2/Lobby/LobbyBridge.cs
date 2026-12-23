@@ -9,7 +9,7 @@ namespace SKNewRoles2.Lobby
 	public partial class LobbyBridge : Node
 	{
 		[Export] private Node3D _lobbyRoom3D;
-		private LobbyBridge _cppLobbyManager;
+		private Node2D _cppLobbyManager;
 		private float _broadcastTimer = 0.0f;
 		private const float BroadcastInterval = 0.1f;
 		private float _usernameBroadcastTimer = 0.0f;
@@ -17,7 +17,7 @@ namespace SKNewRoles2.Lobby
 		public override async void _Ready()
 		{
 			// 既存の取得処理
-			_cppLobbyManager = _lobbyRoom3D.GetNode<LobbyBridge>("LobbyManager");
+			_cppLobbyManager = _lobbyRoom3D.GetNode<Node2D>("LobbyManager");
 
 			// イベントの購読登録
 			RealtimeEvents.OnPlayerTransformReceivedAll += OnPlayerTransformReceivedAll;
@@ -89,7 +89,7 @@ namespace SKNewRoles2.Lobby
 
 		private void SendMySkin()
 		{
-			if (_cppLobbyManager is LobbyBridge lobbyNode3D)
+			if (_lobbyRoom3D is LobbyRoom lobbyNode3D)
 			{
 				Node3D myPlayer = lobbyNode3D.GetNodeOrNull<Node3D>("MyPlayer");
 				if (myPlayer != null && IsInstanceValid(myPlayer))
@@ -116,7 +116,7 @@ namespace SKNewRoles2.Lobby
 				SendMyUsername();
 			}
 
-			if (_cppLobbyManager is LobbyBridge lobbyNode3D)
+			if (_lobbyRoom3D is LobbyRoom lobbyNode3D)
 			{
 				Node3D myPlayer = lobbyNode3D.GetNodeOrNull<Node3D>("MyPlayer");
 				if (myPlayer != null && IsInstanceValid(myPlayer))

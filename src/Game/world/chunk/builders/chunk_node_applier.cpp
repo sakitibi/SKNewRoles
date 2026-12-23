@@ -119,6 +119,7 @@ void ChunkNodeApplier::apply_chunk_data_to_node(Node3D *parent_node, const PureC
             if (base_mat.is_valid()) {
                 base_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_TRIPLANAR, false);
                 base_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_WORLD_TRIPLANAR, false);
+                base_mat->set_flag(BaseMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
             }
             array_mesh->surface_set_material(surf_idx, surf.material);
         }
