@@ -1,15 +1,57 @@
 #include "chunk_block_editor.h"
+#include "builders/chunk_mesh_processor.h"
 #include "chunk_mesh_builder.h"
 #include "builders/chunk_node_applier.h"
 
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <cmath>
+#include <string>
+#include <vector>
 
 using namespace godot;
 
 namespace {
     inline bool is_stair_block_name(const String &block_type) {
         return block_type.to_lower().contains("stair");
+    }
+
+    std::vector<Vector3i> collect_neighbor_opaque_positions(
+        const HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
+        float chunk_size,
+        const Vector2i &chunk_coord
+    ) {
+        std::vector<Vector3i> positions;
+        const int size = static_cast<int>(std::floor(chunk_size));
+        if (size <= 0) return positions;
+
+        for (const KeyValue<Vector2i, HashMap<String, Vector<Vector3>>> &chunk : chunk_block_data_map) {
+            const Vector2i delta = chunk.key - chunk_coord;
+            const bool west_or_east = std::abs(delta.x) == 1 && delta.y == 0;
+            const bool north_or_south = std::abs(delta.y) == 1 && delta.x == 0;
+            if (!west_or_east && !north_or_south) continue;
+
+            const int origin_x = static_cast<int>(std::floor(chunk.key.x * chunk_size));
+            const int origin_z = static_cast<int>(std::floor(chunk.key.y * chunk_size));
+            for (const KeyValue<String, Vector<Vector3>> &type : chunk.value) {
+                std::string block_id(type.key.utf8().get_data());
+                if (ChunkMeshProcessor::is_stair_id(block_id) ||
+                    ChunkMeshProcessor::is_dirt_path_id(block_id)) {
+                    continue;
+                }
+                for (const Vector3 &pos : type.value) {
+                    const int local_x = static_cast<int>(std::round(pos.x));
+                    const int local_z = static_cast<int>(std::round(pos.z));
+                    if (west_or_east && local_x != (delta.x < 0 ? size - 1 : 0)) continue;
+                    if (north_or_south && local_z != (delta.y < 0 ? size - 1 : 0)) continue;
+                    positions.emplace_back(
+                        origin_x + local_x,
+                        static_cast<int>(std::round(pos.y)),
+                        origin_z + local_z
+                    );
+                }
+            }
+        }
+        return positions;
     }
 
     void sync_chunk_stairs_to_world(
@@ -146,7 +188,8 @@ void ChunkBlockEditor::rebuild_chunk_mesh(
         chunk_origin,
         static_cast<int>(std::floor(chunk_size)),
         world_stair_blocks,
-        stair_mutex
+        stair_mutex,
+        collect_neighbor_opaque_positions(chunk_block_data_map, chunk_size, chunk_coord)
     );
 
     Node3D *new_chunk_node = memnew(Node3D);

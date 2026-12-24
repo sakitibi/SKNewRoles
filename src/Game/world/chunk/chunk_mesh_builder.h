@@ -14,6 +14,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace godot {
     class ChunkMeshBuilder : public Object {
@@ -25,7 +26,8 @@ namespace godot {
                 const Vector3i &chunk_origin,
                 int chunk_size,
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
-                const std::shared_ptr<std::mutex> &stair_mutex
+                const std::shared_ptr<std::mutex> &stair_mutex,
+                const std::vector<Vector3i> &neighbor_opaque_positions = {}
             );
 
         protected:
@@ -54,7 +56,8 @@ namespace godot {
                 const Vector3i &chunk_origin,
                 int chunk_size,
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
-                const std::shared_ptr<std::mutex> &stair_mutex
+                const std::shared_ptr<std::mutex> &stair_mutex,
+                const std::vector<Vector3i> &neighbor_opaque_positions = {}
             );
 
             static void apply_chunk_data_to_node(Node3D *parent_node, const PureChunkData &built_data);

@@ -10,7 +10,8 @@ using namespace godot;
 PureChunkData ChunkMeshBuilderNew::build_chunk_data_async(
     const HashMap<String, Vector<Vector3>> &categorized_positions,
     const StairCoordSet &extra_stair_blocks,
-    const Vector3i &chunk_origin
+    const Vector3i &chunk_origin,
+    const std::vector<Vector3i> &neighbor_opaque_positions
 ) {
     std::unordered_map<std::string, std::vector<Vector3>> native_categorized;
     native_categorized.reserve(categorized_positions.size());
@@ -28,7 +29,8 @@ PureChunkData ChunkMeshBuilderNew::build_chunk_data_async(
         }
     }
 
-    PureChunkData result = ChunkMeshProcessor::process_chunk(native_categorized, extra_stair_blocks, chunk_origin);
+    PureChunkData result = ChunkMeshProcessor::process_chunk(
+        native_categorized, extra_stair_blocks, chunk_origin, neighbor_opaque_positions);
     result.collision_faces = ChunkCollisionBuilder::build_collision_faces(categorized_positions);
 
     return result;

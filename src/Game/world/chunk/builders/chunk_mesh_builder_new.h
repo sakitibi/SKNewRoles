@@ -6,6 +6,7 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 #include <unordered_set>
+#include <vector>
 #include "../chunk_mesh_builder.h"
 
 namespace godot {
@@ -24,7 +25,8 @@ namespace godot {
             static PureChunkData build_chunk_data_async(
                 const HashMap<String, Vector<Vector3>> &categorized_positions,
                 const StairCoordSet &extra_stair_blocks,
-                const Vector3i &chunk_origin
+                const Vector3i &chunk_origin,
+                const std::vector<Vector3i> &neighbor_opaque_positions = {}
             );
     };
 }

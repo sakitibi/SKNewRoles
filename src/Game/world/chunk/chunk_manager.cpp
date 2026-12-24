@@ -112,6 +112,22 @@ void ChunkManager::_rebuild_indoor_skylight() {
     }
 }
 
+void ChunkManager::_rebuild_loaded_chunk_meshes() {
+    std::vector<Vector2i> coords;
+    coords.reserve(loaded_chunks.size());
+    for (const KeyValue<Vector2i, Node3D *> &entry : loaded_chunks) {
+        coords.push_back(entry.key);
+    }
+    for (const Vector2i &coord : coords) {
+        ChunkBlockEditor::rebuild_chunk_mesh(
+            loaded_chunks,
+            chunk_block_data_map,
+            chunk_size,
+            coord
+        );
+    }
+}
+
 void ChunkManager::set_indoor_light_controller(Node *p_controller) {
     indoor_light_controller = p_controller;
     IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
@@ -171,7 +187,8 @@ void ChunkManager::_process(double delta) {
 
     bool had_queued_items = !queue_processor.is_queue_empty();
     queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map);
-    if (had_queued_items && queue_processor.is_queue_empty()) {
+    if (had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty()) {
+        _rebuild_loaded_chunk_meshes();
         _rebuild_indoor_skylight();
     }
     _check_and_complete_initial_load();
@@ -216,6 +233,13 @@ void ChunkManager::unload_chunk(const Vector2i &coord) {
 
     if (chunk_node) {
         chunk_node->queue_free();
+    }
+    for (const Vector2i &neighbor : {
+            Vector2i(coord.x - 1, coord.y),
+            Vector2i(coord.x + 1, coord.y),
+            Vector2i(coord.x, coord.y - 1),
+            Vector2i(coord.x, coord.y + 1)}) {
+        ChunkBlockEditor::rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, neighbor);
     }
     _rebuild_indoor_skylight();
     UtilityFunctions::print(vformat("[ChunkManager] Chunk (%d, %d) unloaded.", coord.x, coord.y));

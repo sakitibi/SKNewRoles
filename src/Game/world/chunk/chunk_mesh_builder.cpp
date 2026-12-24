@@ -42,7 +42,8 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_cpu(
     const Vector3i &chunk_origin,
     int chunk_size,
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
-    const std::shared_ptr<std::mutex> &stair_mutex
+    const std::shared_ptr<std::mutex> &stair_mutex,
+    const std::vector<Vector3i> &neighbor_opaque_positions
 ) {
     auto start_time = std::chrono::steady_clock::now();
 
@@ -70,7 +71,8 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_cpu(
     PureChunkData result = ChunkMeshBuilderNew::build_chunk_data_async(
         categorized_positions,
         local_neighbor_stairs,
-        chunk_origin
+        chunk_origin,
+        neighbor_opaque_positions
     );
 
     auto end_time = std::chrono::steady_clock::now();
@@ -86,9 +88,10 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
     const Vector3i &chunk_origin,
     int chunk_size,
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
-    const std::shared_ptr<std::mutex> &stair_mutex
+    const std::shared_ptr<std::mutex> &stair_mutex,
+    const std::vector<Vector3i> &neighbor_opaque_positions
 ) {
-    if (ChunkGpuComputeHelper::is_gpu_compute_available()) {
+    if (neighbor_opaque_positions.empty() && ChunkGpuComputeHelper::is_gpu_compute_available()) {
         RenderingServer *rs = RenderingServer::get_singleton();
         RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
         if (rd) {
@@ -114,7 +117,8 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
         chunk_origin,
         chunk_size,
         world_stair_blocks,
-        stair_mutex
+        stair_mutex,
+        neighbor_opaque_positions
     );
 }
 
