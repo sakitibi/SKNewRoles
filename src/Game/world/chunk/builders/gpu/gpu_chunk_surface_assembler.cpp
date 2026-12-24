@@ -7,6 +7,7 @@
 
 #include <godot_cpp/classes/material.hpp>
 #include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
@@ -71,6 +72,14 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
     const SkylightGrid *skylight_grid,
     const Vector3i &chunk_origin
 ) {
+    if (vertices.empty() && indices.empty() && normals.empty() && uvs.empty() &&
+        colors.empty() && type_ids.empty() && face_indices.empty()) {
+        PureChunkData built;
+        built.collision_faces = ChunkCollisionBuilder::build_collision_faces(categorized_positions);
+        out_result = std::move(built);
+        return true;
+    }
+
     if (vertices.empty() || indices.empty() ||
         vertices.size() != normals.size() ||
         vertices.size() != uvs.size() ||
@@ -78,6 +87,13 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
         vertices.size() != type_ids.size() ||
         vertices.size() != face_indices.size() ||
         indices.size() % 6 != 0) {
+        UtilityFunctions::printerr(vformat(
+            "[GpuChunkSurfaceAssembler] Invalid mesh buffer sizes: vertices=%d normals=%d uvs=%d colors=%d type_ids=%d face_indices=%d indices=%d",
+            static_cast<int64_t>(vertices.size()), static_cast<int64_t>(normals.size()),
+            static_cast<int64_t>(uvs.size()), static_cast<int64_t>(colors.size()),
+            static_cast<int64_t>(type_ids.size()), static_cast<int64_t>(face_indices.size()),
+            static_cast<int64_t>(indices.size())
+        ));
         return false;
     }
 
@@ -104,12 +120,18 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
     for (size_t quad = 0; quad < indices.size(); quad += 6) {
         const int32_t first_vertex = indices[quad];
         if (first_vertex < 0 || static_cast<size_t>(first_vertex) >= vertices.size()) {
+            UtilityFunctions::printerr("[GpuChunkSurfaceAssembler] Quad index references a vertex outside the vertex buffer.");
             return false;
         }
 
         const uint32_t type_id = type_ids[first_vertex];
         const uint32_t face_index = face_indices[first_vertex];
         if (type_id >= type_materials.size() || face_index >= 6) {
+            UtilityFunctions::printerr(vformat(
+                "[GpuChunkSurfaceAssembler] Invalid material lookup: type_id=%d face_index=%d type_count=%d",
+                static_cast<int64_t>(type_id), static_cast<int64_t>(face_index),
+                static_cast<int64_t>(type_materials.size())
+            ));
             return false;
         }
 
@@ -118,6 +140,10 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
             material = BlockMeshCache::get_default_material();
         }
         if (material.is_null()) {
+            UtilityFunctions::printerr(vformat(
+                "[GpuChunkSurfaceAssembler] No material available for type_id=%d face_index=%d",
+                static_cast<int64_t>(type_id), static_cast<int64_t>(face_index)
+            ));
             return false;
         }
 
@@ -135,6 +161,7 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
             if (source_index < 0 || static_cast<size_t>(source_index) >= vertices.size() ||
                 type_ids[source_index] != type_id ||
                 face_indices[source_index] != face_index) {
+                UtilityFunctions::printerr("[GpuChunkSurfaceAssembler] Quad vertices do not share the same type and face metadata.");
                 return false;
             }
             quad_v[corner] = vertices[source_index];
@@ -162,6 +189,7 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
         for (size_t corner = 0; corner < 6; ++corner) {
             const int32_t source_index = indices[quad + corner];
             if (source_index < first_vertex || source_index >= first_vertex + 4) {
+                UtilityFunctions::printerr("[GpuChunkSurfaceAssembler] Quad indices reference vertices outside their four-vertex allocation.");
                 return false;
             }
             surface.indices.push_back(base_index + source_index - first_vertex);
