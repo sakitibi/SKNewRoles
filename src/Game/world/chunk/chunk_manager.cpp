@@ -191,6 +191,7 @@ void ChunkManager::_process(double delta) {
     bool had_queued_items = !queue_processor.is_queue_empty();
     queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map);
     if (had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty()) {
+        _rebuild_loaded_chunk_meshes();
         _flush_indoor_skylight(false);
     }
     _check_and_complete_initial_load();

@@ -6,11 +6,28 @@
 using namespace godot;
 
 namespace {
-    inline Color sample_stair_color(const SkylightGrid *skylight_grid, const Vector3i &sample_pos, float min_brightness = 0.05f) {
+    inline Color sample_stair_color(
+        const SkylightGrid *skylight_grid,
+        const Vector3i &sample_pos,
+        const Vector3i &chunk_origin,
+        int chunk_size,
+        uint8_t loaded_neighbor_mask,
+        float min_brightness = 0.05f
+    ) {
         if (!skylight_grid) {
             return Color(1.0f, 1.0f, 1.0f, 1.0f);
         }
-        const float sky_norm = skylight_grid->get_skylight_normalized(sample_pos);
+        float sky_norm = skylight_grid->get_skylight_normalized(sample_pos);
+        if (!skylight_grid->contains(sample_pos)) {
+            const bool known_neighbor_air =
+                ((sample_pos.x < chunk_origin.x) && (loaded_neighbor_mask & CHUNK_NEIGHBOR_WEST)) ||
+                ((sample_pos.x >= chunk_origin.x + chunk_size) && (loaded_neighbor_mask & CHUNK_NEIGHBOR_EAST)) ||
+                ((sample_pos.z < chunk_origin.z) && (loaded_neighbor_mask & CHUNK_NEIGHBOR_NORTH)) ||
+                ((sample_pos.z >= chunk_origin.z + chunk_size) && (loaded_neighbor_mask & CHUNK_NEIGHBOR_SOUTH));
+            if (known_neighbor_air && sample_pos.y >= -64 && sample_pos.y <= 320) {
+                sky_norm = 1.0f;
+            }
+        }
         const float brightness = native_lighting::compute_face_brightness(sky_norm, min_brightness);
         return Color(brightness, brightness, brightness, 1.0f);
     }
@@ -22,7 +39,9 @@ void StairSurfaceEmitter::emit_surfaces(
     BlockShapeKind shape_kind,
     const std::vector<Vector3> &positions,
     const Vector3i &chunk_origin,
-    const SkylightGrid *skylight_grid
+    const SkylightGrid *skylight_grid,
+    int chunk_size,
+    uint8_t loaded_neighbor_mask
 ) {
     if (positions.empty()) {
         return;
@@ -48,7 +67,14 @@ void StairSurfaceEmitter::emit_surfaces(
             };
             const native_lighting::NativeGridPos n_dir = native_lighting::to_grid_pos(q.normal.x, q.normal.y, q.normal.z);
             const Vector3i normal_dir(n_dir.x, n_dir.y, n_dir.z);
-            const Color c = sample_stair_color(skylight_grid, grid_pos + normal_dir, 0.05f);
+            const Color c = sample_stair_color(
+                skylight_grid,
+                grid_pos + normal_dir,
+                chunk_origin,
+                chunk_size,
+                loaded_neighbor_mask,
+                0.05f
+            );
             const Color face_colors[4] = {c, c, c, c};
 
             SurfaceQuadAppender::append_quad(

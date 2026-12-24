@@ -27,7 +27,8 @@ namespace godot {
                 int chunk_size,
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
                 const std::shared_ptr<std::mutex> &stair_mutex,
-                const std::vector<Vector3i> &neighbor_opaque_positions = {}
+                const std::vector<Vector3i> &neighbor_opaque_positions = {},
+                uint8_t loaded_neighbor_mask = 0u
             );
 
         protected:
@@ -57,7 +58,8 @@ namespace godot {
                 int chunk_size,
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
                 const std::shared_ptr<std::mutex> &stair_mutex,
-                const std::vector<Vector3i> &neighbor_opaque_positions = {}
+                const std::vector<Vector3i> &neighbor_opaque_positions = {},
+                uint8_t loaded_neighbor_mask = 0u
             );
 
             static void apply_chunk_data_to_node(Node3D *parent_node, const PureChunkData &built_data);

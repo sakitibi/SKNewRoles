@@ -5,6 +5,7 @@
 #include <godot_cpp/classes/material.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector3i.hpp>
+#include <cstdint>
 #include "../../../../Blocks/block_mesh_cache.h"
 #include "../block_collision_shape.h"
 #include "../chunk_mesh_builder.h"
@@ -19,7 +20,9 @@ namespace godot {
                 BlockShapeKind shape_kind,
                 const std::vector<Vector3> &positions,
                 const Vector3i &chunk_origin,
-                const SkylightGrid *skylight_grid
+                const SkylightGrid *skylight_grid,
+                int chunk_size,
+                uint8_t loaded_neighbor_mask
             );
     };
 }

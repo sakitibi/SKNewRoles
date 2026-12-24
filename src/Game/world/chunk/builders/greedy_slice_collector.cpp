@@ -45,10 +45,23 @@ namespace {
     inline float sample_face_brightness(
         const SkylightGrid *skylight_grid,
         const Vector3i &sample_pos,
+        const Vector3i &chunk_origin,
+        int chunk_size,
+        uint8_t loaded_neighbor_mask,
         float min_brightness = 0.15f
     ) {
         if (!skylight_grid) {
             return 1.0f;
+        }
+        if (!skylight_grid->contains(sample_pos)) {
+            const bool known_neighbor_air =
+                ((sample_pos.x < chunk_origin.x) && (loaded_neighbor_mask & CHUNK_NEIGHBOR_WEST)) ||
+                ((sample_pos.x >= chunk_origin.x + chunk_size) && (loaded_neighbor_mask & CHUNK_NEIGHBOR_EAST)) ||
+                ((sample_pos.z < chunk_origin.z) && (loaded_neighbor_mask & CHUNK_NEIGHBOR_NORTH)) ||
+                ((sample_pos.z >= chunk_origin.z + chunk_size) && (loaded_neighbor_mask & CHUNK_NEIGHBOR_SOUTH));
+            if (known_neighbor_air && sample_pos.y >= -64 && sample_pos.y <= 320) {
+                return native_lighting::compute_face_brightness(1.0f, min_brightness);
+            }
         }
         const float sky_norm = skylight_grid->get_skylight_normalized(sample_pos);
         return native_lighting::compute_face_brightness(sky_norm, min_brightness);
@@ -93,7 +106,9 @@ void GreedySliceCollector::emit_surfaces(
     const std::unordered_set<Vector3i, HashT> &occupied_blocks,
     const std::unordered_set<Vector3i, HashT> &dirt_path_blocks,
     const std::unordered_set<Vector3i, HashT> &stair_blocks,
-    const SkylightGrid *skylight_grid
+    const SkylightGrid *skylight_grid,
+    int chunk_size,
+    uint8_t loaded_neighbor_mask
 ) {
     Vector<CubeFaceData> cube_faces = CubeMeshUtils::get_cube_faces(height);
     auto native_occupied = to_native_pos_set(occupied_blocks);
@@ -138,7 +153,13 @@ void GreedySliceCollector::emit_surfaces(
                 v = grid_pos.y;
             }
 
-            const float brightness = sample_face_brightness(skylight_grid, neighbor_pos);
+            const float brightness = sample_face_brightness(
+                skylight_grid,
+                neighbor_pos,
+                chunk_origin,
+                chunk_size,
+                loaded_neighbor_mask
+            );
             SliceKey key{f, slice};
             SliceBucket &bucket = buckets[key];
             if (bucket.entries.empty()) {

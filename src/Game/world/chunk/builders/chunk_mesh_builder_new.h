@@ -26,7 +26,9 @@ namespace godot {
                 const HashMap<String, Vector<Vector3>> &categorized_positions,
                 const StairCoordSet &extra_stair_blocks,
                 const Vector3i &chunk_origin,
-                const std::vector<Vector3i> &neighbor_opaque_positions = {}
+                int chunk_size,
+                const std::vector<Vector3i> &neighbor_opaque_positions = {},
+                uint8_t loaded_neighbor_mask = 0u
             );
     };
 }

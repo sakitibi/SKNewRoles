@@ -40,7 +40,9 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
     const std::unordered_set<Vector3i, HashT> &dirt_path_blocks,
     const std::unordered_set<Vector3i, HashT> &stair_blocks,
     const SkylightGrid *skylight_grid,
-    const Vector3i &chunk_origin
+    const Vector3i &chunk_origin,
+    int chunk_size,
+    uint8_t loaded_neighbor_mask
 ) {
     std::vector<PureSurfaceData> surfaces_list;
     if (positions.empty()) {
@@ -63,7 +65,9 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
             shape_kind,
             positions,
             chunk_origin,
-            skylight_grid
+            skylight_grid,
+            chunk_size,
+            loaded_neighbor_mask
         );
     } else {
         GreedySliceCollector::emit_surfaces(
@@ -75,7 +79,9 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
             occupied_blocks,
             dirt_path_blocks,
             stair_blocks,
-            skylight_grid
+            skylight_grid,
+            chunk_size,
+            loaded_neighbor_mask
         );
     }
 
@@ -97,5 +103,8 @@ template std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces<
     const std::unordered_set<Vector3i, Vector3iHash> &dirt_path_blocks,
     const std::unordered_set<Vector3i, Vector3iHash> &stair_blocks,
     const SkylightGrid *skylight_grid,
+    const Vector3i &,
+    int,
+    uint8_t,
     const Vector3i &chunk_origin
 );

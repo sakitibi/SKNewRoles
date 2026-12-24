@@ -44,5 +44,6 @@ namespace godot {
 
 			int get_skylight_level(const Vector3i &pos) const;
 			float get_skylight_normalized(const Vector3i &pos) const;
+			bool contains(const Vector3i &pos) const { return _has_grid && _bounds.in_bounds(pos); }
 	};
 }

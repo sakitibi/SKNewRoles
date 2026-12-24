@@ -210,7 +210,9 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
     const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
     const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
     const Vector3i &chunk_origin,
-    const std::vector<Vector3i> &neighbor_opaque_positions
+    int chunk_size,
+    const std::vector<Vector3i> &neighbor_opaque_positions,
+    uint8_t loaded_neighbor_mask
 ) {
     auto start_time = std::chrono::high_resolution_clock::now();
 
@@ -301,8 +303,8 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
     SkylightGrid skylight_grid;
     if (has_any_block) {
         skylight_grid.set_bounds(
-            Vector3i(min_x, min_y, min_z),
-            Vector3i(max_x, max_y, max_z)
+            Vector3i(min_x, -64, min_z),
+            Vector3i(max_x, 320, max_z)
         );
     }
     skylight_grid.recompute([&cell_flags](const Vector3i &pos) -> bool {
@@ -327,7 +329,9 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
                 dirt_path_blocks,
                 stair_blocks,
                 grid_ptr,
-                chunk_origin
+                chunk_origin,
+                chunk_size,
+                loaded_neighbor_mask
             );
         }
     };
@@ -375,12 +379,14 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
     const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
     const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
     const Vector3i &chunk_origin,
-    const std::vector<Vector3i> &neighbor_opaque_positions
+    int chunk_size,
+    const std::vector<Vector3i> &neighbor_opaque_positions,
+    uint8_t loaded_neighbor_mask
 ) {
     PureChunkData result;
     if (native_categorized.empty()) return result;
 
-    if (neighbor_opaque_positions.empty() && is_gpu_compute_available()) {
+    if (loaded_neighbor_mask == 0u && is_gpu_compute_available()) {
         UtilityFunctions::print(vformat("[ChunkMeshProcessor] mesh generate using GPU."));
         RenderingServer *rs = RenderingServer::get_singleton();
         RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
@@ -400,7 +406,8 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
     }
 
     UtilityFunctions::print(vformat("[ChunkMeshProcessor] mesh generate using CPU."));
-    return process_chunk_cpu<ExtraHashT>(native_categorized, extra_stair_blocks, chunk_origin, neighbor_opaque_positions);
+    return process_chunk_cpu<ExtraHashT>(
+        native_categorized, extra_stair_blocks, chunk_origin, chunk_size, neighbor_opaque_positions, loaded_neighbor_mask);
 }
 
 Vector3i ChunkMeshProcessor::to_grid_pos(const Vector3 &v) {
@@ -435,15 +442,19 @@ PureChunkData ChunkMeshProcessor::process_chunk(
     const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
     const std::unordered_set<Vector3i, ExtraHashT> &extra_stair_blocks,
     const Vector3i &chunk_origin,
-    const std::vector<Vector3i> &neighbor_opaque_positions
+    int chunk_size,
+    const std::vector<Vector3i> &neighbor_opaque_positions,
+    uint8_t loaded_neighbor_mask
 ) {
     return ChunkMeshProcessor::process_chunk_impl<ExtraHashT>(
-        native_categorized, &extra_stair_blocks, chunk_origin, neighbor_opaque_positions);
+        native_categorized, &extra_stair_blocks, chunk_origin, chunk_size, neighbor_opaque_positions, loaded_neighbor_mask);
 }
 
 template PureChunkData ChunkMeshProcessor::process_chunk<Vector3iHash>(
     const std::unordered_map<std::string, std::vector<Vector3>> &,
     const std::unordered_set<Vector3i, Vector3iHash> &,
     const Vector3i &,
-    const std::vector<Vector3i> &
+    int,
+    const std::vector<Vector3i> &,
+    uint8_t
 );

@@ -18,9 +18,11 @@ namespace {
     std::vector<Vector3i> collect_neighbor_opaque_positions(
         const HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
         float chunk_size,
-        const Vector2i &chunk_coord
+        const Vector2i &chunk_coord,
+        uint8_t &loaded_neighbor_mask
     ) {
         std::vector<Vector3i> positions;
+        loaded_neighbor_mask = 0u;
         const int size = static_cast<int>(std::floor(chunk_size));
         if (size <= 0) return positions;
 
@@ -29,6 +31,10 @@ namespace {
             const bool west_or_east = std::abs(delta.x) == 1 && delta.y == 0;
             const bool north_or_south = std::abs(delta.y) == 1 && delta.x == 0;
             if (!west_or_east && !north_or_south) continue;
+            if (delta.x < 0) loaded_neighbor_mask |= CHUNK_NEIGHBOR_WEST;
+            if (delta.x > 0) loaded_neighbor_mask |= CHUNK_NEIGHBOR_EAST;
+            if (delta.y < 0) loaded_neighbor_mask |= CHUNK_NEIGHBOR_NORTH;
+            if (delta.y > 0) loaded_neighbor_mask |= CHUNK_NEIGHBOR_SOUTH;
 
             const int origin_x = static_cast<int>(std::floor(chunk.key.x * chunk_size));
             const int origin_z = static_cast<int>(std::floor(chunk.key.y * chunk_size));
@@ -183,13 +189,23 @@ void ChunkBlockEditor::rebuild_chunk_mesh(
         static_cast<int>(std::floor(chunk_coord.y * chunk_size))
     );
 
+    uint8_t loaded_neighbor_mask = 0u;
+    std::vector<Vector3i> neighbor_opaque_positions =
+        collect_neighbor_opaque_positions(
+            chunk_block_data_map,
+            chunk_size,
+            chunk_coord,
+            loaded_neighbor_mask
+        );
+
     PureChunkData new_built_data = ChunkMeshBuilder::build_chunk_data_async(
         positions,
         chunk_origin,
         static_cast<int>(std::floor(chunk_size)),
         world_stair_blocks,
         stair_mutex,
-        collect_neighbor_opaque_positions(chunk_block_data_map, chunk_size, chunk_coord)
+        neighbor_opaque_positions,
+        loaded_neighbor_mask
     );
 
     Node3D *new_chunk_node = memnew(Node3D);

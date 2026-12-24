@@ -26,6 +26,13 @@ namespace godot {
     using NativeVector3iHash = Vector3iHash;
     using SharedWorldStairSet = std::unordered_set<Vector3i, Vector3iHash>;
 
+    enum ChunkNeighborSide : uint8_t {
+        CHUNK_NEIGHBOR_WEST = 1u << 0,
+        CHUNK_NEIGHBOR_EAST = 1u << 1,
+        CHUNK_NEIGHBOR_NORTH = 1u << 2,
+        CHUNK_NEIGHBOR_SOUTH = 1u << 3
+    };
+
     struct PureSurfaceData {
         Ref<Material> material;
         std::vector<Vector3> vertices;
