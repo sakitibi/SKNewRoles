@@ -56,7 +56,8 @@ bool ChunkMeshProcessor::try_process_chunk_gpu(
 template <typename ExtraHashT>
 PureChunkData ChunkMeshProcessor::process_chunk_cpu(
     const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
-    const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks
+    const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
+    const Vector3i &chunk_origin
 ) {
     auto start_time = std::chrono::high_resolution_clock::now();
 
@@ -84,6 +85,8 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
 
         for (const Vector3 &pos : pair.second) {
             Vector3i grid_pos = ChunkMeshProcessor::to_grid_pos(pos);
+            grid_pos.x += chunk_origin.x;
+            grid_pos.z += chunk_origin.z;
             occupied_blocks.insert(grid_pos);
             if (is_dirt_path) dirt_path_blocks.insert(grid_pos);
             if (is_stair) stair_blocks.insert(grid_pos);
@@ -94,7 +97,11 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
     if (extra_stair_blocks != nullptr && !extra_stair_blocks->empty()) {
         stair_blocks.reserve(stair_blocks.size() + extra_stair_blocks->size());
         for (const Vector3i &extra_pos : *extra_stair_blocks) {
-            stair_blocks.insert(extra_pos);
+            stair_blocks.insert(Vector3i(
+                chunk_origin.x + extra_pos.x,
+                chunk_origin.y + extra_pos.y,
+                chunk_origin.z + extra_pos.z
+            ));
         }
     }
 
@@ -153,7 +160,7 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
         for (size_t i = 0; i < tasks.size(); i += range_size) {
             size_t end_idx = std::min(i + range_size, tasks.size());
 
-            threads.emplace_back([i, end_idx, &tasks, &task_outputs, &occupied_blocks, &dirt_path_blocks, &stair_blocks, &registry_map, grid_ptr]() {
+            threads.emplace_back([i, end_idx, &tasks, &task_outputs, &occupied_blocks, &dirt_path_blocks, &stair_blocks, &registry_map, grid_ptr, chunk_origin]() {
                 for (size_t t = i; t < end_idx; ++t) {
                     task_outputs[t] = BlockSurfaceEmitter::build_block_surfaces(
                         *tasks[t].block_id,
@@ -162,7 +169,8 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
                         occupied_blocks,
                         dirt_path_blocks,
                         stair_blocks,
-                        grid_ptr
+                        grid_ptr,
+                        chunk_origin
                     );
                 }
             });
@@ -187,7 +195,8 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
 template <typename ExtraHashT>
 PureChunkData ChunkMeshProcessor::process_chunk_impl(
     const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
-    const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks
+    const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
+    const Vector3i &chunk_origin
 ) {
     PureChunkData result;
     if (native_categorized.empty()) return result;
@@ -206,7 +215,7 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
     }
 
     UtilityFunctions::print(vformat("[ChunkMeshProcessor] mesh generate using CPU."));
-    return process_chunk_cpu<ExtraHashT>(native_categorized, extra_stair_blocks);
+    return process_chunk_cpu<ExtraHashT>(native_categorized, extra_stair_blocks, chunk_origin);
 }
 
 Vector3i ChunkMeshProcessor::to_grid_pos(const Vector3 &v) {
@@ -239,12 +248,14 @@ bool ChunkMeshProcessor::is_stair_id(const std::string &block_id) {
 template <typename ExtraHashT>
 PureChunkData ChunkMeshProcessor::process_chunk(
     const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
-    const std::unordered_set<Vector3i, ExtraHashT> &extra_stair_blocks
+    const std::unordered_set<Vector3i, ExtraHashT> &extra_stair_blocks,
+    const Vector3i &chunk_origin
 ) {
-    return ChunkMeshProcessor::process_chunk_impl<ExtraHashT>(native_categorized, &extra_stair_blocks);
+    return ChunkMeshProcessor::process_chunk_impl<ExtraHashT>(native_categorized, &extra_stair_blocks, chunk_origin);
 }
 
 template PureChunkData ChunkMeshProcessor::process_chunk<Vector3iHash>(
     const std::unordered_map<std::string, std::vector<Vector3>> &,
-    const std::unordered_set<Vector3i, Vector3iHash> &
+    const std::unordered_set<Vector3i, Vector3iHash> &,
+    const Vector3i &
 );

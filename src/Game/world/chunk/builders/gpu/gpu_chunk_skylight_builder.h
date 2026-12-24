@@ -10,7 +10,8 @@ namespace godot {
         public:
             static PackedFloat32Array build_block_skylight_values(
                 const FlatChunkBlockBuffer &flat,
-                const std::vector<Vector3i> &extra_opaque_positions = {}
+                const std::vector<Vector3i> &extra_opaque_positions,
+                const Vector3i &chunk_origin
             );
     };
 }

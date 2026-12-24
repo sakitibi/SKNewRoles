@@ -190,7 +190,8 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
 
     PackedFloat32Array skylight_values = GpuChunkSkylightBuilder::build_block_skylight_values(
         flat,
-        extra_opaque_positions
+        extra_opaque_positions,
+        chunk_origin
     );
 
     std::vector<Vector3> vertices;
@@ -219,7 +220,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     }
 
     SkylightGrid surface_skylight_grid =
-        ChunkSkylightContextBuilder::build_surface_skylight_grid(flat, extra_opaque_positions, 2);
+        ChunkSkylightContextBuilder::build_surface_skylight_grid(flat, extra_opaque_positions, chunk_origin, 2);
 
     return GpuChunkSurfaceAssembler::assemble_chunk_data(
         categorized_positions,
@@ -232,6 +233,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         type_ids,
         face_indices,
         out_result,
-        &surface_skylight_grid
+        &surface_skylight_grid,
+        chunk_origin
     );
 }

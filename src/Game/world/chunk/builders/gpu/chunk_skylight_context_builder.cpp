@@ -90,9 +90,9 @@ std::vector<Vector3i> ChunkSkylightContextBuilder::collect_extra_opaque_position
             for (int i = 0; i < entry.value.size(); ++i) {
                 const Vector3 &pos = entry.value[i];
                 extra.emplace_back(
-                    static_cast<int>(std::round(pos.x)),
+                    chunk_origin.x + static_cast<int>(std::round(pos.x)),
                     static_cast<int>(std::round(pos.y)),
-                    static_cast<int>(std::round(pos.z))
+                    chunk_origin.z + static_cast<int>(std::round(pos.z))
                 );
             }
         }
@@ -105,10 +105,9 @@ std::vector<Vector3i> ChunkSkylightContextBuilder::collect_extra_opaque_position
         std::lock_guard<std::mutex> lock(*stair_mutex);
         for (const Vector3i &wpos : *world_stair_blocks) {
             Vector3i local_pos = wpos - chunk_origin;
-            local_pos.y = wpos.y;
             if (local_pos.x >= min_bound && local_pos.x <= max_bound &&
                 local_pos.z >= min_bound && local_pos.z <= max_bound) {
-                extra.push_back(local_pos);
+                extra.push_back(wpos);
             }
         }
     }
@@ -119,6 +118,7 @@ std::vector<Vector3i> ChunkSkylightContextBuilder::collect_extra_opaque_position
 SkylightGrid ChunkSkylightContextBuilder::build_surface_skylight_grid(
     const FlatChunkBlockBuffer &flat,
     const std::vector<Vector3i> &extra_opaque_positions,
+    const Vector3i &chunk_origin,
     int decay_per_step
 ) {
     SkylightGrid grid;
@@ -151,9 +151,9 @@ SkylightGrid ChunkSkylightContextBuilder::build_surface_skylight_grid(
 
     for (uint32_t i = 0; i < flat.total_blocks; ++i) {
         include_pos(Vector3i(
-            flat.grid_coords_xyz[i * 3u],
+            chunk_origin.x + flat.grid_coords_xyz[i * 3u],
             flat.grid_coords_xyz[i * 3u + 1u],
-            flat.grid_coords_xyz[i * 3u + 2u]
+            chunk_origin.z + flat.grid_coords_xyz[i * 3u + 2u]
         ));
     }
 

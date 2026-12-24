@@ -19,13 +19,15 @@ namespace godot {
             template <typename ExtraHashT>
             static PureChunkData process_chunk_impl(
                 const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
-                const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks
+                const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
+                const Vector3i &chunk_origin
             );
 
             template <typename ExtraHashT>
             static PureChunkData process_chunk_cpu(
                 const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
-                const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks
+                const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
+                const Vector3i &chunk_origin
             );
 
             template <typename ExtraHashT>
@@ -50,7 +52,8 @@ namespace godot {
             template <typename ExtraHashT>
             static PureChunkData process_chunk(
                 const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
-                const std::unordered_set<Vector3i, ExtraHashT> &extra_stair_blocks
+                const std::unordered_set<Vector3i, ExtraHashT> &extra_stair_blocks,
+                const Vector3i &chunk_origin
             );
     };
 }

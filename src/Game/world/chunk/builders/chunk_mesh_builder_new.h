@@ -23,7 +23,8 @@ namespace godot {
 
             static PureChunkData build_chunk_data_async(
                 const HashMap<String, Vector<Vector3>> &categorized_positions,
-                const StairCoordSet &extra_stair_blocks
+                const StairCoordSet &extra_stair_blocks,
+                const Vector3i &chunk_origin
             );
     };
 }

@@ -53,7 +53,8 @@ namespace godot {
                 const std::unordered_set<Vector3i, HashT> &occupied_blocks,
                 const std::unordered_set<Vector3i, HashT> &dirt_path_blocks,
                 const std::unordered_set<Vector3i, HashT> &stair_blocks,
-                const SkylightGrid *skylight_grid = nullptr
+                const SkylightGrid *skylight_grid,
+                const Vector3i &chunk_origin
             );
     };
 }

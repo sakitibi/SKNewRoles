@@ -129,7 +129,8 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
     const std::unordered_set<Vector3i, HashT> &occupied_blocks,
     const std::unordered_set<Vector3i, HashT> &dirt_path_blocks,
     const std::unordered_set<Vector3i, HashT> &stair_blocks,
-    const SkylightGrid *skylight_grid
+    const SkylightGrid *skylight_grid,
+    const Vector3i &chunk_origin
 ) {
     std::vector<PureSurfaceData> surfaces_list;
     if (positions.empty()) return surfaces_list;
@@ -153,6 +154,8 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
 
     for (const Vector3 &pos : positions) {
         Vector3i grid_pos = to_grid_pos(pos);
+        grid_pos.x += chunk_origin.x;
+        grid_pos.z += chunk_origin.z;
 
         if (is_stair) {
             Vector3 block_center(pos.x + 0.5f, pos.y + 0.5f, pos.z + 0.5f);
@@ -223,5 +226,6 @@ template std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces<
     const std::unordered_set<Vector3i, Vector3iHash> &occupied_blocks,
     const std::unordered_set<Vector3i, Vector3iHash> &dirt_path_blocks,
     const std::unordered_set<Vector3i, Vector3iHash> &stair_blocks,
-    const SkylightGrid *skylight_grid
+    const SkylightGrid *skylight_grid,
+    const Vector3i &chunk_origin
 );

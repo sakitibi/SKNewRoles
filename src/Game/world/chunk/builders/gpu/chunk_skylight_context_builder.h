@@ -33,6 +33,7 @@ namespace godot {
             static SkylightGrid build_surface_skylight_grid(
                 const FlatChunkBlockBuffer &flat,
                 const std::vector<Vector3i> &extra_opaque_positions,
+                const Vector3i &chunk_origin,
                 int decay_per_step = 2
             );
     };

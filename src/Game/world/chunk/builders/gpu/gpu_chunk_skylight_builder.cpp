@@ -13,7 +13,8 @@ namespace {
 
 PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
     const FlatChunkBlockBuffer &flat,
-    const std::vector<Vector3i> &extra_opaque_positions
+    const std::vector<Vector3i> &extra_opaque_positions,
+    const Vector3i &chunk_origin
 ) {
     PackedFloat32Array skylight_values;
     skylight_values.resize(static_cast<int>(flat.total_blocks));
@@ -48,9 +49,9 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
 
     for (uint32_t i = 0; i < flat.total_blocks; ++i) {
         Vector3i p(
-            flat.grid_coords_xyz[i * 3u],
+            chunk_origin.x + flat.grid_coords_xyz[i * 3u],
             flat.grid_coords_xyz[i * 3u + 1u],
-            flat.grid_coords_xyz[i * 3u + 2u]
+            chunk_origin.z + flat.grid_coords_xyz[i * 3u + 2u]
         );
         include_point(p);
     }
@@ -96,9 +97,9 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
     float *sky_ptr = skylight_values.ptrw();
     for (uint32_t i = 0; i < flat.total_blocks; ++i) {
         Vector3i p(
-            flat.grid_coords_xyz[i * 3u],
+            chunk_origin.x + flat.grid_coords_xyz[i * 3u],
             flat.grid_coords_xyz[i * 3u + 1u],
-            flat.grid_coords_xyz[i * 3u + 2u]
+            chunk_origin.z + flat.grid_coords_xyz[i * 3u + 2u]
         );
         sky_ptr[i] = skylight_grid.get_skylight_normalized(p);
     }

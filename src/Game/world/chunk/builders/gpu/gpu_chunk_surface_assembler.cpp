@@ -31,6 +31,7 @@ namespace {
         const Vector3 quad_verts[4],
         const Vector3 &face_normal,
         const Color &fallback_color,
+        const Vector3i &chunk_origin,
         float min_brightness = 0.08f
     ) {
         if (!skylight_grid) {
@@ -40,17 +41,15 @@ namespace {
         Vector3 center = (quad_verts[0] + quad_verts[1] + quad_verts[2] + quad_verts[3]) * 0.25f;
         Vector3 inside_point = center - face_normal * 0.5f;
         Vector3i block_pos(
-            to_grid_coord(inside_point.x),
+            chunk_origin.x + to_grid_coord(inside_point.x),
             to_grid_coord(inside_point.y),
-            to_grid_coord(inside_point.z)
+            chunk_origin.z + to_grid_coord(inside_point.z)
         );
 
         Vector3i dir = normal_to_dir(face_normal);
         Vector3i neighbor_pos = block_pos + dir;
 
-        float neighbor_sky = std::clamp(skylight_grid->get_skylight_normalized(neighbor_pos), 0.0f, 1.0f);
-        float self_sky = std::clamp(skylight_grid->get_skylight_normalized(block_pos), 0.0f, 1.0f);
-        float sky_norm = std::min(neighbor_sky, self_sky);
+        float sky_norm = std::clamp(skylight_grid->get_skylight_normalized(neighbor_pos), 0.0f, 1.0f);
 
         float brightness = min_brightness + (1.0f - min_brightness) * sky_norm;
         return Color(brightness, brightness, brightness, 1.0f);
@@ -68,7 +67,8 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
     const std::vector<uint32_t> &type_ids,
     const std::vector<uint32_t> &face_indices,
     PureChunkData &out_result,
-    const SkylightGrid *skylight_grid
+    const SkylightGrid *skylight_grid,
+    const Vector3i &chunk_origin
 ) {
     if (vertices.empty() || indices.empty() ||
         vertices.size() != normals.size() ||
@@ -147,6 +147,7 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
             quad_v,
             quad_n[0],
             quad_c[0],
+            chunk_origin,
             0.08f
         );
 

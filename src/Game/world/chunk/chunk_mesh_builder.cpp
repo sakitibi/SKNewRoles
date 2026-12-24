@@ -69,7 +69,8 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_cpu(
 
     PureChunkData result = ChunkMeshBuilderNew::build_chunk_data_async(
         categorized_positions,
-        local_neighbor_stairs
+        local_neighbor_stairs,
+        chunk_origin
     );
 
     auto end_time = std::chrono::steady_clock::now();
