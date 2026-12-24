@@ -220,7 +220,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     }
 
     SkylightGrid surface_skylight_grid =
-        ChunkSkylightContextBuilder::build_surface_skylight_grid(flat, extra_opaque_positions, chunk_origin, 2);
+        ChunkSkylightContextBuilder::build_surface_skylight_grid(flat, extra_opaque_positions, chunk_origin, 1);
 
     return GpuChunkSurfaceAssembler::assemble_chunk_data(
         categorized_positions,

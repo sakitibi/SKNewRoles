@@ -53,15 +53,30 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
             flat.grid_coords_xyz[i * 3u + 1u],
             chunk_origin.z + flat.grid_coords_xyz[i * 3u + 2u]
         );
-        include_point(p);
-    }
-
-    for (const Vector3i &ep : extra_opaque_positions) {
-        include_point(ep);
+        uint32_t type_id = flat.block_type_ids[i];
+        uint32_t flags = type_id < flat.type_flags.size() ? flat.type_flags[type_id] : 0u;
+        const uint32_t non_opaque_flags = FLAT_BLOCK_FLAG_DIRT_PATH | FLAT_BLOCK_FLAG_STAIR;
+        if ((flags & non_opaque_flags) == 0u) {
+            include_point(p);
+        } else {
+            if (!has_any_block) {
+                min_x = max_x = p.x;
+                min_y = max_y = p.y;
+                min_z = max_z = p.z;
+                has_any_block = true;
+            } else {
+                min_x = std::min(min_x, p.x);
+                max_x = std::max(max_x, p.x);
+                min_y = std::min(min_y, p.y);
+                max_y = std::max(max_y, p.y);
+                min_z = std::min(min_z, p.z);
+                max_z = std::max(max_z, p.z);
+            }
+        }
     }
 
     SkylightGrid skylight_grid;
-    skylight_grid.set_decay_per_step(2);
+    skylight_grid.set_decay_per_step(1);
 
     if (has_any_block) {
         const int margin_xz = extra_opaque_positions.empty() ? 1 : 4;
@@ -69,8 +84,8 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
         int b_max_x = max_x + margin_xz;
         int b_min_z = min_z - margin_xz;
         int b_max_z = max_z + margin_xz;
-        int b_min_y = min_y - 2;
-        int b_max_y = max_y + 8;
+        int b_min_y = -64;
+        int b_max_y = 320;
 
         const uint64_t sx = static_cast<uint64_t>(static_cast<int64_t>(b_max_x) - static_cast<int64_t>(b_min_x) + 1);
         const uint64_t sz = static_cast<uint64_t>(static_cast<int64_t>(b_max_z) - static_cast<int64_t>(b_min_z) + 1);
