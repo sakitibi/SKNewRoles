@@ -1,5 +1,6 @@
 #include "gpu_chunk_surface_assembler.h"
 #include "../block_surface_emitter.h"
+#include "../surface_quad_appender.h"
 #include "../../chunk_collision_builder.h"
 #include "../../../../../Blocks/block_mesh_cache.h"
 #include "../../../../../Blocks/block_registry.h"
@@ -92,7 +93,7 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
         BlockMeshData mesh_data = BlockMeshCache::get_block_mesh_data(scene_path);
         type_materials[type_id].resize(6);
         for (int face = 0; face < 6; ++face) {
-            type_materials[type_id][face] = BlockSurfaceEmitter::resolve_face_material(
+            type_materials[type_id][face] = SurfaceQuadAppender::resolve_face_material(
                 mesh_data,
                 shader_to_material_face[face]
             );
