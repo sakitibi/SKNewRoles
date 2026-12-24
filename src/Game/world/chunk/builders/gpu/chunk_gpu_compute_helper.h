@@ -7,10 +7,12 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector3i.hpp>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace godot {
     class ChunkGpuComputeHelper {
@@ -32,6 +34,8 @@ namespace godot {
                 int chunk_size,
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
                 const std::shared_ptr<std::mutex> &stair_mutex,
+                const std::vector<Vector3i> &neighbor_opaque_positions,
+                uint8_t loaded_neighbor_mask,
                 PureChunkData &out_result
             );
     };

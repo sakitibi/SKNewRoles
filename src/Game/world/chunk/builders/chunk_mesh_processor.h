@@ -50,6 +50,9 @@ namespace godot {
                 const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
                 const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
                 const Vector3i &chunk_origin,
+                int chunk_size,
+                const std::vector<Vector3i> &neighbor_opaque_positions,
+                uint8_t loaded_neighbor_mask,
                 PureChunkData &out_result
             );
 

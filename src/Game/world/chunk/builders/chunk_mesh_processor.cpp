@@ -39,16 +39,20 @@ namespace {
 
     bool build_occupancy_hash(
         const FlatChunkBlockBuffer &flat,
+        const std::vector<Vector3i> &neighbor_opaque_positions,
+        const Vector3i &chunk_origin,
         PackedByteArray &out_hash,
         uint32_t &out_capacity
     ) {
         if (flat.total_blocks == 0 ||
-            flat.total_blocks > static_cast<uint32_t>(std::numeric_limits<int32_t>::max() / 8)) {
+            flat.total_blocks + neighbor_opaque_positions.size() >
+                static_cast<uint32_t>(std::numeric_limits<int32_t>::max() / 8)) {
             return false;
         }
 
         uint32_t capacity = 1;
-        const uint32_t required_capacity = flat.total_blocks * 2u;
+        const uint32_t required_capacity =
+            static_cast<uint32_t>(flat.total_blocks + neighbor_opaque_positions.size()) * 2u;
         while (capacity < required_capacity) {
             capacity <<= 1u;
         }
@@ -61,10 +65,7 @@ namespace {
         cells.fill(0);
         int32_t *cell_data = cells.ptrw();
 
-        for (uint32_t i = 0; i < flat.total_blocks; ++i) {
-            int32_t x = flat.grid_coords_xyz[i * 3u];
-            int32_t y = flat.grid_coords_xyz[i * 3u + 1u];
-            int32_t z = flat.grid_coords_xyz[i * 3u + 2u];
+        auto insert_position = [&](int32_t x, int32_t y, int32_t z) {
             uint32_t slot = hash_grid_pos(x, y, z) & (capacity - 1u);
 
             while (cell_data[slot * 4u + 3u] != 0 &&
@@ -78,6 +79,17 @@ namespace {
             cell_data[slot * 4u + 1u] = y;
             cell_data[slot * 4u + 2u] = z;
             cell_data[slot * 4u + 3u] = 1;
+        };
+
+        for (uint32_t i = 0; i < flat.total_blocks; ++i) {
+            insert_position(
+                flat.grid_coords_xyz[i * 3u],
+                flat.grid_coords_xyz[i * 3u + 1u],
+                flat.grid_coords_xyz[i * 3u + 2u]
+            );
+        }
+        for (const Vector3i &pos : neighbor_opaque_positions) {
+            insert_position(pos.x - chunk_origin.x, pos.y - chunk_origin.y, pos.z - chunk_origin.z);
         }
 
         out_hash = cells.to_byte_array();
@@ -107,6 +119,9 @@ bool ChunkMeshProcessor::try_process_chunk_gpu(
     const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
     const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
     const Vector3i &chunk_origin,
+    int chunk_size,
+    const std::vector<Vector3i> &neighbor_opaque_positions,
+    uint8_t loaded_neighbor_mask,
     PureChunkData &out_result
 ) {
     if (!rd || native_categorized.empty()) {
@@ -144,11 +159,17 @@ bool ChunkMeshProcessor::try_process_chunk_gpu(
 
     PackedByteArray occupancy_hash;
     uint32_t occupancy_capacity = 0;
-    if (!build_occupancy_hash(flat_buffer, occupancy_hash, occupancy_capacity)) {
+    if (!build_occupancy_hash(
+            flat_buffer, neighbor_opaque_positions, chunk_origin, occupancy_hash, occupancy_capacity)) {
         return false;
     }
 
     std::vector<Vector3i> extra_opaque_positions;
+    extra_opaque_positions.insert(
+        extra_opaque_positions.end(),
+        neighbor_opaque_positions.begin(),
+        neighbor_opaque_positions.end()
+    );
     PackedFloat32Array skylight_values =
         GpuChunkSkylightBuilder::build_block_skylight_values(
             flat_buffer,
@@ -201,7 +222,9 @@ bool ChunkMeshProcessor::try_process_chunk_gpu(
         face_indices,
         out_result,
         &surface_skylight_grid,
-        chunk_origin
+        chunk_origin,
+        chunk_size,
+        loaded_neighbor_mask
     );
 }
 
@@ -386,7 +409,7 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
     PureChunkData result;
     if (native_categorized.empty()) return result;
 
-    if (loaded_neighbor_mask == 0u && is_gpu_compute_available()) {
+    if (is_gpu_compute_available()) {
         UtilityFunctions::print(vformat("[ChunkMeshProcessor] mesh generate using GPU."));
         RenderingServer *rs = RenderingServer::get_singleton();
         RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
@@ -396,6 +419,9 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
                 native_categorized,
                 extra_stair_blocks,
                 chunk_origin,
+                chunk_size,
+                neighbor_opaque_positions,
+                loaded_neighbor_mask,
                 result
             );
             memdelete(rd);

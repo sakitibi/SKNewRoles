@@ -95,7 +95,7 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
     const std::vector<Vector3i> &neighbor_opaque_positions,
     uint8_t loaded_neighbor_mask
 ) {
-    if (loaded_neighbor_mask == 0u && ChunkGpuComputeHelper::is_gpu_compute_available()) {
+    if (ChunkGpuComputeHelper::is_gpu_compute_available()) {
         RenderingServer *rs = RenderingServer::get_singleton();
         RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
         if (rd) {
@@ -107,6 +107,8 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
                 chunk_size,
                 world_stair_blocks,
                 stair_mutex,
+                neighbor_opaque_positions,
+                loaded_neighbor_mask,
                 gpu_result
             );
             memdelete(rd);

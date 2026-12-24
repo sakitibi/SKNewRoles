@@ -26,7 +26,9 @@ namespace godot {
                 const std::vector<uint32_t> &face_indices,
                 PureChunkData &out_result,
                 const SkylightGrid *skylight_grid,
-                const Vector3i &chunk_origin
+                const Vector3i &chunk_origin,
+                int chunk_size,
+                uint8_t loaded_neighbor_mask
             );
     };
 }

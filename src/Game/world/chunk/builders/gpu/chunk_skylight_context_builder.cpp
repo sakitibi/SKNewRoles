@@ -176,6 +176,9 @@ SkylightGrid ChunkSkylightContextBuilder::build_surface_skylight_grid(
             }
         }
     }
+    for (const Vector3i &p : extra_opaque_positions) {
+        include_pos(p);
+    }
 
     if (has_any) {
         int b_min_x = min_x;

@@ -74,6 +74,9 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
             }
         }
     }
+    for (const Vector3i &p : extra_opaque_positions) {
+        include_point(p);
+    }
 
     SkylightGrid skylight_grid;
     skylight_grid.set_decay_per_step(1);

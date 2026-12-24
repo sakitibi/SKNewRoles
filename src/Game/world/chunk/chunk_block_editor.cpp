@@ -15,7 +15,7 @@ namespace {
         return block_type.to_lower().contains("stair");
     }
 
-    std::vector<Vector3i> collect_neighbor_opaque_positions(
+    std::vector<Vector3i> collect_adjacent_chunk_opaque_positions(
         const HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
         float chunk_size,
         const Vector2i &chunk_coord,
@@ -47,8 +47,6 @@ namespace {
                 for (const Vector3 &pos : type.value) {
                     const int local_x = static_cast<int>(std::round(pos.x));
                     const int local_z = static_cast<int>(std::round(pos.z));
-                    if (west_or_east && local_x != (delta.x < 0 ? size - 1 : 0)) continue;
-                    if (north_or_south && local_z != (delta.y < 0 ? size - 1 : 0)) continue;
                     positions.emplace_back(
                         origin_x + local_x,
                         static_cast<int>(std::round(pos.y)),
@@ -191,7 +189,7 @@ void ChunkBlockEditor::rebuild_chunk_mesh(
 
     uint8_t loaded_neighbor_mask = 0u;
     std::vector<Vector3i> neighbor_opaque_positions =
-        collect_neighbor_opaque_positions(
+        collect_adjacent_chunk_opaque_positions(
             chunk_block_data_map,
             chunk_size,
             chunk_coord,

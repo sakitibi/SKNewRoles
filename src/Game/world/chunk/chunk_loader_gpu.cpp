@@ -67,6 +67,8 @@ bool ChunkLoaderGpu::try_load_chunk_gpu(RenderingDevice *rd, ChunkLoadData *data
             chunk_size_int,
             data->world_stair_blocks,
             data->stair_mutex,
+            {},
+            0u,
             built)) {
         return false;
     }

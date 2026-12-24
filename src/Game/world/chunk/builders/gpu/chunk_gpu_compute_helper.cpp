@@ -54,16 +54,20 @@ namespace {
 
     bool build_occupancy_hash(
         const FlatChunkBlockBuffer &flat,
+        const std::vector<Vector3i> &neighbor_opaque_positions,
+        const Vector3i &chunk_origin,
         PackedByteArray &out_hash,
         uint32_t &out_capacity
     ) {
         if (flat.total_blocks == 0 ||
-            flat.total_blocks > static_cast<uint32_t>(std::numeric_limits<int32_t>::max() / 8)) {
+            flat.total_blocks + neighbor_opaque_positions.size() >
+                static_cast<uint32_t>(std::numeric_limits<int32_t>::max() / 8)) {
             return false;
         }
 
         uint32_t capacity = 1;
-        const uint32_t required_capacity = flat.total_blocks * 2u;
+        const uint32_t required_capacity =
+            static_cast<uint32_t>(flat.total_blocks + neighbor_opaque_positions.size()) * 2u;
         while (capacity < required_capacity) {
             capacity <<= 1u;
         }
@@ -77,10 +81,7 @@ namespace {
         cells.fill(0);
         int32_t *cell_data = cells.ptrw();
 
-        for (uint32_t i = 0; i < flat.total_blocks; ++i) {
-            const int32_t x = flat.grid_coords_xyz[i * 3u];
-            const int32_t y = flat.grid_coords_xyz[i * 3u + 1u];
-            const int32_t z = flat.grid_coords_xyz[i * 3u + 2u];
+        auto insert_position = [&](int32_t x, int32_t y, int32_t z) {
             uint32_t slot = hash_grid_pos(x, y, z) & (capacity - 1u);
 
             while (cell_data[slot * 4u + 3u] != 0 &&
@@ -94,6 +95,17 @@ namespace {
             cell_data[slot * 4u + 1u] = y;
             cell_data[slot * 4u + 2u] = z;
             cell_data[slot * 4u + 3u] = 1;
+        };
+
+        for (uint32_t i = 0; i < flat.total_blocks; ++i) {
+            insert_position(
+                flat.grid_coords_xyz[i * 3u],
+                flat.grid_coords_xyz[i * 3u + 1u],
+                flat.grid_coords_xyz[i * 3u + 2u]
+            );
+        }
+        for (const Vector3i &pos : neighbor_opaque_positions) {
+            insert_position(pos.x - chunk_origin.x, pos.y - chunk_origin.y, pos.z - chunk_origin.z);
         }
 
         out_hash = cells.to_byte_array();
@@ -139,6 +151,8 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     int chunk_size,
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
     const std::shared_ptr<std::mutex> &stair_mutex,
+    const std::vector<Vector3i> &neighbor_opaque_positions,
+    uint8_t loaded_neighbor_mask,
     PureChunkData &out_result
 ) {
     if (!rd || categorized_positions.is_empty() ||
@@ -174,7 +188,8 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
 
     PackedByteArray occupancy_hash;
     uint32_t occupancy_capacity = 0;
-    if (!build_occupancy_hash(flat, occupancy_hash, occupancy_capacity)) {
+    if (!build_occupancy_hash(
+            flat, neighbor_opaque_positions, chunk_origin, occupancy_hash, occupancy_capacity)) {
         return false;
     }
 
@@ -187,6 +202,11 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
             stair_mutex,
             effective_chunk_size
         );
+    extra_opaque_positions.insert(
+        extra_opaque_positions.end(),
+        neighbor_opaque_positions.begin(),
+        neighbor_opaque_positions.end()
+    );
 
     PackedFloat32Array skylight_values = GpuChunkSkylightBuilder::build_block_skylight_values(
         flat,
@@ -234,6 +254,8 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         face_indices,
         out_result,
         &surface_skylight_grid,
-        chunk_origin
+        chunk_origin,
+        chunk_size,
+        loaded_neighbor_mask
     );
 }
