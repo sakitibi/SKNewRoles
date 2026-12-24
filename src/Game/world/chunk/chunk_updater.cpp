@@ -4,8 +4,10 @@
 #include <godot_cpp/classes/worker_thread_pool.hpp>
 #include <godot_cpp/templates/hash_set.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <algorithm>
 #include <cmath>
 #include <chrono>
+#include <vector>
 
 using namespace godot;
 
@@ -43,8 +45,24 @@ void ChunkUpdater::update_chunks_around_player(ChunkManager *manager, const Vect
         manager->unload_chunk(chunks_to_unload[i]);
     }
 
-    int requested = 0;
+    std::vector<Vector2i> ordered_chunks;
+    ordered_chunks.reserve(required_chunks.size());
     for (const Vector2i &coord : required_chunks) {
+        ordered_chunks.push_back(coord);
+    }
+    std::sort(ordered_chunks.begin(), ordered_chunks.end(), [&player_coord](const Vector2i &a, const Vector2i &b) {
+        const int distance_a = (a.x - player_coord.x) * (a.x - player_coord.x) +
+            (a.y - player_coord.y) * (a.y - player_coord.y);
+        const int distance_b = (b.x - player_coord.x) * (b.x - player_coord.x) +
+            (b.y - player_coord.y) * (b.y - player_coord.y);
+        if (distance_a != distance_b) {
+            return distance_a < distance_b;
+        }
+        return a.x != b.x ? a.x < b.x : a.y < b.y;
+    });
+
+    int requested = 0;
+    for (const Vector2i &coord : ordered_chunks) {
         if (!loaded_chunks.has(coord) && !pending_tasks.has(coord)) {
             if (pending_tasks.size() >= manager->get_max_pending_chunk_tasks()) {
                 break;
@@ -54,12 +72,14 @@ void ChunkUpdater::update_chunks_around_player(ChunkManager *manager, const Vect
         }
     }
 
-    UtilityFunctions::print(vformat("[ChunkManager] Chunk update status: requested=%d / pending=%d / loaded=%d",
-        requested, pending_tasks.size(), loaded_chunks.size()));
+    if (requested > 0 || !chunks_to_unload.is_empty()) {
+        UtilityFunctions::print(vformat("[ChunkManager] Chunk update status: requested=%d / pending=%d / loaded=%d",
+            requested, pending_tasks.size(), loaded_chunks.size()));
 
-    auto end_time = std::chrono::high_resolution_clock::now();
-    auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-    UtilityFunctions::print(vformat("Chunk update time: %d ms", (int)duration_ms));
+        auto end_time = std::chrono::high_resolution_clock::now();
+        auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
+        UtilityFunctions::print(vformat("Chunk update time: %d ms", (int)duration_ms));
+    }
 }
 
 void ChunkUpdater::load_chunk(ChunkManager *manager, const Vector2i &coord) {

@@ -189,12 +189,7 @@ void ChunkManager::_process(double delta) {
     if (Engine::get_singleton()->is_editor_hint()) return;
 
     bool had_queued_items = !queue_processor.is_queue_empty();
-    queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map);
-    if (had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty()) {
-        _rebuild_loaded_chunk_meshes();
-        _flush_indoor_skylight(false);
-    }
-    _check_and_complete_initial_load();
+    queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map, pending_tasks);
 
     Vector3 center_pos = Vector3(0, 0, 0);
     Node3D *player = find_local_player();
@@ -213,16 +208,25 @@ void ChunkManager::_process(double delta) {
     auto [native_x, native_z] = calculate_native_chunk_coord(center_pos.x, center_pos.z, chunk_size);
     Vector2i new_chunk_coord = Vector2i(native_x, native_z);
 
-    if (first_update || new_chunk_coord != current_chunk_coord) {
+    const bool player_changed_chunk = first_update || new_chunk_coord != current_chunk_coord;
+    if (player_changed_chunk) {
         first_update = false;
         current_chunk_coord = new_chunk_coord;
         UtilityFunctions::print(vformat("[ChunkManager] Player position updated -> Chunk Coord: (%d, %d)", new_chunk_coord.x, new_chunk_coord.y));
+    }
 
+    if (player_changed_chunk || pending_tasks.size() < max_pending_chunk_tasks) {
         ChunkUpdater::update_chunks_around_player(this, center_pos);
         if (!pending_tasks.is_empty() || !queue_processor.is_queue_empty()) {
             initial_load_started = true;
         }
     }
+
+    if (had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty()) {
+        _rebuild_loaded_chunk_meshes();
+        _flush_indoor_skylight(false);
+    }
+    _check_and_complete_initial_load();
 }
 
 void ChunkManager::unload_chunk(const Vector2i &coord) {
@@ -384,13 +388,13 @@ void ChunkManager::_on_chunk_loaded(Variant p_userdata) {
     if (!data) return;
 
     Vector2i coord = data->coord;
-    pending_tasks.erase(coord);
 
     if (data->has_data) {
         chunk_biome_data_map[coord] = data->block_biomes;
         queue_processor.push_completed_data(data);
         initial_load_started = true;
     } else {
+        pending_tasks.erase(coord);
         delete data;
     }
 }

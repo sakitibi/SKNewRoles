@@ -408,6 +408,7 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
 ) {
     PureChunkData result;
     if (native_categorized.empty()) return result;
+    auto start_time = std::chrono::high_resolution_clock::now();
 
     if (is_gpu_compute_available()) {
         UtilityFunctions::print(vformat("[ChunkMeshProcessor] mesh generate using GPU."));
@@ -426,12 +427,21 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
             );
             memdelete(rd);
             if (gpu_ok) {
+                auto end_time = std::chrono::high_resolution_clock::now();
+                auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
+                UtilityFunctions::print(vformat("[ChunkMeshProcessor] Process Chunk GPU time: %d ms", (int)duration_ms));
+
                 return result;
             }
         }
     }
 
     UtilityFunctions::print(vformat("[ChunkMeshProcessor] mesh generate using CPU."));
+
+    auto end_time = std::chrono::high_resolution_clock::now();
+    auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
+    UtilityFunctions::print(vformat("[ChunkMeshProcessor] Process Chunk CPU time: %d ms", (int)duration_ms));
+
     return process_chunk_cpu<ExtraHashT>(
         native_categorized, extra_stair_blocks, chunk_origin, chunk_size, neighbor_opaque_positions, loaded_neighbor_mask);
 }

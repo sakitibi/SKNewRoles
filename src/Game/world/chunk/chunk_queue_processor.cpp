@@ -32,7 +32,8 @@ void ChunkQueueProcessor::process_queue(
     Node3D *parent_node,
     float chunk_size,
     HashMap<Vector2i, Node3D *> &loaded_chunks,
-    HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map
+    HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
+    HashMap<Vector2i, int64_t> &pending_tasks
 ) {
     if (!parent_node) return;
 
@@ -62,6 +63,7 @@ void ChunkQueueProcessor::process_queue(
             UtilityFunctions::print(vformat("[ChunkQueueProcessor] Chunk (%d, %d) created and added to scene (queued).", coord.x, coord.y));
         }
 
+        pending_tasks.erase(coord);
         delete data;
     }
 }
