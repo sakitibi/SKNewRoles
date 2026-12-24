@@ -105,6 +105,5 @@ template std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces<
     const SkylightGrid *skylight_grid,
     const Vector3i &,
     int,
-    uint8_t,
-    const Vector3i &chunk_origin
+    uint8_t
 );
