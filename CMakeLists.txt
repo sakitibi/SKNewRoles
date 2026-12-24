@@ -80,6 +80,7 @@ set(SOURCES
     src/Game/world/chunk/builders/chunk_node_applier.cpp
     src/Game/world/chunk/builders/stair_mesh_builder.cpp
     src/Game/world/chunk/builders/chunk_biome_parser.cpp
+    src/Game/world/chunk/builders/native_surface_layout.cpp
     src/Game/world/chunk/builders/gpu/chunk_face_cull_dispatcher.cpp
     src/Game/world/chunk/builders/gpu/chunk_gpu_buffer_packer.cpp
     src/Game/world/chunk/builders/gpu/chunk_gpu_compute_helper.cpp
@@ -98,7 +99,7 @@ set(SOURCES
     src/Game/world/cycle/indoor_light_controller.cpp
     src/Game/world/cycle/skylight/skylight_dirty_tracker.cpp
     src/Game/world/cycle/skylight/skylight_grid_bounds.cpp
-    src/Game/world/cycle/skylight/skylight_grid.cpp
+    src/Game/world/cycle/skylight/skylight_propagator.cpp
     src/Game/world/cycle/skylight/skylight_grid.cpp
     src/Game/realtime/realtime_broadcaster.cpp
     src/Game/realtime/realtime_connection.cpp
