@@ -178,10 +178,10 @@ SkylightGrid ChunkSkylightContextBuilder::build_surface_skylight_grid(
     }
 
     if (has_any) {
-        int b_min_x = min_x - 1;
-        int b_max_x = max_x + 1;
-        int b_min_z = min_z - 1;
-        int b_max_z = max_z + 1;
+        int b_min_x = min_x;
+        int b_max_x = max_x;
+        int b_min_z = min_z;
+        int b_max_z = max_z;
         int b_min_y = -64;
         int b_max_y = 320;
 
