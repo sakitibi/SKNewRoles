@@ -1,9 +1,11 @@
 #include "chunk_gpu_compute_helper.h"
 #include "chunk_face_cull_dispatcher.h"
+#include "chunk_skylight_context_builder.h"
 #include "flat_chunk_buffer.h"
 #include "gpu_chunk_skylight_builder.h"
 #include "gpu_chunk_surface_assembler.h"
 #include "../chunk_mesh_processor.h"
+#include "../../../cycle/skylight_grid.h"
 
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
@@ -12,8 +14,7 @@
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
-#include <algorithm>
-#include <cmath>
+#include <cstdint>
 #include <limits>
 #include <utility>
 #include <vector>
@@ -99,69 +100,6 @@ namespace {
         out_capacity = capacity;
         return !out_hash.is_empty();
     }
-
-    bool has_neighbor_stairs(
-        const HashMap<String, Vector<Vector3>> &categorized_positions,
-        const Vector3i &chunk_origin,
-        const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
-        const std::shared_ptr<std::mutex> &stair_mutex
-    ) {
-        if (!world_stair_blocks) {
-            return false;
-        }
-        if (!stair_mutex) {
-            return true;
-        }
-
-        bool has_positions = false;
-        Vector3i min_pos;
-        Vector3i max_pos;
-        for (const auto &entry : categorized_positions) {
-            for (int i = 0; i < entry.value.size(); ++i) {
-                const Vector3 &pos = entry.value[i];
-                Vector3i grid_pos(
-                    static_cast<int>(std::round(pos.x)),
-                    static_cast<int>(std::round(pos.y)),
-                    static_cast<int>(std::round(pos.z))
-                );
-                if (!has_positions) {
-                    min_pos = grid_pos;
-                    max_pos = grid_pos;
-                    has_positions = true;
-                } else {
-                    min_pos.x = std::min(min_pos.x, grid_pos.x);
-                    min_pos.y = std::min(min_pos.y, grid_pos.y);
-                    min_pos.z = std::min(min_pos.z, grid_pos.z);
-                    max_pos.x = std::max(max_pos.x, grid_pos.x);
-                    max_pos.y = std::max(max_pos.y, grid_pos.y);
-                    max_pos.z = std::max(max_pos.z, grid_pos.z);
-                }
-            }
-        }
-        if (!has_positions) {
-            return false;
-        }
-
-        const int min_x = chunk_origin.x + min_pos.x - 1;
-        const int min_y = chunk_origin.y + min_pos.y - 1;
-        const int min_z = chunk_origin.z + min_pos.z - 1;
-        const int max_x = chunk_origin.x + max_pos.x + 1;
-        const int max_y = chunk_origin.y + max_pos.y + 1;
-        const int max_z = chunk_origin.z + max_pos.z + 1;
-
-        std::lock_guard<std::mutex> lock(*stair_mutex);
-        if (world_stair_blocks->empty()) {
-            return false;
-        }
-        for (const Vector3i &stair_pos : *world_stair_blocks) {
-            if (stair_pos.x >= min_x && stair_pos.x <= max_x &&
-                stair_pos.y >= min_y && stair_pos.y <= max_y &&
-                stair_pos.z >= min_z && stair_pos.z <= max_z) {
-                return true;
-            }
-        }
-        return false;
-    }
 }
 
 bool ChunkGpuComputeHelper::is_gpu_compute_available() {
@@ -203,10 +141,13 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     const std::shared_ptr<std::mutex> &stair_mutex,
     PureChunkData &out_result
 ) {
-    (void)chunk_size;
-
     if (!rd || categorized_positions.is_empty() ||
-        has_neighbor_stairs(categorized_positions, chunk_origin, world_stair_blocks, stair_mutex)) {
+        ChunkSkylightContextBuilder::has_neighbor_stairs(
+            categorized_positions,
+            chunk_origin,
+            world_stair_blocks,
+            stair_mutex
+        )) {
         return false;
     }
 
@@ -237,7 +178,20 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         return false;
     }
 
-    PackedFloat32Array skylight_values = GpuChunkSkylightBuilder::build_block_skylight_values(flat);
+    const int effective_chunk_size = (chunk_size > 0) ? chunk_size : 16;
+    std::vector<Vector3i> extra_opaque_positions =
+        ChunkSkylightContextBuilder::collect_extra_opaque_positions(
+            categorized_positions,
+            chunk_origin,
+            world_stair_blocks,
+            stair_mutex,
+            effective_chunk_size
+        );
+
+    PackedFloat32Array skylight_values = GpuChunkSkylightBuilder::build_block_skylight_values(
+        flat,
+        extra_opaque_positions
+    );
 
     std::vector<Vector3> vertices;
     std::vector<Vector3> normals;
@@ -264,6 +218,9 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         return false;
     }
 
+    SkylightGrid surface_skylight_grid =
+        ChunkSkylightContextBuilder::build_surface_skylight_grid(flat, extra_opaque_positions, 2);
+
     return GpuChunkSurfaceAssembler::assemble_chunk_data(
         categorized_positions,
         flat,
@@ -274,6 +231,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         indices,
         type_ids,
         face_indices,
-        out_result
+        out_result,
+        &surface_skylight_grid
     );
 }

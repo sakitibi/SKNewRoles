@@ -1,12 +1,20 @@
 #include "gpu_chunk_skylight_builder.h"
 #include "../../../cycle/skylight_grid.h"
+#include "../../chunk_mesh_types.h"
 #include <godot_cpp/variant/vector3i.hpp>
 #include <algorithm>
 #include <unordered_set>
 
 using namespace godot;
 
-PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(const FlatChunkBlockBuffer &flat) {
+namespace {
+    constexpr uint64_t MAX_SKYLIGHT_CELLS = 262144u;
+}
+
+PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
+    const FlatChunkBlockBuffer &flat,
+    const std::vector<Vector3i> &extra_opaque_positions
+) {
     PackedFloat32Array skylight_values;
     skylight_values.resize(static_cast<int>(flat.total_blocks));
     if (flat.total_blocks == 0) {
@@ -14,21 +22,15 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(const Fl
     }
 
     std::unordered_set<Vector3i, Vector3iHash> opaque_set;
-    opaque_set.reserve(flat.total_blocks);
+    opaque_set.reserve(flat.total_blocks + extra_opaque_positions.size());
 
-    int min_x = 0, max_x = 15;
-    int min_y = -64, max_y = 320;
-    int min_z = 0, max_z = 15;
+    int min_x = 0, max_x = 0;
+    int min_y = 0, max_y = 0;
+    int min_z = 0, max_z = 0;
     bool has_any_block = false;
 
-    for (uint32_t i = 0; i < flat.total_blocks; ++i) {
-        Vector3i p(
-            flat.grid_coords_xyz[i * 3u],
-            flat.grid_coords_xyz[i * 3u + 1u],
-            flat.grid_coords_xyz[i * 3u + 2u]
-        );
+    auto include_point = [&](const Vector3i &p) {
         opaque_set.insert(p);
-
         if (!has_any_block) {
             min_x = max_x = p.x;
             min_y = max_y = p.y;
@@ -42,16 +44,51 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(const Fl
             min_z = std::min(min_z, p.z);
             max_z = std::max(max_z, p.z);
         }
+    };
+
+    for (uint32_t i = 0; i < flat.total_blocks; ++i) {
+        Vector3i p(
+            flat.grid_coords_xyz[i * 3u],
+            flat.grid_coords_xyz[i * 3u + 1u],
+            flat.grid_coords_xyz[i * 3u + 2u]
+        );
+        include_point(p);
+    }
+
+    for (const Vector3i &ep : extra_opaque_positions) {
+        opaque_set.insert(ep);
     }
 
     SkylightGrid skylight_grid;
     skylight_grid.set_decay_per_step(2);
+
     if (has_any_block) {
+        const int margin_xz = extra_opaque_positions.empty() ? 1 : 4;
+        int b_min_x = min_x - margin_xz;
+        int b_max_x = max_x + margin_xz;
+        int b_min_z = min_z - margin_xz;
+        int b_max_z = max_z + margin_xz;
+        int b_min_y = min_y - 2;
+        int b_max_y = max_y + 8;
+
+        const uint64_t sx = static_cast<uint64_t>(static_cast<int64_t>(b_max_x) - static_cast<int64_t>(b_min_x) + 1);
+        const uint64_t sz = static_cast<uint64_t>(static_cast<int64_t>(b_max_z) - static_cast<int64_t>(b_min_z) + 1);
+        const uint64_t horiz_cells = std::max<uint64_t>(1u, sx * sz);
+        const uint64_t max_allowed_sy = std::max<uint64_t>(1u, MAX_SKYLIGHT_CELLS / horiz_cells);
+
+        const uint64_t current_sy = static_cast<uint64_t>(static_cast<int64_t>(b_max_y) - static_cast<int64_t>(b_min_y) + 1);
+        if (current_sy > max_allowed_sy) {
+            const int clamped_span_y = static_cast<int>(max_allowed_sy) - 1;
+            b_min_y = std::max(min_y - 2, max_y - clamped_span_y);
+            b_max_y = std::min(max_y + 8, b_min_y + clamped_span_y);
+        }
+
         skylight_grid.set_bounds(
-            Vector3i(min_x - 1, min_y - 1, min_z - 1),
-            Vector3i(max_x + 1, max_y + 1, max_z + 1)
+            Vector3i(b_min_x, b_min_y, b_min_z),
+            Vector3i(b_max_x, b_max_y, b_max_z)
         );
     }
+
     skylight_grid.recompute([&opaque_set](const Vector3i &pos) {
         return opaque_set.find(pos) != opaque_set.end();
     });

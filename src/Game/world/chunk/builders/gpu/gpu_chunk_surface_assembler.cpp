@@ -6,10 +6,51 @@
 
 #include <godot_cpp/classes/material.hpp>
 #include <godot_cpp/classes/ref.hpp>
+#include <algorithm>
+#include <cmath>
 #include <unordered_map>
 #include <utility>
 
 using namespace godot;
+
+namespace {
+    inline int to_grid_coord(float v) {
+        return static_cast<int>(std::floor(v + 0.001f));
+    }
+
+    inline Vector3i normal_to_dir(const Vector3 &n) {
+        return Vector3i(
+            static_cast<int>(std::round(n.x)),
+            static_cast<int>(std::round(n.y)),
+            static_cast<int>(std::round(n.z))
+        );
+    }
+
+    inline Color compute_face_skylight_color(
+        const SkylightGrid *skylight_grid,
+        const Vector3 &vertex_pos,
+        const Vector3 &face_normal,
+        const Color &fallback_color,
+        float min_brightness = 0.1f
+    ) {
+        if (!skylight_grid) {
+            return fallback_color;
+        }
+
+        Vector3i dir = normal_to_dir(face_normal);
+        Vector3 sample_point = vertex_pos - face_normal * 0.25f;
+        Vector3i block_pos(
+            to_grid_coord(sample_point.x),
+            to_grid_coord(sample_point.y),
+            to_grid_coord(sample_point.z)
+        );
+        Vector3i neighbor_pos = block_pos + dir;
+
+        float sky_norm = std::clamp(skylight_grid->get_skylight_normalized(neighbor_pos), 0.0f, 1.0f);
+        float brightness = min_brightness + (1.0f - min_brightness) * sky_norm;
+        return Color(brightness, brightness, brightness, 1.0f);
+    }
+}
 
 bool GpuChunkSurfaceAssembler::assemble_chunk_data(
     const HashMap<String, Vector<Vector3>> &categorized_positions,
@@ -21,7 +62,8 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
     const std::vector<int32_t> &indices,
     const std::vector<uint32_t> &type_ids,
     const std::vector<uint32_t> &face_indices,
-    PureChunkData &out_result
+    PureChunkData &out_result,
+    const SkylightGrid *skylight_grid
 ) {
     if (vertices.empty() || indices.empty() ||
         vertices.size() != normals.size() ||
@@ -77,6 +119,14 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
         surface.material = material;
         const int32_t base_index = surface.vertex_count;
 
+        const Color quad_color = compute_face_skylight_color(
+            skylight_grid,
+            vertices[first_vertex],
+            normals[first_vertex],
+            colors[first_vertex],
+            0.1f
+        );
+
         for (size_t corner = 0; corner < 4; ++corner) {
             const int32_t source_index = first_vertex + static_cast<int32_t>(corner);
             if (source_index < 0 || static_cast<size_t>(source_index) >= vertices.size() ||
@@ -87,7 +137,7 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
             surface.vertices.push_back(vertices[source_index]);
             surface.normals.push_back(normals[source_index]);
             surface.uvs.push_back(uvs[source_index]);
-            surface.colors.push_back(colors[source_index]);
+            surface.colors.push_back(skylight_grid ? quad_color : colors[source_index]);
         }
 
         for (size_t corner = 0; corner < 6; ++corner) {

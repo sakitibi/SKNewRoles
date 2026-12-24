@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../chunk_mesh_types.h"
+#include "../../../cycle/skylight_grid.h"
 #include "flat_chunk_buffer.h"
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/color.hpp>
@@ -23,7 +24,8 @@ namespace godot {
                 const std::vector<int32_t> &indices,
                 const std::vector<uint32_t> &type_ids,
                 const std::vector<uint32_t> &face_indices,
-                PureChunkData &out_result
+                PureChunkData &out_result,
+                const SkylightGrid *skylight_grid
             );
     };
 }
