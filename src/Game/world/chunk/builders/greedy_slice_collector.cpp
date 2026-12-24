@@ -289,14 +289,16 @@ void GreedySliceCollector::emit_surfaces(
     }
 }
 
-template void GreedySliceCollector::emit_surfaces<Vector3iHash>(
-    std::unordered_map<Material*, PureSurfaceData> &,
-    const BlockMeshData &,
-    const std::vector<Vector3> &,
-    const Vector3i &,
-    float,
-    const std::unordered_set<Vector3i, Vector3iHash> &,
-    const std::unordered_set<Vector3i, Vector3iHash> &,
-    const std::unordered_set<Vector3i, Vector3iHash> &,
-    const SkylightGrid *
+template void GreedySliceCollector::emit_surfaces(
+    std::unordered_map<Material*, PureSurfaceData> &surface_map,
+    const BlockMeshData &mesh_data,
+    const std::vector<Vector3> &positions,
+    const Vector3i &chunk_origin,
+    float height,
+    const std::unordered_set<Vector3i, Vector3iHash> &occupied_blocks,
+    const std::unordered_set<Vector3i, Vector3iHash> &dirt_path_blocks,
+    const std::unordered_set<Vector3i, Vector3iHash> &stair_blocks,
+    const SkylightGrid *skylight_grid,
+    int chunk_size,
+    uint8_t loaded_neighbor_mask
 );
