@@ -56,7 +56,7 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
     }
 
     for (const Vector3i &ep : extra_opaque_positions) {
-        opaque_set.insert(ep);
+        include_point(ep);
     }
 
     SkylightGrid skylight_grid;

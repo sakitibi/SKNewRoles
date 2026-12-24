@@ -105,6 +105,7 @@ std::vector<Vector3i> ChunkSkylightContextBuilder::collect_extra_opaque_position
         std::lock_guard<std::mutex> lock(*stair_mutex);
         for (const Vector3i &wpos : *world_stair_blocks) {
             Vector3i local_pos = wpos - chunk_origin;
+            local_pos.y = wpos.y;
             if (local_pos.x >= min_bound && local_pos.x <= max_bound &&
                 local_pos.z >= min_bound && local_pos.z <= max_bound) {
                 extra.push_back(local_pos);
@@ -157,7 +158,7 @@ SkylightGrid ChunkSkylightContextBuilder::build_surface_skylight_grid(
     }
 
     for (const Vector3i &ep : extra_opaque_positions) {
-        opaque_set.insert(ep);
+        include_pos(ep);
     }
 
     if (has_any) {
