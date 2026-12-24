@@ -45,6 +45,7 @@ namespace godot {
                 RenderingDevice *rd,
                 const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
                 const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
+                const Vector3i &chunk_origin,
                 PureChunkData &out_result
             );
 

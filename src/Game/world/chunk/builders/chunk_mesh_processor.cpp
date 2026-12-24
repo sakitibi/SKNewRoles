@@ -1,16 +1,26 @@
 #include "chunk_mesh_processor.h"
 #include "block_surface_emitter.h"
 #include "stair_coord_hash.h"
+#include "gpu/chunk_face_cull_dispatcher.h"
+#include "gpu/gpu_chunk_skylight_builder.h"
+#include "gpu/gpu_chunk_surface_assembler.h"
+#include "gpu/chunk_skylight_context_builder.h"
 #include "../../../../Blocks/block_registry.h"
 
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/rendering_device.hpp>
+#include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <chrono>
 #include <thread>
+#include <limits>
 
 using namespace godot;
 
@@ -19,6 +29,60 @@ namespace {
         return (flags & 0x1u) != 0u &&
                (flags & 0x2u) == 0u &&
                (flags & 0x4u) == 0u;
+    }
+
+    inline uint32_t hash_grid_pos(int32_t x, int32_t y, int32_t z) {
+        return static_cast<uint32_t>(x) * 73856093u ^
+               static_cast<uint32_t>(y) * 19349663u ^
+               static_cast<uint32_t>(z) * 83492791u;
+    }
+
+    bool build_occupancy_hash(
+        const FlatChunkBlockBuffer &flat,
+        PackedByteArray &out_hash,
+        uint32_t &out_capacity
+    ) {
+        if (flat.total_blocks == 0 ||
+            flat.total_blocks > static_cast<uint32_t>(std::numeric_limits<int32_t>::max() / 8)) {
+            return false;
+        }
+
+        uint32_t capacity = 1;
+        const uint32_t required_capacity = flat.total_blocks * 2u;
+        while (capacity < required_capacity) {
+            capacity <<= 1u;
+        }
+        if (capacity > static_cast<uint32_t>(std::numeric_limits<int32_t>::max() / 4)) {
+            return false;
+        }
+
+        PackedInt32Array cells;
+        cells.resize(static_cast<int32_t>(capacity * 4u));
+        cells.fill(0);
+        int32_t *cell_data = cells.ptrw();
+
+        for (uint32_t i = 0; i < flat.total_blocks; ++i) {
+            int32_t x = flat.grid_coords_xyz[i * 3u];
+            int32_t y = flat.grid_coords_xyz[i * 3u + 1u];
+            int32_t z = flat.grid_coords_xyz[i * 3u + 2u];
+            uint32_t slot = hash_grid_pos(x, y, z) & (capacity - 1u);
+
+            while (cell_data[slot * 4u + 3u] != 0 &&
+                   (cell_data[slot * 4u] != x ||
+                    cell_data[slot * 4u + 1u] != y ||
+                    cell_data[slot * 4u + 2u] != z)) {
+                slot = (slot + 1u) & (capacity - 1u);
+            }
+
+            cell_data[slot * 4u] = x;
+            cell_data[slot * 4u + 1u] = y;
+            cell_data[slot * 4u + 2u] = z;
+            cell_data[slot * 4u + 3u] = 1;
+        }
+
+        out_hash = cells.to_byte_array();
+        out_capacity = capacity;
+        return !out_hash.is_empty();
     }
 }
 
@@ -42,10 +106,31 @@ bool ChunkMeshProcessor::try_process_chunk_gpu(
     RenderingDevice *rd,
     const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
     const std::unordered_set<Vector3i, ExtraHashT> *extra_stair_blocks,
+    const Vector3i &chunk_origin,
     PureChunkData &out_result
 ) {
     if (!rd || native_categorized.empty()) {
         return false;
+    }
+
+    if (extra_stair_blocks != nullptr && !extra_stair_blocks->empty()) {
+        return false;
+    }
+
+    HashMap<String, Vector<Vector3>> categorized_positions;
+    categorized_positions.reserve(native_categorized.size());
+    for (const auto &entry : native_categorized) {
+        if (ChunkMeshProcessor::is_dirt_path_id(entry.first) ||
+            ChunkMeshProcessor::is_stair_id(entry.first)) {
+            return false;
+        }
+
+        Vector<Vector3> positions;
+        positions.resize(entry.second.size());
+        for (size_t i = 0; i < entry.second.size(); ++i) {
+            positions.set(static_cast<int>(i), entry.second[i]);
+        }
+        categorized_positions[String::utf8(entry.first.c_str())] = positions;
     }
 
     FlatChunkBlockBuffer flat_buffer = FlatChunkBlockBuffer::build_from_categorized<ExtraHashT>(
@@ -57,8 +142,67 @@ bool ChunkMeshProcessor::try_process_chunk_gpu(
         return false;
     }
 
-    (void)out_result;
-    return false;
+    PackedByteArray occupancy_hash;
+    uint32_t occupancy_capacity = 0;
+    if (!build_occupancy_hash(flat_buffer, occupancy_hash, occupancy_capacity)) {
+        return false;
+    }
+
+    std::vector<Vector3i> extra_opaque_positions;
+    PackedFloat32Array skylight_values =
+        GpuChunkSkylightBuilder::build_block_skylight_values(
+            flat_buffer,
+            extra_opaque_positions,
+            chunk_origin
+        );
+
+    std::vector<Vector3> vertices;
+    std::vector<Vector3> normals;
+    std::vector<Vector2> uvs;
+    std::vector<Color> colors;
+    std::vector<int32_t> indices;
+    std::vector<uint32_t> type_ids;
+    std::vector<uint32_t> face_indices;
+
+    if (!ChunkFaceCullDispatcher::dispatch(
+            rd,
+            "res://Shaders/chunk_face_cull.glsl",
+            flat_buffer,
+            occupancy_hash,
+            occupancy_capacity,
+            skylight_values,
+            vertices,
+            normals,
+            uvs,
+            colors,
+            indices,
+            type_ids,
+            face_indices)) {
+        return false;
+    }
+
+    SkylightGrid surface_skylight_grid =
+        ChunkSkylightContextBuilder::build_surface_skylight_grid(
+            flat_buffer,
+            extra_opaque_positions,
+            chunk_origin,
+            1
+        );
+
+    return GpuChunkSurfaceAssembler::assemble_chunk_data(
+        categorized_positions,
+        flat_buffer,
+        vertices,
+        normals,
+        uvs,
+        colors,
+        indices,
+        type_ids,
+        face_indices,
+        out_result,
+        &surface_skylight_grid,
+        chunk_origin
+    );
 }
 
 template <typename ExtraHashT>
@@ -241,7 +385,13 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
         RenderingServer *rs = RenderingServer::get_singleton();
         RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
         if (rd) {
-            bool gpu_ok = try_process_chunk_gpu<ExtraHashT>(rd, native_categorized, extra_stair_blocks, result);
+            bool gpu_ok = try_process_chunk_gpu<ExtraHashT>(
+                rd,
+                native_categorized,
+                extra_stair_blocks,
+                chunk_origin,
+                result
+            );
             memdelete(rd);
             if (gpu_ok) {
                 return result;
