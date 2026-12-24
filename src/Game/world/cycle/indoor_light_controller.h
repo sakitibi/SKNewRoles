@@ -1,6 +1,6 @@
 #pragma once
 
-#include "skylight_grid.h"
+#include "./skylight/skylight_grid.h"
 #include "../chunk/chunk_manager.h"
 
 #include <godot_cpp/classes/node.hpp>

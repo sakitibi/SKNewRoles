@@ -96,7 +96,10 @@ set(SOURCES
     src/Game/world/cycle/day_night_cycle_state.cpp
     src/Game/world/cycle/day_night_visual_controller.cpp
     src/Game/world/cycle/indoor_light_controller.cpp
-    src/Game/world/cycle/skylight_grid.cpp
+    src/Game/world/cycle/skylight/skylight_dirty_tracker.cpp
+    src/Game/world/cycle/skylight/skylight_grid_bounds.cpp
+    src/Game/world/cycle/skylight/skylight_grid.cpp
+    src/Game/world/cycle/skylight/skylight_grid.cpp
     src/Game/realtime/realtime_broadcaster.cpp
     src/Game/realtime/realtime_connection.cpp
     src/Game/realtime/realtime_packet_builder.cpp

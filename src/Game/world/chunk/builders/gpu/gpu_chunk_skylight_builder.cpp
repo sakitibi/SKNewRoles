@@ -1,5 +1,5 @@
 #include "gpu_chunk_skylight_builder.h"
-#include "../../../cycle/skylight_grid.h"
+#include "../../../cycle/skylight/skylight_grid.h"
 #include "../../chunk_mesh_types.h"
 #include <godot_cpp/variant/vector3i.hpp>
 #include <algorithm>

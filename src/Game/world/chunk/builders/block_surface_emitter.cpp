@@ -3,33 +3,33 @@
 #include "chunk_mesh_processor.h"
 #include "../../cube_mesh_utils.h"
 #include "../block_collision_shape.h"
-#include "../../cycle/skylight_grid.h"
-#include <cmath>
+#include "../../cycle/skylight/skylight_grid.h"
 #include <vector>
 
 using namespace godot;
 
 namespace {
-    inline Vector3i to_grid_pos(const Vector3 &v) {
-        return Vector3i(
-            static_cast<int>(std::round(v.x)),
-            static_cast<int>(std::round(v.y)),
-            static_cast<int>(std::round(v.z))
-        );
+    inline native_lighting::NativeGridPos to_native_grid(const Vector3i &v) {
+        return native_lighting::NativeGridPos{v.x, v.y, v.z};
     }
 
-    inline bool is_dirt_path_id(const std::string &block_id) {
-        return block_id == "minecraft:dirt_path" ||
-            block_id.find("dirt_path") != std::string::npos ||
-            block_id.find("DirtPath") != std::string::npos;
+    template <typename HashT>
+    std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash>
+    to_native_pos_set(const std::unordered_set<Vector3i, HashT> &src) {
+        std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash> dst;
+        dst.reserve(src.size());
+        for (const Vector3i &p : src) {
+            dst.insert(native_lighting::NativeGridPos{p.x, p.y, p.z});
+        }
+        return dst;
     }
 
     inline Color sample_face_color(const SkylightGrid *skylight_grid, const Vector3i &sample_pos, float min_brightness = 0.15f) {
         if (!skylight_grid) {
             return Color(1.0f, 1.0f, 1.0f, 1.0f);
         }
-        float sky_norm = skylight_grid->get_skylight_normalized(sample_pos);
-        float brightness = min_brightness + (1.0f - min_brightness) * sky_norm;
+        const float sky_norm = skylight_grid->get_skylight_normalized(sample_pos);
+        const float brightness = native_lighting::compute_face_brightness(sky_norm, min_brightness);
         return Color(brightness, brightness, brightness, 1.0f);
     }
 }
@@ -38,14 +38,11 @@ String BlockSurfaceEmitter::resolve_scene_path(
     const std::string &block_id,
     const HashMap<String, String> &registry_map
 ) {
-    std::string base_id = block_id;
-    size_t bracket_pos = base_id.find('[');
-    if (bracket_pos != std::string::npos) {
-        base_id = base_id.substr(0, bracket_pos);
-    }
+    const std::string base_id = native_lighting::strip_block_states(block_id);
+    const std::string lookup_std = native_lighting::strip_minecraft_prefix(base_id);
 
-    String godot_block_id = String::utf8(base_id.c_str());
-    String lookup_id = godot_block_id.replace("minecraft:", "");
+    const String godot_block_id = String::utf8(base_id.c_str());
+    const String lookup_id = String::utf8(lookup_std.c_str());
 
     if (registry_map.has(godot_block_id)) {
         return registry_map[godot_block_id];
@@ -138,8 +135,12 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
     String scene_path = resolve_scene_path(block_id, registry_map);
     BlockShapeKind shape_kind = BlockCollisionShape::detect_shape_kind(block_id);
     bool is_stair = StairMeshBuilder::is_stair_shape(shape_kind);
-    bool is_dirt_path = is_dirt_path_id(block_id);
+    bool is_dirt_path = native_lighting::is_dirt_path_id(block_id);
     float height = is_dirt_path ? 0.938f : 1.0f;
+
+    auto native_occupied = to_native_pos_set(occupied_blocks);
+    auto native_dirt_paths = to_native_pos_set(dirt_path_blocks);
+    auto native_stairs = to_native_pos_set(stair_blocks);
 
     Vector<CubeFaceData> cube_faces;
     std::vector<StairQuad> stair_quads;
@@ -153,9 +154,10 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
     std::unordered_map<Material*, PureSurfaceData> surface_map;
 
     for (const Vector3 &pos : positions) {
-        Vector3i grid_pos = to_grid_pos(pos);
-        grid_pos.x += chunk_origin.x;
-        grid_pos.z += chunk_origin.z;
+        native_lighting::NativeGridPos n_grid = native_lighting::to_grid_pos(pos.x, pos.y, pos.z);
+        n_grid.x += chunk_origin.x;
+        n_grid.z += chunk_origin.z;
+        Vector3i grid_pos(n_grid.x, n_grid.y, n_grid.z);
 
         if (is_stair) {
             Vector3 block_center(pos.x + 0.5f, pos.y + 0.5f, pos.z + 0.5f);
@@ -168,11 +170,8 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
                     block_center + q.v[2],
                     block_center + q.v[3]
                 };
-                Vector3i normal_dir(
-                    static_cast<int>(std::round(q.normal.x)),
-                    static_cast<int>(std::round(q.normal.y)),
-                    static_cast<int>(std::round(q.normal.z))
-                );
+                native_lighting::NativeGridPos n_dir = native_lighting::to_grid_pos(q.normal.x, q.normal.y, q.normal.z);
+                Vector3i normal_dir(n_dir.x, n_dir.y, n_dir.z);
                 Color c = sample_face_color(skylight_grid, grid_pos + normal_dir, 0.05f);
                 Color face_colors[4] = {c, c, c, c};
                 append_quad(surface_map, mesh_data, q.mat_slot, world_v, q.normal, q.uv, face_colors, estimated_faces);
@@ -184,10 +183,12 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
                 const CubeFaceData &face = cube_faces[f];
                 Vector3i neighbor_pos = grid_pos + face.dir;
 
-                bool is_occluded =
-                    occupied_blocks.find(neighbor_pos) != occupied_blocks.end() &&
-                    dirt_path_blocks.find(neighbor_pos) == dirt_path_blocks.end() &&
-                    stair_blocks.find(neighbor_pos) == stair_blocks.end();
+                bool is_occluded = native_lighting::is_neighbor_occluding(
+                    to_native_grid(neighbor_pos),
+                    native_occupied,
+                    native_dirt_paths,
+                    native_stairs
+                );
 
                 if (is_occluded) {
                     continue;

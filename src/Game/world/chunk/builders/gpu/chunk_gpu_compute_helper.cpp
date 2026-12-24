@@ -5,7 +5,7 @@
 #include "gpu_chunk_skylight_builder.h"
 #include "gpu_chunk_surface_assembler.h"
 #include "../chunk_mesh_processor.h"
-#include "../../../cycle/skylight_grid.h"
+#include "../../../cycle/skylight/skylight_grid.h"
 
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
