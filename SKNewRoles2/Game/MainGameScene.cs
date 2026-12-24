@@ -64,6 +64,7 @@ namespace SKNewRoles2.Game
 		private Node2D _lobbyManagerNode;
 		public RealtimeConnection Connection => _connection;
 		private readonly RealtimeConnection _connection = new();
+		private bool _initialized = false;
 		public Godot.Collections.Dictionary CurrentChunkBlockBiomes { get; private set; } = [];
 
 		public int CurrentHp { get; set; } = 20;
@@ -205,6 +206,8 @@ namespace SKNewRoles2.Game
 			GameOverUI.RegisterFactionColorFromHex(1u, ColorHex.ColorHexDic["§4"]);
 
 			await CustomModLogic.RunCustomModLogic(CustomModLogicAsyncs);
+
+			_initialized = true;
 		}
 
 		public override void _UnhandledInput(InputEvent @event)
@@ -259,7 +262,7 @@ namespace SKNewRoles2.Game
 			_combatHandler?.HandleInput(@event);
 		}
 
-		public override void _Process(double delta)
+		public override async void _Process(double delta)
 		{
 			try
 			{
@@ -270,8 +273,14 @@ namespace SKNewRoles2.Game
 				GD.PrintErr($"⚠️ [Realtime] Poll 例外: {ex.Message}");
 			}
 
-			if (_indoorLightBridge != null && MyPlayerInstance != null && IsInstanceValid(MyPlayerInstance))
+			if (
+				_indoorLightBridge != null &&
+				MyPlayerInstance != null &&
+				IsInstanceValid(MyPlayerInstance) &&
+				_initialized
+			)
 			{
+				await Task.Delay(3);
 				Vector3 playerPos = MyPlayerInstance.GlobalPosition;
 				_skylightRefreshTimer += delta;
 
