@@ -24,7 +24,7 @@ namespace {
             block_id.find("DirtPath") != std::string::npos;
     }
 
-    inline Color sample_face_color(const SkylightGrid *skylight_grid, const Vector3i &sample_pos, float min_brightness = 0.05f) {
+    inline Color sample_face_color(const SkylightGrid *skylight_grid, const Vector3i &sample_pos, float min_brightness = 0.15f) {
         if (!skylight_grid) {
             return Color(1.0f, 1.0f, 1.0f, 1.0f);
         }

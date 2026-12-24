@@ -45,6 +45,7 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(const Fl
     }
 
     SkylightGrid skylight_grid;
+    skylight_grid.set_decay_per_step(2);
     if (has_any_block) {
         skylight_grid.set_bounds(
             Vector3i(min_x - 1, min_y - 1, min_z - 1),

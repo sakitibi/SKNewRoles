@@ -146,7 +146,8 @@ void main() {
         if (idx < pc.total_blocks) {
             sky_light = clamp(in_skylight.values[idx], 0.0, 1.0);
         }
-        vec4 v_color = vec4(sky_light, sky_light, sky_light, 1.0);
+        float shaded = mix(0.15, 1.0, sky_light);
+        vec4 v_color = vec4(shaded, shaded, shaded, 1.0);
 
         vec3 nrm = vec3(FACE_NORMALS[f]);
         for (int c = 0; c < 4; ++c) {
