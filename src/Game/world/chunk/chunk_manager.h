@@ -47,8 +47,8 @@ namespace godot {
 
             ChunkQueueProcessor queue_processor;
             String region_folder_path = "user://game_asset/regions/";
-            std::shared_ptr<WorldStairSet> world_stair_blocks =
-                std::make_shared<WorldStairSet>();
+            std::shared_ptr<SharedWorldStairSet> world_stair_blocks =
+                std::make_shared<SharedWorldStairSet>();
             std::shared_ptr<std::mutex> stair_mutex =
                 std::make_shared<std::mutex>();
 
@@ -93,7 +93,7 @@ namespace godot {
             HashMap<Vector2i, Node3D *> &get_loaded_chunks() { return loaded_chunks; }
             HashMap<Vector2i, int64_t> &get_pending_tasks() { return pending_tasks; }
             uint32_t get_max_pending_chunk_tasks() const { return max_pending_chunk_tasks; }
-            std::shared_ptr<WorldStairSet> get_world_stair_blocks() { return world_stair_blocks; }
+            std::shared_ptr<SharedWorldStairSet> get_world_stair_blocks() { return world_stair_blocks; }
             std::shared_ptr<std::mutex> get_stair_mutex() { return stair_mutex; }
             HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &get_chunk_block_data_map() { return chunk_block_data_map; }
             HashMap<Vector2i, HashMap<Vector3, String>> &get_chunk_biome_data_map() { return chunk_biome_data_map; }
