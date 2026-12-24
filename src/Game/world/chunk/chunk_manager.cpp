@@ -147,7 +147,18 @@ void ChunkManager::spawn_falling_block(const Vector3 &spawn_pos, const String &b
 void ChunkManager::_on_block_landed(const Vector3 &land_pos, const String &block_type) {
     UtilityFunctions::print(vformat("[ChunkManager] Block (%s) landed at: ", block_type), land_pos);
     ChunkBlockEditor::add_block_at_world_pos(loaded_chunks, chunk_block_data_map, chunk_size, land_pos, block_type);
-    _rebuild_indoor_skylight();
+    const Vector3i p(
+        static_cast<int>(std::floor(land_pos.x)),
+        static_cast<int>(std::floor(land_pos.y)),
+        static_cast<int>(std::floor(land_pos.z))
+    );
+    _sync_indoor_light_controller();
+    if (IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller)) {
+        if (light_ctrl->has_method("mark_dirty_range")) {
+            light_ctrl->call("mark_dirty_range", p - Vector3i(1, 1, 1), p + Vector3i(1, 1, 1));
+        }
+    }
+    _flush_indoor_skylight(false);
 }
 
 Node3D *ChunkManager::find_local_player() {
@@ -177,7 +188,7 @@ void ChunkManager::_check_and_complete_initial_load() {
     if (pending_tasks.is_empty() && queue_processor.is_queue_empty()) {
         initial_load_complete = true;
         call_deferred("verity_initial_collisions");
-        _rebuild_indoor_skylight();
+        _flush_indoor_skylight(true);
         UtilityFunctions::print("[ChunkManager] All pending chunk tasks finished and applied.");
     }
 }
@@ -188,8 +199,7 @@ void ChunkManager::_process(double delta) {
     bool had_queued_items = !queue_processor.is_queue_empty();
     queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map);
     if (had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty()) {
-        _rebuild_loaded_chunk_meshes();
-        _rebuild_indoor_skylight();
+        _flush_indoor_skylight(false);
     }
     _check_and_complete_initial_load();
 
@@ -228,7 +238,6 @@ void ChunkManager::unload_chunk(const Vector2i &coord) {
     Node3D *chunk_node = loaded_chunks[coord];
     loaded_chunks.erase(coord);
     chunk_block_data_map.erase(coord);
-
     chunk_biome_data_map.erase(coord);
 
     if (chunk_node) {
@@ -241,7 +250,8 @@ void ChunkManager::unload_chunk(const Vector2i &coord) {
             Vector2i(coord.x, coord.y + 1)}) {
         ChunkBlockEditor::rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, neighbor);
     }
-    _rebuild_indoor_skylight();
+    _mark_skylight_dirty_chunk(coord);
+    _flush_indoor_skylight(false);
     UtilityFunctions::print(vformat("[ChunkManager] Chunk (%d, %d) unloaded.", coord.x, coord.y));
 }
 
@@ -278,16 +288,120 @@ bool ChunkManager::has_block_at(const Vector3i &block_pos) const {
     return false;
 }
 
-bool ChunkManager::is_block_solid(const Vector3i &block_pos) const {
-    return has_block_at(block_pos);
+void ChunkManager::_sync_indoor_light_controller() {
+    if (Engine::get_singleton()->is_editor_hint() || !is_inside_tree()) {
+        return;
+    }
+
+    if (indoor_light_controller == nullptr && get_parent() != nullptr) {
+        indoor_light_controller = get_parent()->find_child("IndoorLightController", true, false);
+    }
+
+    IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
+    if (light_ctrl != nullptr) {
+        light_ctrl->set_chunk_manager(this);
+    }
 }
 
-Dictionary ChunkManager::get_current_chunk_block_biomes() {
-    Vector3 center_pos = Vector3(0.0f, 0.0f, 0.0f);
-    if (Node3D *player = find_local_player()) {
-        center_pos = player->get_global_position();
+void ChunkManager::_mark_skylight_dirty_chunk(const Vector2i &coord) {
+    _sync_indoor_light_controller();
+    IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
+    if (light_ctrl == nullptr) {
+        return;
     }
-    return ChunkBiomeQuery::get_chunk_block_biomes(center_pos, chunk_size, chunk_biome_data_map);
+
+    const int cs = std::max(1, static_cast<int>(std::floor(chunk_size)));
+    const int x0 = coord.x * cs;
+    const int z0 = coord.y * cs;
+    const int x1 = x0 + cs - 1;
+    const int z1 = z0 + cs - 1;
+    const int y0 = static_cast<int>(std::floor(min_height));
+    const int y1 = static_cast<int>(std::floor(max_height));
+
+    // IndoorLightController 側に mark_dirty_range / rebuild_skylight_dirty がある場合は部分更新を優先
+    if (light_ctrl->has_method("mark_dirty_range")) {
+        light_ctrl->call("mark_dirty_range", Vector3i(x0, y0, z0), Vector3i(x1, y1, z1));
+    }
+}
+
+void ChunkManager::_flush_indoor_skylight(bool force_full_rebuild) {
+    _sync_indoor_light_controller();
+    IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
+    if (light_ctrl == nullptr) {
+        return;
+    }
+
+    if (!force_full_rebuild && light_ctrl->has_method("rebuild_skylight_dirty")) {
+        light_ctrl->call("rebuild_skylight_dirty");
+    } else {
+        light_ctrl->rebuild_skylight();
+    }
+}
+
+void ChunkManager::_rebuild_indoor_skylight() {
+    _flush_indoor_skylight(false);
+}
+
+void ChunkManager::_process(double delta) {
+    if (Engine::get_singleton()->is_editor_hint()) return;
+
+    bool had_queued_items = !queue_processor.is_queue_empty();
+    queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map);
+    if (had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty()) {
+        _flush_indoor_skylight(false);
+    }
+    _check_and_complete_initial_load();
+
+    Vector3 center_pos = Vector3(0, 0, 0);
+    Node3D *player = find_local_player();
+
+    if (player) {
+        center_pos = player->get_global_position();
+    } else {
+        static float log_timer = 0.0f;
+        log_timer += delta;
+        if (log_timer >= 3.0f) {
+            UtilityFunctions::print("[ChunkManager] Searching for player... Operating with fallback center (0,0,0)");
+            log_timer = 0.0f;
+        }
+    }
+
+    auto [native_x, native_z] = calculate_native_chunk_coord(center_pos.x, center_pos.z, chunk_size);
+    Vector2i new_chunk_coord = Vector2i(native_x, native_z);
+
+    if (first_update || new_chunk_coord != current_chunk_coord) {
+        first_update = false;
+        current_chunk_coord = new_chunk_coord;
+        UtilityFunctions::print(vformat("[ChunkManager] Player position updated -> Chunk Coord: (%d, %d)", new_chunk_coord.x, new_chunk_coord.y));
+
+        ChunkUpdater::update_chunks_around_player(this, center_pos);
+        if (!pending_tasks.is_empty() || !queue_processor.is_queue_empty()) {
+            initial_load_started = true;
+        }
+    }
+}
+
+void ChunkManager::unload_chunk(const Vector2i &coord) {
+    if (!loaded_chunks.has(coord)) return;
+
+    Node3D *chunk_node = loaded_chunks[coord];
+    loaded_chunks.erase(coord);
+    chunk_block_data_map.erase(coord);
+    chunk_biome_data_map.erase(coord);
+
+    if (chunk_node) {
+        chunk_node->queue_free();
+    }
+    for (const Vector2i &neighbor : {
+            Vector2i(coord.x - 1, coord.y),
+            Vector2i(coord.x + 1, coord.y),
+            Vector2i(coord.x, coord.y - 1),
+            Vector2i(coord.x, coord.y + 1)}) {
+        ChunkBlockEditor::rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, neighbor);
+    }
+    _mark_skylight_dirty_chunk(coord);
+    _flush_indoor_skylight(false);
+    UtilityFunctions::print(vformat("[ChunkManager] Chunk (%d, %d) unloaded.", coord.x, coord.y));
 }
 
 void ChunkManager::replace_blocks_in_range(const Vector3 &min_pos, const Vector3 &max_pos, const String &target_block) {
@@ -299,7 +413,35 @@ void ChunkManager::replace_blocks_in_range(const Vector3 &min_pos, const Vector3
         persistent_block_overrides,
         chunk_block_data_map
     );
-    _rebuild_indoor_skylight();
+    const Vector3i lo(
+        static_cast<int>(std::floor(std::min(min_pos.x, max_pos.x))),
+        static_cast<int>(std::floor(std::min(min_pos.y, max_pos.y))),
+        static_cast<int>(std::floor(std::min(min_pos.z, max_pos.z)))
+    );
+    const Vector3i hi(
+        static_cast<int>(std::ceil(std::max(min_pos.x, max_pos.x))),
+        static_cast<int>(std::ceil(std::max(min_pos.y, max_pos.y))),
+        static_cast<int>(std::ceil(std::max(min_pos.z, max_pos.z)))
+    );
+    _sync_indoor_light_controller();
+    if (IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller)) {
+        if (light_ctrl->has_method("mark_dirty_range")) {
+            light_ctrl->call("mark_dirty_range", lo, hi);
+        }
+    }
+    _flush_indoor_skylight(false);
+}
+
+bool ChunkManager::is_block_solid(const Vector3i &block_pos) const {
+    return has_block_at(block_pos);
+}
+
+Dictionary ChunkManager::get_current_chunk_block_biomes() {
+    Vector3 center_pos = Vector3(0.0f, 0.0f, 0.0f);
+    if (Node3D *player = find_local_player()) {
+        center_pos = player->get_global_position();
+    }
+    return ChunkBiomeQuery::get_chunk_block_biomes(center_pos, chunk_size, chunk_biome_data_map);
 }
 
 void ChunkManager::_apply_persistent_overrides_to_chunk(const Vector2i &coord) {

@@ -51,6 +51,8 @@ namespace godot {
             void _sync_indoor_light_controller();
             void _rebuild_indoor_skylight();
             void _rebuild_loaded_chunk_meshes();
+            void _mark_skylight_dirty_chunk(const Vector2i &coord);
+            void _flush_indoor_skylight(bool force_full_rebuild = false);
 
             HashMap<Vector2i, HashMap<Vector3, String>> persistent_block_overrides;
             void _apply_persistent_overrides_to_chunk(const Vector2i &coord);

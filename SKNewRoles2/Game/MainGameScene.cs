@@ -33,11 +33,6 @@ namespace SKNewRoles2.Game
 		private PlayerTransformSyncHandler _playerTransformSyncHandler;
 		private PlayerStatusSyncHandler _playerStatusSyncHandler;
 		private MainGameVictoryHandler _victoryHandler;
-		private IndoorLightBridge _indoorLightBridge;
-		private Vector3 _lastSkylightRefreshPos = new(float.NaN, float.NaN, float.NaN);
-		private bool _lastUnderRoofState = false;
-		private bool _hasUnderRoofState = false;
-		private double _skylightRefreshTimer = 0.0;
 
 		public Node3D MyPlayerInstance => _playerHandler?.MyPlayerInstance;
 		public Node HealthComponent => _playerHandler?.HealthComponent;
@@ -129,14 +124,6 @@ namespace SKNewRoles2.Game
 			AddChild(_remotePlayerManager);
 
 			_chunkManagerCpp = GetNode<Node3D>("ChunkManager");
-
-			_indoorLightBridge = GetNodeOrNull<IndoorLightBridge>("IndoorLightBridge");
-			if (_indoorLightBridge != null && MyPlayerInstance != null && IsInstanceValid(MyPlayerInstance))
-			{
-				Vector3 startPos = MyPlayerInstance.GlobalPosition;
-				_indoorLightBridge.RefreshBoundsAroundWorldPos(startPos);
-				_lastSkylightRefreshPos = startPos;
-			}
 
 			await _playerHandler.SpawnPlayerAsync();
 			_playerHandler.SetupHungerSignal(_playerStatusSyncHandler);
@@ -262,7 +249,7 @@ namespace SKNewRoles2.Game
 			_combatHandler?.HandleInput(@event);
 		}
 
-		public override async void _Process(double delta)
+		public override void _Process(double delta)
 		{
 			try
 			{
@@ -271,32 +258,6 @@ namespace SKNewRoles2.Game
 			catch (Exception ex)
 			{
 				GD.PrintErr($"⚠️ [Realtime] Poll 例外: {ex.Message}");
-			}
-
-			if (
-				_indoorLightBridge != null &&
-				MyPlayerInstance != null &&
-				IsInstanceValid(MyPlayerInstance) &&
-				_initialized
-			)
-			{
-				await Task.Delay(3);
-				Vector3 playerPos = MyPlayerInstance.GlobalPosition;
-				_skylightRefreshTimer += delta;
-
-				bool nearRoof = IsNearRoof(playerPos);
-				bool roofStateChanged = !_hasUnderRoofState || (nearRoof != _lastUnderRoofState);
-				bool movedEnough = float.IsNaN(_lastSkylightRefreshPos.X) ||
-					playerPos.DistanceSquaredTo(_lastSkylightRefreshPos) >= 12.0f * 12.0f;
-
-				if (roofStateChanged || movedEnough || _skylightRefreshTimer >= 1.5)
-				{
-					_indoorLightBridge.RefreshBoundsAroundWorldPos(playerPos, horizontalRadius: 48, minY: -64, maxY: 320);
-					_lastSkylightRefreshPos = playerPos;
-					_lastUnderRoofState = nearRoof;
-					_hasUnderRoofState = true;
-					_skylightRefreshTimer = 0.0;
-				}
 			}
 
 			_ = _uiHandler?.UpdateCoordsUI();
@@ -309,7 +270,6 @@ namespace SKNewRoles2.Game
 
 		private void LoadUsernamesFromLobbyManager()
 		{
-			
 			if (_lobbyManagerNode != null && _lobbyManagerNode.HasMethod("get_remote_player_usernames"))
 			{
 				Godot.Collections.Dictionary usernamesDict = _lobbyManagerNode.Call("get_remote_player_usernames").AsGodotDictionary();
@@ -325,44 +285,6 @@ namespace SKNewRoles2.Game
 			{
 				GD.Print("⚠️ [MainGameScene] LobbyManager が見つからないか、メソッドが存在しません。");
 			}
-		}
-		
-		private bool IsNearRoof(Vector3 worldPos)
-		{
-			if (_chunkManagerCpp == null || !IsInstanceValid(_chunkManagerCpp) ||
-				!_chunkManagerCpp.HasMethod("is_block_solid"))
-			{
-				return false;
-			}
-
-			int bx = Mathf.FloorToInt(worldPos.X);
-			int by = Mathf.FloorToInt(worldPos.Y);
-			int bz = Mathf.FloorToInt(worldPos.Z);
-
-			Vector2I[] offsets =
-			[
-				new(0, 0),
-				new(1, 0), new(-1, 0), new(0, 1), new(0, -1),
-				new(2, 0), new(-2, 0), new(0, 2), new(0, -2),
-				new(1, 1), new(1, -1), new(-1, 1), new(-1, -1)
-			];
-
-			for (int i = 0; i < offsets.Length; ++i)
-			{
-				int sx = bx + offsets[i].X;
-				int sz = bz + offsets[i].Y;
-
-				for (int dy = 1; dy <= 8; ++dy)
-				{
-					bool solid = _chunkManagerCpp.Call("is_block_solid", new Vector3I(sx, by + dy, sz)).AsBool();
-					if (solid)
-					{
-						return true;
-					}
-				}
-			}
-
-			return false;
 		}
 
 		public void UpdateCurrentChunkBlockBiomes()

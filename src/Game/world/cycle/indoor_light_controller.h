@@ -20,12 +20,17 @@ namespace godot {
 			NodePath _day_night_manager_path;
 			float _voxel_size = 1.0f;
 			float _night_ambient_factor = 0.15f;
+			bool _enable_debug_logs = false;
+			mutable bool _warned_missing_cm = false;
 
+			ChunkManager *_resolve_chunk_manager() const;
 			bool _is_block_opaque(const Vector3i &block_pos) const;
 			float _get_time_of_day_factor() const;
 			Vector3i _world_to_block(const Vector3 &world_pos) const;
 			void debug_log_at_world_pos(const Vector3 &world_pos) const;
 
+			void mark_dirty_range(const Vector3i &min_pos, const Vector3i &max_pos);
+			void rebuild_skylight_dirty();
 		protected:
 			static void _bind_methods();
 

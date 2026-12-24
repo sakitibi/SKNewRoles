@@ -29,7 +29,6 @@ namespace SKNewRoles2.Game
 			BindDependencies();
 			ConfigureLight(voxelSize: 1.0f, decayPerStep: _defaultDecayPerStep, nightAmbientFactor: 0.15f);
 			SetBounds(_defaultMinBound, _defaultMaxBound);
-			RebuildSkylight();
 		}
 
 		public void BindDependencies()
@@ -76,17 +75,6 @@ namespace SKNewRoles2.Game
 				return;
 
 			_lightController.Call("rebuild_skylight");
-		}
-
-		public void RefreshBoundsAroundWorldPos(Vector3 worldPos, int horizontalRadius = 48, int minY = -64, int maxY = 320)
-		{
-			int cx = Mathf.FloorToInt(worldPos.X);
-			int cz = Mathf.FloorToInt(worldPos.Z);
-			SetBounds(
-				new(cx - horizontalRadius, minY, cz - horizontalRadius),
-				new(cx + horizontalRadius, maxY, cz + horizontalRadius)
-			);
-			RebuildSkylight();
 		}
 
 		public int GetLightLevelAtBlock(Vector3I blockPos)
@@ -144,6 +132,73 @@ namespace SKNewRoles2.Game
 			}
 
 			return GetParent()?.FindChild("IndoorLightController", recursive: true, owned: false);
+		}
+
+		public void MarkDirtyRange(Vector3I minPos, Vector3I maxPos)
+		{
+			if (_lightController == null || !IsInstanceValid(_lightController))
+				return;
+
+			if (_lightController.HasMethod("mark_dirty_range"))
+			{
+				_lightController.Call("mark_dirty_range", minPos, maxPos);
+			}
+		}
+
+		public void RebuildSkylightDirty()
+		{
+			if (_lightController == null || !IsInstanceValid(_lightController))
+				return;
+
+			if (_lightController.HasMethod("rebuild_skylight_dirty"))
+			{
+				_lightController.Call("rebuild_skylight_dirty");
+			}
+			else
+			{
+				RebuildSkylight();
+			}
+		}
+
+		public void OnChunkLoaded(
+			Vector3I chunkMinWorldPos,
+			Vector3I chunkMaxWorldPos,
+			bool expandBoundsIfNeeded = false,
+			bool flushImmediately = true
+		)
+		{
+			if (_lightController == null || !IsInstanceValid(_lightController))
+				return;
+
+			if (expandBoundsIfNeeded)
+			{
+				Vector3I newMin = new(
+					Math.Min(_defaultMinBound.X, chunkMinWorldPos.X),
+					_defaultMinBound.Y,
+					Math.Min(_defaultMinBound.Z, chunkMinWorldPos.Z)
+				);
+				Vector3I newMax = new(
+					Math.Max(_defaultMaxBound.X, chunkMaxWorldPos.X),
+					_defaultMaxBound.Y,
+					Math.Max(_defaultMaxBound.Z, chunkMaxWorldPos.Z)
+				);
+				_defaultMinBound = newMin;
+				_defaultMaxBound = newMax;
+				SetBounds(_defaultMinBound, _defaultMaxBound);
+			}
+
+			if (_lightController.HasMethod("mark_dirty_range"))
+			{
+				_lightController.Call("mark_dirty_range", chunkMinWorldPos, chunkMaxWorldPos);
+				if (flushImmediately)
+				{
+					RebuildSkylightDirty();
+				}
+			}
+			else if (flushImmediately)
+			{
+				RebuildSkylight();
+			}
 		}
 	}
 }
