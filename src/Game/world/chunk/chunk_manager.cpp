@@ -104,14 +104,6 @@ void ChunkManager::_sync_indoor_light_controller() {
     }
 }
 
-void ChunkManager::_rebuild_indoor_skylight() {
-    _sync_indoor_light_controller();
-    IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
-    if (light_ctrl != nullptr) {
-        light_ctrl->rebuild_skylight();
-    }
-}
-
 void ChunkManager::_rebuild_loaded_chunk_meshes() {
     std::vector<Vector2i> coords;
     coords.reserve(loaded_chunks.size());
@@ -288,21 +280,6 @@ bool ChunkManager::has_block_at(const Vector3i &block_pos) const {
     return false;
 }
 
-void ChunkManager::_sync_indoor_light_controller() {
-    if (Engine::get_singleton()->is_editor_hint() || !is_inside_tree()) {
-        return;
-    }
-
-    if (indoor_light_controller == nullptr && get_parent() != nullptr) {
-        indoor_light_controller = get_parent()->find_child("IndoorLightController", true, false);
-    }
-
-    IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
-    if (light_ctrl != nullptr) {
-        light_ctrl->set_chunk_manager(this);
-    }
-}
-
 void ChunkManager::_mark_skylight_dirty_chunk(const Vector2i &coord) {
     _sync_indoor_light_controller();
     IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
@@ -340,68 +317,6 @@ void ChunkManager::_flush_indoor_skylight(bool force_full_rebuild) {
 
 void ChunkManager::_rebuild_indoor_skylight() {
     _flush_indoor_skylight(false);
-}
-
-void ChunkManager::_process(double delta) {
-    if (Engine::get_singleton()->is_editor_hint()) return;
-
-    bool had_queued_items = !queue_processor.is_queue_empty();
-    queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map);
-    if (had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty()) {
-        _flush_indoor_skylight(false);
-    }
-    _check_and_complete_initial_load();
-
-    Vector3 center_pos = Vector3(0, 0, 0);
-    Node3D *player = find_local_player();
-
-    if (player) {
-        center_pos = player->get_global_position();
-    } else {
-        static float log_timer = 0.0f;
-        log_timer += delta;
-        if (log_timer >= 3.0f) {
-            UtilityFunctions::print("[ChunkManager] Searching for player... Operating with fallback center (0,0,0)");
-            log_timer = 0.0f;
-        }
-    }
-
-    auto [native_x, native_z] = calculate_native_chunk_coord(center_pos.x, center_pos.z, chunk_size);
-    Vector2i new_chunk_coord = Vector2i(native_x, native_z);
-
-    if (first_update || new_chunk_coord != current_chunk_coord) {
-        first_update = false;
-        current_chunk_coord = new_chunk_coord;
-        UtilityFunctions::print(vformat("[ChunkManager] Player position updated -> Chunk Coord: (%d, %d)", new_chunk_coord.x, new_chunk_coord.y));
-
-        ChunkUpdater::update_chunks_around_player(this, center_pos);
-        if (!pending_tasks.is_empty() || !queue_processor.is_queue_empty()) {
-            initial_load_started = true;
-        }
-    }
-}
-
-void ChunkManager::unload_chunk(const Vector2i &coord) {
-    if (!loaded_chunks.has(coord)) return;
-
-    Node3D *chunk_node = loaded_chunks[coord];
-    loaded_chunks.erase(coord);
-    chunk_block_data_map.erase(coord);
-    chunk_biome_data_map.erase(coord);
-
-    if (chunk_node) {
-        chunk_node->queue_free();
-    }
-    for (const Vector2i &neighbor : {
-            Vector2i(coord.x - 1, coord.y),
-            Vector2i(coord.x + 1, coord.y),
-            Vector2i(coord.x, coord.y - 1),
-            Vector2i(coord.x, coord.y + 1)}) {
-        ChunkBlockEditor::rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, neighbor);
-    }
-    _mark_skylight_dirty_chunk(coord);
-    _flush_indoor_skylight(false);
-    UtilityFunctions::print(vformat("[ChunkManager] Chunk (%d, %d) unloaded.", coord.x, coord.y));
 }
 
 void ChunkManager::replace_blocks_in_range(const Vector3 &min_pos, const Vector3 &max_pos, const String &target_block) {
