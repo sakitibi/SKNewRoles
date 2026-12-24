@@ -116,6 +116,16 @@ void SkylightGrid::recompute(const IsOpaqueFn &is_opaque) {
 int SkylightGrid::get_skylight_level(const Vector3i &pos) const {
 	auto it = _light_levels.find(pos);
 	if (it == _light_levels.end()) {
+		const bool within_height = pos.y >= _min_y && pos.y <= _max_y;
+		const bool on_x_boundary =
+			(pos.x == _min_x - 1 || pos.x == _max_x + 1) &&
+			pos.z >= _min_z && pos.z <= _max_z;
+		const bool on_z_boundary =
+			(pos.z == _min_z - 1 || pos.z == _max_z + 1) &&
+			pos.x >= _min_x && pos.x <= _max_x;
+		if (within_height && (on_x_boundary || on_z_boundary)) {
+			return MAX_LIGHT_LEVEL;
+		}
 		return MIN_LIGHT_LEVEL;
 	}
 	return std::clamp(it->second, MIN_LIGHT_LEVEL, MAX_LIGHT_LEVEL);
