@@ -27,7 +27,6 @@ int32_t NBTReader::read_i32() {
 
 int64_t NBTReader::read_i64() {
     if (cursor > size || size - cursor < 8) return 0;
-    if (cursor + 8 > size) return 0;
     uint64_t v = 0;
     for (int i = 0; i < 8; i++) v = (v << 8) | uint64_t(ptr[cursor + i]);
     cursor += 8;
@@ -82,10 +81,12 @@ NBTValue NBTReader::parse_tag_payload(uint8_t type) {
         case TAG_BYTE_ARRAY: {
             int32_t len = read_i32();
             std::vector<uint8_t> arr;
-            if (len > 0 && cursor + len <= size) {
-                arr.resize(len);
-                std::memcpy(arr.data(), ptr + cursor, len);
-                cursor += len;
+            if (len < 0 || cursor > size || static_cast<size_t>(len) > size - cursor) {
+                cursor = size;
+            } else if (len > 0) {
+                arr.resize(static_cast<size_t>(len));
+                std::memcpy(arr.data(), ptr + cursor, static_cast<size_t>(len));
+                cursor += static_cast<size_t>(len);
             }
             val.data = arr;
             break;
@@ -95,7 +96,9 @@ NBTValue NBTReader::parse_tag_payload(uint8_t type) {
             uint8_t elem_type = read_u8();
             int32_t len = read_i32();
             NBTList list;
-            if (len < 0 || len > static_cast<int32_t>(size)) {
+            if (len < 0 || static_cast<size_t>(len) > size ||
+                (len > 0 && (elem_type == TAG_END || elem_type > TAG_LONG_ARRAY))) {
+                cursor = size;
                 val.data = list;
                 break;
             }
@@ -119,14 +122,26 @@ NBTValue NBTReader::parse_tag_payload(uint8_t type) {
         }
         case TAG_INT_ARRAY: {
             int32_t len = read_i32();
-            std::vector<int32_t> arr(len);
+            if (len < 0 || cursor > size ||
+                static_cast<size_t>(len) > (size - cursor) / sizeof(int32_t)) {
+                cursor = size;
+                val.data = std::vector<int32_t>();
+                break;
+            }
+            std::vector<int32_t> arr(static_cast<size_t>(len));
             for (int32_t i = 0; i < len; i++) arr[i] = read_i32();
             val.data = arr;
             break;
         }
         case TAG_LONG_ARRAY: {
             int32_t len = read_i32();
-            std::vector<int64_t> arr(len);
+            if (len < 0 || cursor > size ||
+                static_cast<size_t>(len) > (size - cursor) / sizeof(int64_t)) {
+                cursor = size;
+                val.data = std::vector<int64_t>();
+                break;
+            }
+            std::vector<int64_t> arr(static_cast<size_t>(len));
             for (int32_t i = 0; i < len; i++) arr[i] = read_i64();
             val.data = arr;
             break;

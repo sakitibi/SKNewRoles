@@ -2,8 +2,6 @@
 #include "chunk_loader_gpu.h"
 #include "builders/chunk_node_applier.h"
 #include "../nbt/mca_parser.h"
-#include <godot_cpp/classes/rendering_device.hpp>
-#include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <chrono>
 #include <cmath>
@@ -144,7 +142,7 @@ void ChunkLoader::load_chunk_cpu(ChunkLoadData *data) {
     Vector3i chunk_origin(chunk_origin_x, chunk_origin_y, chunk_origin_z);
     int chunk_size_int = static_cast<int>(std::round(data->chunk_size));
 
-    data->built_data = ChunkMeshBuilder::build_chunk_data_async(
+    data->built_data = ChunkMeshBuilder::build_chunk_data_cpu(
         data->categorized_positions,
         chunk_origin,
         chunk_size_int,
@@ -163,21 +161,7 @@ void ChunkLoader::async_load_worker(void *p_userdata) {
     ChunkLoadData *data = static_cast<ChunkLoadData *>(p_userdata);
     if (!data) return;
 
-    bool handled_on_gpu = false;
-    if (ChunkLoaderGpu::is_gpu_compute_available()) {
-        UtilityFunctions::print(vformat("[ChunkLoader] chunk load using GPU."));
-        RenderingServer *rs = RenderingServer::get_singleton();
-        RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
-        if (rd) {
-            handled_on_gpu = ChunkLoaderGpu::try_load_chunk_gpu(rd, data);
-            memdelete(rd);
-        }
-    }
-
-    if (!handled_on_gpu) {
-        UtilityFunctions::print(vformat("[ChunkLoader] chunk load using CPU."));
-        load_chunk_cpu(data);
-    }
+    load_chunk_cpu(data);
 
     auto end_time = std::chrono::high_resolution_clock::now();
     auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();

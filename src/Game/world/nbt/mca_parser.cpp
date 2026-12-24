@@ -60,37 +60,64 @@ std::vector<uint8_t> MCAParser::get_raw_chunk_nbt_native(const std::string &mca_
         return {};
     }
 
+    file.seekg(0, std::ios::end);
+    const std::streamoff file_size = file.tellg();
+    if (file_size < 8192) {
+        UtilityFunctions::print(vformat("[MCAParser] ERROR: Invalid MCA file size: %d", static_cast<int64_t>(file_size)));
+        return {};
+    }
+
     int index = (rel_x % 32) + (rel_z % 32) * 32;
+    file.seekg(0, std::ios::beg);
     file.seekg(index * 4);
 
     uint32_t location_raw = 0;
     file.read(reinterpret_cast<char*>(&location_raw), 4);
+    if (!file) {
+        UtilityFunctions::print("[MCAParser] ERROR: Failed to read chunk location entry.");
+        return {};
+    }
     location_raw = bswap32_native(location_raw);
 
     uint32_t sector_offset = location_raw >> 8;
+    uint32_t sector_count = location_raw & 0xff;
 
-    if (sector_offset == 0) {
-        UtilityFunctions::print(vformat("[MCAParser] Chunk (%d, %d) is not generated yet (sector_offset == 0)", rel_x, rel_z));
+    if (sector_offset < 2 || sector_count == 0 ||
+        (static_cast<uint64_t>(sector_offset) + sector_count) * 4096u > static_cast<uint64_t>(file_size)) {
+        UtilityFunctions::print(vformat("[MCAParser] ERROR: Invalid chunk location entry for (%d, %d).", rel_x, rel_z));
         return {};
     }
 
     file.seekg(sector_offset * 4096);
     uint32_t length = 0;
     file.read(reinterpret_cast<char*>(&length), 4);
+    if (!file) {
+        UtilityFunctions::print("[MCAParser] ERROR: Failed to read chunk length.");
+        return {};
+    }
     length = bswap32_native(length);
 
     uint8_t compression_type = 0;
     file.read(reinterpret_cast<char*>(&compression_type), 1);
+    if (!file) {
+        UtilityFunctions::print("[MCAParser] ERROR: Failed to read chunk compression type.");
+        return {};
+    }
 
     UtilityFunctions::print(vformat("[MCAParser] Chunk found at rel(%d, %d) -> length: %d, compression: %d", rel_x, rel_z, length, compression_type));
 
-    if (length <= 1) {
+    const uint64_t max_chunk_length = static_cast<uint64_t>(sector_count) * 4096u - 4u;
+    if (length <= 1 || length > max_chunk_length) {
         UtilityFunctions::print(vformat("[MCAParser] WARNING: Invalid chunk length (%d) at rel(%d, %d)", length, rel_x, rel_z));
         return {};
     }
 
     std::vector<uint8_t> compressed_data(length - 1);
     file.read(reinterpret_cast<char*>(compressed_data.data()), length - 1);
+    if (!file) {
+        UtilityFunctions::print("[MCAParser] ERROR: Failed to read complete chunk payload.");
+        return {};
+    }
 
     if (compression_type == 2) {
         const uLong source_len = static_cast<uLong>(compressed_data.size());

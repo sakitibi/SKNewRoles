@@ -222,8 +222,17 @@ void ChunkManager::_process(double delta) {
         }
     }
 
-    if (had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty()) {
+    const bool load_batch_finished =
+        had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty();
+    const bool completing_initial_load =
+        initial_load_started && !initial_load_complete &&
+        queue_processor.is_queue_empty() && pending_tasks.is_empty();
+    const bool player_update_idle =
+        player_changed_chunk && queue_processor.is_queue_empty() && pending_tasks.is_empty();
+    if (load_batch_finished && !completing_initial_load) {
         _rebuild_loaded_chunk_meshes();
+    }
+    if ((load_batch_finished || player_update_idle) && !completing_initial_load) {
         _flush_indoor_skylight(false);
     }
     _check_and_complete_initial_load();
@@ -248,7 +257,6 @@ void ChunkManager::unload_chunk(const Vector2i &coord) {
         ChunkBlockEditor::rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, neighbor);
     }
     _mark_skylight_dirty_chunk(coord);
-    _flush_indoor_skylight(false);
     UtilityFunctions::print(vformat("[ChunkManager] Chunk (%d, %d) unloaded.", coord.x, coord.y));
 }
 
@@ -391,6 +399,7 @@ void ChunkManager::_on_chunk_loaded(Variant p_userdata) {
 
     if (data->has_data) {
         chunk_biome_data_map[coord] = data->block_biomes;
+        _mark_skylight_dirty_chunk(coord);
         queue_processor.push_completed_data(data);
         initial_load_started = true;
     } else {

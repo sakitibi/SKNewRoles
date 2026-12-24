@@ -19,18 +19,6 @@
 namespace godot {
     class ChunkMeshBuilder : public Object {
         GDCLASS(ChunkMeshBuilder, Object)
-
-        private:
-            static PureChunkData build_chunk_data_cpu(
-                const HashMap<String, Vector<Vector3>> &categorized_positions,
-                const Vector3i &chunk_origin,
-                int chunk_size,
-                const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
-                const std::shared_ptr<std::mutex> &stair_mutex,
-                const std::vector<Vector3i> &neighbor_opaque_positions = {},
-                uint8_t loaded_neighbor_mask = 0u
-            );
-
         protected:
             static void _bind_methods();
 
@@ -53,6 +41,16 @@ namespace godot {
             );
 
             static PureChunkData build_chunk_data_async(
+                const HashMap<String, Vector<Vector3>> &categorized_positions,
+                const Vector3i &chunk_origin,
+                int chunk_size,
+                const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
+                const std::shared_ptr<std::mutex> &stair_mutex,
+                const std::vector<Vector3i> &neighbor_opaque_positions = {},
+                uint8_t loaded_neighbor_mask = 0u
+            );
+
+            static PureChunkData build_chunk_data_cpu(
                 const HashMap<String, Vector<Vector3>> &categorized_positions,
                 const Vector3i &chunk_origin,
                 int chunk_size,

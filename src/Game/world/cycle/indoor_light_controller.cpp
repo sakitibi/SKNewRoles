@@ -1,13 +1,41 @@
 #include "indoor_light_controller.h"
 #include "../chunk/chunk_manager.h"
+#include "../chunk/chunk_mesh_types.h"
 
 #include <algorithm>
 #include <cmath>
+#include <unordered_set>
 #include <godot_cpp/classes/canvas_item.hpp>
 #include <godot_cpp/classes/light3d.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 using namespace godot;
+
+namespace {
+	std::unordered_set<Vector3i, Vector3iHash> build_opaque_block_snapshot(ChunkManager *chunk_manager) {
+		std::unordered_set<Vector3i, Vector3iHash> opaque_blocks;
+		if (chunk_manager == nullptr || chunk_manager->get_chunk_size() <= 0.0f) {
+			return opaque_blocks;
+		}
+
+		const float chunk_size = chunk_manager->get_chunk_size();
+		const auto &chunk_data_map = chunk_manager->get_chunk_block_data_map();
+		for (const KeyValue<Vector2i, HashMap<String, Vector<Vector3>>> &chunk : chunk_data_map) {
+			const float chunk_origin_x = chunk.key.x * chunk_size;
+			const float chunk_origin_z = chunk.key.y * chunk_size;
+			for (const KeyValue<String, Vector<Vector3>> &block_type : chunk.value) {
+				for (const Vector3 &position : block_type.value) {
+					opaque_blocks.emplace(
+						static_cast<int>(std::floor(chunk_origin_x + position.x)),
+						static_cast<int>(std::floor(position.y)),
+						static_cast<int>(std::floor(chunk_origin_z + position.z))
+					);
+				}
+			}
+		}
+		return opaque_blocks;
+	}
+}
 
 void IndoorLightController::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_chunk_manager_path", "path"), &IndoorLightController::set_chunk_manager_path);
@@ -171,8 +199,18 @@ void IndoorLightController::set_bounds(const Vector3i &min_bound, const Vector3i
 }
 
 void IndoorLightController::rebuild_skylight() {
-	_grid.recompute([this](const Vector3i &pos) {
-		return _is_block_opaque(pos);
+	ChunkManager *chunk_manager = _resolve_chunk_manager();
+	if (chunk_manager == nullptr) {
+		_is_block_opaque(Vector3i());
+		_grid.recompute([](const Vector3i &) {
+			return false;
+		});
+		return;
+	}
+
+	const auto opaque_blocks = build_opaque_block_snapshot(chunk_manager);
+	_grid.recompute([&opaque_blocks](const Vector3i &pos) {
+		return opaque_blocks.contains(pos);
 	});
 }
 
@@ -205,8 +243,19 @@ void IndoorLightController::rebuild_skylight_dirty() {
 	if (!_grid.has_dirty()) {
 		return;
 	}
-	_grid.recompute_dirty([this](const Vector3i &pos) {
-		return _is_block_opaque(pos);
+
+	ChunkManager *chunk_manager = _resolve_chunk_manager();
+	if (chunk_manager == nullptr) {
+		_is_block_opaque(Vector3i());
+		_grid.recompute_dirty([](const Vector3i &) {
+			return false;
+		});
+		return;
+	}
+
+	const auto opaque_blocks = build_opaque_block_snapshot(chunk_manager);
+	_grid.recompute_dirty([&opaque_blocks](const Vector3i &pos) {
+		return opaque_blocks.contains(pos);
 	});
 }
 
