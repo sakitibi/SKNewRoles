@@ -1,0 +1,25 @@
+#pragma once
+
+#include <unordered_map>
+#include <vector>
+#include <godot_cpp/classes/material.hpp>
+#include <godot_cpp/variant/vector3.hpp>
+#include <godot_cpp/variant/vector3i.hpp>
+#include "../../../../Blocks/block_mesh_cache.h"
+#include "../block_collision_shape.h"
+#include "../chunk_mesh_builder.h"
+#include "../../cycle/skylight/skylight_grid.h"
+
+namespace godot {
+    class StairSurfaceEmitter {
+        public:
+            static void emit_surfaces(
+                std::unordered_map<Material*, PureSurfaceData> &surface_map,
+                const BlockMeshData &mesh_data,
+                BlockShapeKind shape_kind,
+                const std::vector<Vector3> &positions,
+                const Vector3i &chunk_origin,
+                const SkylightGrid *skylight_grid
+            );
+    };
+}

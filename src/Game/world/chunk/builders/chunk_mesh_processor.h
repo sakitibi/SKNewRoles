@@ -2,6 +2,7 @@
 
 #include "gpu/flat_chunk_buffer.h"
 #include "../../cycle/skylight/skylight_grid.h"
+#include <cstdint>
 #include <vector>
 #include <string>
 #include <unordered_map>
@@ -16,6 +17,13 @@
 namespace godot {
     class ChunkMeshProcessor {
         private:
+            enum BlockCellFlags : uint8_t {
+                CELL_EMPTY = 0,
+                CELL_OCCUPIED = 1 << 0,
+                CELL_DIRT_PATH = 1 << 1,
+                CELL_STAIR = 1 << 2
+            };
+
             template <typename ExtraHashT>
             static PureChunkData process_chunk_impl(
                 const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,

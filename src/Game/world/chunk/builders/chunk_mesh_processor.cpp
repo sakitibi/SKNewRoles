@@ -14,6 +14,14 @@
 
 using namespace godot;
 
+namespace {
+    inline bool is_flags_opaque(uint8_t flags) noexcept {
+        return (flags & 0x1u) != 0u &&
+               (flags & 0x2u) == 0u &&
+               (flags & 0x4u) == 0u;
+    }
+}
+
 bool ChunkMeshProcessor::is_gpu_compute_available() {
     RenderingServer *rs = RenderingServer::get_singleton();
     if (!rs) {
@@ -70,27 +78,54 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
         total_blocks += pair.second.size();
     }
 
+    std::unordered_map<Vector3i, uint8_t, Vector3iHash> cell_flags;
+    cell_flags.reserve(total_blocks + neighbor_opaque_positions.size());
+
     std::unordered_set<Vector3i, Vector3iHash> occupied_blocks;
     std::unordered_set<Vector3i, Vector3iHash> dirt_path_blocks;
     std::unordered_set<Vector3i, Vector3iHash> stair_blocks;
-    occupied_blocks.reserve(total_blocks);
+    occupied_blocks.reserve(total_blocks + neighbor_opaque_positions.size());
 
     std::vector<ChunkMeshProcessor::BlockTask> tasks;
     tasks.reserve(native_categorized.size());
 
+    int min_x = 0, max_x = 15;
+    int min_y = 0, max_y = 15;
+    int min_z = 0, max_z = 15;
+    bool has_any_block = false;
+
+    auto update_bounds = [&](const Vector3i &p) {
+        if (!has_any_block) {
+            min_x = max_x = p.x;
+            min_y = max_y = p.y;
+            min_z = max_z = p.z;
+            has_any_block = true;
+        } else {
+            if (p.x < min_x) min_x = p.x;
+            if (p.x > max_x) max_x = p.x;
+            if (p.y < min_y) min_y = p.y;
+            if (p.y > max_y) max_y = p.y;
+            if (p.z < min_z) min_z = p.z;
+            if (p.z > max_z) max_z = p.z;
+        }
+    };
+
     for (const auto &pair : native_categorized) {
-        bool is_dirt_path = ChunkMeshProcessor::is_dirt_path_id(pair.first);
-        bool is_stair = ChunkMeshProcessor::is_stair_id(pair.first);
-        if (is_dirt_path) dirt_path_blocks.reserve(dirt_path_blocks.size() + pair.second.size());
-        if (is_stair) stair_blocks.reserve(stair_blocks.size() + pair.second.size());
+        const uint8_t type_flag =
+            CELL_OCCUPIED |
+            (ChunkMeshProcessor::is_dirt_path_id(pair.first) ? CELL_DIRT_PATH : 0u) |
+            (ChunkMeshProcessor::is_stair_id(pair.first) ? CELL_STAIR : 0u);
 
         for (const Vector3 &pos : pair.second) {
             Vector3i grid_pos = ChunkMeshProcessor::to_grid_pos(pos);
             grid_pos.x += chunk_origin.x;
             grid_pos.z += chunk_origin.z;
+
+            cell_flags[grid_pos] |= type_flag;
             occupied_blocks.insert(grid_pos);
-            if (is_dirt_path) dirt_path_blocks.insert(grid_pos);
-            if (is_stair) stair_blocks.insert(grid_pos);
+            if (type_flag & CELL_DIRT_PATH) dirt_path_blocks.insert(grid_pos);
+            if (type_flag & CELL_STAIR) stair_blocks.insert(grid_pos);
+            update_bounds(grid_pos);
         }
         tasks.push_back({&pair.first, &pair.second});
     }
@@ -98,86 +133,80 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
     if (extra_stair_blocks != nullptr && !extra_stair_blocks->empty()) {
         stair_blocks.reserve(stair_blocks.size() + extra_stair_blocks->size());
         for (const Vector3i &extra_pos : *extra_stair_blocks) {
-            stair_blocks.insert(Vector3i(
+            const Vector3i p(
                 chunk_origin.x + extra_pos.x,
                 chunk_origin.y + extra_pos.y,
                 chunk_origin.z + extra_pos.z
-            ));
+            );
+            cell_flags[p] |= CELL_STAIR;
+            stair_blocks.insert(p);
+            update_bounds(p);
         }
     }
-    occupied_blocks.reserve(total_blocks + neighbor_opaque_positions.size());
+
     for (const Vector3i &pos : neighbor_opaque_positions) {
+        cell_flags[pos] |= CELL_OCCUPIED;
         occupied_blocks.insert(pos);
+        update_bounds(pos);
     }
 
     std::sort(tasks.begin(), tasks.end(), [](const auto &a, const auto &b) {
         return a.positions->size() > b.positions->size();
     });
 
-    int min_x = 0, max_x = 15;
-    int min_y = -64, max_y = 320;
-    int min_z = 0, max_z = 15;
-    bool has_any_block = false;
-
-    for (const Vector3i &p : occupied_blocks) {
-        if (!has_any_block) {
-            min_x = max_x = p.x;
-            min_y = max_y = p.y;
-            min_z = max_z = p.z;
-            has_any_block = true;
-        } else {
-            min_x = std::min(min_x, p.x);
-            max_x = std::max(max_x, p.x);
-            min_y = std::min(min_y, p.y);
-            max_y = std::max(max_y, p.y);
-            min_z = std::min(min_z, p.z);
-            max_z = std::max(max_z, p.z);
-        }
-    }
-
     SkylightGrid skylight_grid;
     if (has_any_block) {
         skylight_grid.set_bounds(
-            Vector3i(min_x, -64, min_z),
-            Vector3i(max_x, 320, max_z)
+            Vector3i(min_x, min_y, min_z),
+            Vector3i(max_x, max_y, max_z)
         );
     }
-    skylight_grid.recompute([&occupied_blocks, &dirt_path_blocks, &stair_blocks](const Vector3i &pos) {
-        return occupied_blocks.find(pos) != occupied_blocks.end() &&
-               dirt_path_blocks.find(pos) == dirt_path_blocks.end() &&
-               stair_blocks.find(pos) == stair_blocks.end();
+    skylight_grid.recompute([&cell_flags](const Vector3i &pos) -> bool {
+        auto it = cell_flags.find(pos);
+        if (it == cell_flags.end()) {
+            return false;
+        }
+        return is_flags_opaque(it->second);
     });
 
     const SkylightGrid *grid_ptr = &skylight_grid;
-
     const HashMap<String, String> &registry_map = BlockRegistry::get_block_scene_map();
     std::vector<std::vector<PureSurfaceData>> task_outputs(tasks.size());
 
+    auto run_task_range = [&](size_t begin_idx, size_t end_idx) {
+        for (size_t t = begin_idx; t < end_idx; ++t) {
+            task_outputs[t] = BlockSurfaceEmitter::build_block_surfaces(
+                *tasks[t].block_id,
+                *tasks[t].positions,
+                registry_map,
+                occupied_blocks,
+                dirt_path_blocks,
+                stair_blocks,
+                grid_ptr,
+                chunk_origin
+            );
+        }
+    };
+
+    // 小規模チャンクではスレッド生成・同期のオーバーヘッドを避ける
+    constexpr size_t PARALLEL_BLOCK_THRESHOLD = 1024;
     uint32_t hardware_threads = std::thread::hardware_concurrency();
     uint32_t num_threads = hardware_threads == 0 ? 4 : hardware_threads;
-    size_t range_size = (tasks.size() + num_threads - 1) / num_threads;
-    if (range_size < 1) range_size = 1;
 
-    {
+    if (tasks.size() <= 1 || total_blocks < PARALLEL_BLOCK_THRESHOLD || num_threads <= 1) {
+        run_task_range(0, tasks.size());
+    } else {
+        size_t active_threads = std::min<size_t>(num_threads, tasks.size());
+        size_t range_size = (tasks.size() + active_threads - 1) / active_threads;
+        if (range_size < 1) range_size = 1;
+
         std::vector<std::jthread> threads;
-        threads.reserve(num_threads);
+        threads.reserve(active_threads);
 
         for (size_t i = 0; i < tasks.size(); i += range_size) {
             size_t end_idx = std::min(i + range_size, tasks.size());
-
-            threads.emplace_back([i, end_idx, &tasks, &task_outputs, &occupied_blocks, &dirt_path_blocks, &stair_blocks, &registry_map, grid_ptr, chunk_origin]() {
-                for (size_t t = i; t < end_idx; ++t) {
-                    task_outputs[t] = BlockSurfaceEmitter::build_block_surfaces(
-                        *tasks[t].block_id,
-                        *tasks[t].positions,
-                        registry_map,
-                        occupied_blocks,
-                        dirt_path_blocks,
-                        stair_blocks,
-                        grid_ptr,
-                        chunk_origin
-                    );
-                }
+            threads.emplace_back([&run_task_range, i, end_idx]() {
+                run_task_range(i, end_idx);
             });
         }
     }

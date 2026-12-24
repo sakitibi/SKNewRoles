@@ -79,8 +79,12 @@ set(SOURCES
     src/Game/world/chunk/builders/chunk_mesh_processor.cpp
     src/Game/world/chunk/builders/chunk_node_applier.cpp
     src/Game/world/chunk/builders/stair_mesh_builder.cpp
+    src/Game/world/chunk/builders/stair_surface_emitter.cpp
     src/Game/world/chunk/builders/chunk_biome_parser.cpp
+    src/Game/world/chunk/builders/native_greedy_mesher.cpp
     src/Game/world/chunk/builders/native_surface_layout.cpp
+    src/Game/world/chunk/builders/greedy_slice_collector.cpp
+    src/Game/world/chunk/builders/surface_quad_appender.cpp
     src/Game/world/chunk/builders/gpu/chunk_face_cull_dispatcher.cpp
     src/Game/world/chunk/builders/gpu/chunk_gpu_buffer_packer.cpp
     src/Game/world/chunk/builders/gpu/chunk_gpu_compute_helper.cpp

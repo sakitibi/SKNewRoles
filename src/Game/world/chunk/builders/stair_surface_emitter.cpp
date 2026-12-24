@@ -1,0 +1,66 @@
+#include "stair_surface_emitter.h"
+#include "stair_mesh_builder.h"
+#include "surface_quad_appender.h"
+#include "native_surface_layout.h"
+
+using namespace godot;
+
+namespace {
+    inline Color sample_stair_color(const SkylightGrid *skylight_grid, const Vector3i &sample_pos, float min_brightness = 0.05f) {
+        if (!skylight_grid) {
+            return Color(1.0f, 1.0f, 1.0f, 1.0f);
+        }
+        const float sky_norm = skylight_grid->get_skylight_normalized(sample_pos);
+        const float brightness = native_lighting::compute_face_brightness(sky_norm, min_brightness);
+        return Color(brightness, brightness, brightness, 1.0f);
+    }
+}
+
+void StairSurfaceEmitter::emit_surfaces(
+    std::unordered_map<Material*, PureSurfaceData> &surface_map,
+    const BlockMeshData &mesh_data,
+    BlockShapeKind shape_kind,
+    const std::vector<Vector3> &positions,
+    const Vector3i &chunk_origin,
+    const SkylightGrid *skylight_grid
+) {
+    if (positions.empty()) {
+        return;
+    }
+
+    std::vector<StairQuad> stair_quads;
+    StairMeshBuilder::build_stair_quads(shape_kind, stair_quads);
+    const size_t estimated_faces = positions.size() * stair_quads.size();
+
+    for (const Vector3 &pos : positions) {
+        native_lighting::NativeGridPos n_grid = native_lighting::to_grid_pos(pos.x, pos.y, pos.z);
+        n_grid.x += chunk_origin.x;
+        n_grid.z += chunk_origin.z;
+        const Vector3i grid_pos(n_grid.x, n_grid.y, n_grid.z);
+
+        const Vector3 block_center(pos.x + 0.5f, pos.y + 0.5f, pos.z + 0.5f);
+        for (const StairQuad &q : stair_quads) {
+            const Vector3 world_v[4] = {
+                block_center + q.v[0],
+                block_center + q.v[1],
+                block_center + q.v[2],
+                block_center + q.v[3]
+            };
+            const native_lighting::NativeGridPos n_dir = native_lighting::to_grid_pos(q.normal.x, q.normal.y, q.normal.z);
+            const Vector3i normal_dir(n_dir.x, n_dir.y, n_dir.z);
+            const Color c = sample_stair_color(skylight_grid, grid_pos + normal_dir, 0.05f);
+            const Color face_colors[4] = {c, c, c, c};
+
+            SurfaceQuadAppender::append_quad(
+                surface_map,
+                mesh_data,
+                q.mat_slot,
+                world_v,
+                q.normal,
+                q.uv,
+                face_colors,
+                estimated_faces
+            );
+        }
+    }
+}
