@@ -76,11 +76,14 @@ void DayNightVisualController::apply(const Node *owner, const DayNightCycleState
 	Color sky_horizon = _day_sky_horizon.lerp(_night_sky_horizon, blend_to_night);
 	Color light_col = _day_light_color.lerp(_night_light_color, blend_to_night);
 	float light_energy = _day_light_energy + (_night_light_energy - _day_light_energy) * blend_to_night;
+	float ambient_energy = _day_ambient_energy + (_night_ambient_energy - _day_ambient_energy) * blend_to_night;
 
 	WorldEnvironment *we = _resolve_world_environment(owner);
 	if (we != nullptr) {
 		Ref<Environment> env = we->get_environment();
 		if (env.is_valid()) {
+			env->set_ambient_light_energy(ambient_energy);
+
 			Ref<Sky> sky = env->get_sky();
 			if (sky.is_valid()) {
 				Ref<ProceduralSkyMaterial> psm = sky->get_material();

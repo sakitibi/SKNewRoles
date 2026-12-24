@@ -20,11 +20,14 @@ namespace godot {
             Color _day_light_color = Color(1.0f, 0.96f, 0.88f, 1.0f);
             float _day_light_energy = 1.15f;
 
-            // 夜の空・ライト色
-            Color _night_sky_top = Color(0.03f, 0.05f, 0.13f, 1.0f);
-            Color _night_sky_horizon = Color(0.08f, 0.12f, 0.24f, 1.0f);
-            Color _night_light_color = Color(0.35f, 0.48f, 0.82f, 1.0f);
-            float _night_light_energy = 0.20f;
+            // 夜の空・ライト・環境光色
+            Color _night_sky_top = Color(0.01f, 0.02f, 0.06f, 1.0f);
+            Color _night_sky_horizon = Color(0.03f, 0.05f, 0.12f, 1.0f);
+            Color _night_light_color = Color(0.18f, 0.26f, 0.55f, 1.0f);
+            float _night_light_energy = 0.05f;
+
+            float _day_ambient_energy = 0.45f;
+            float _night_ambient_energy = 0.06f;
 
             WorldEnvironment *_resolve_world_environment(const Node *owner) const;
             DirectionalLight3D *_resolve_directional_light(const Node *owner) const;
