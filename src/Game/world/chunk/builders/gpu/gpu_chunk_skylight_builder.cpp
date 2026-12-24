@@ -79,11 +79,10 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
     skylight_grid.set_decay_per_step(1);
 
     if (has_any_block) {
-        const int margin_xz = extra_opaque_positions.empty() ? 1 : 4;
-        int b_min_x = min_x - margin_xz;
-        int b_max_x = max_x + margin_xz;
-        int b_min_z = min_z - margin_xz;
-        int b_max_z = max_z + margin_xz;
+        int b_min_x = min_x;
+        int b_max_x = max_x;
+        int b_min_z = min_z;
+        int b_max_z = max_z;
         int b_min_y = -64;
         int b_max_y = 320;
 

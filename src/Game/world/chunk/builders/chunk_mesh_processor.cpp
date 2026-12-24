@@ -133,8 +133,8 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
     SkylightGrid skylight_grid;
     if (has_any_block) {
         skylight_grid.set_bounds(
-            Vector3i(min_x - 1, -64, min_z - 1),
-            Vector3i(max_x + 1, 320, max_z + 1)
+            Vector3i(min_x, -64, min_z),
+            Vector3i(max_x, 320, max_z)
         );
     }
     skylight_grid.recompute([&occupied_blocks, &dirt_path_blocks, &stair_blocks](const Vector3i &pos) {
