@@ -8,6 +8,8 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include <cmath>
+#include <memory>
+#include <mutex>
 #include <utility>
 
 #include "chunk_loader.h"
@@ -29,6 +31,7 @@ namespace godot {
 
             bool initial_load_started = false;
             bool initial_load_complete = false;
+            uint32_t max_pending_chunk_tasks = 4;
             bool first_update = true;
             NodePath player_path;
             Node *indoor_light_controller = nullptr;
@@ -44,6 +47,10 @@ namespace godot {
 
             ChunkQueueProcessor queue_processor;
             String region_folder_path = "user://game_asset/regions/";
+            std::shared_ptr<WorldStairSet> world_stair_blocks =
+                std::make_shared<WorldStairSet>();
+            std::shared_ptr<std::mutex> stair_mutex =
+                std::make_shared<std::mutex>();
 
             Node3D *find_local_player();
             void _safe_preload_block_meshes();
@@ -85,6 +92,9 @@ namespace godot {
 
             HashMap<Vector2i, Node3D *> &get_loaded_chunks() { return loaded_chunks; }
             HashMap<Vector2i, int64_t> &get_pending_tasks() { return pending_tasks; }
+            uint32_t get_max_pending_chunk_tasks() const { return max_pending_chunk_tasks; }
+            std::shared_ptr<WorldStairSet> get_world_stair_blocks() { return world_stair_blocks; }
+            std::shared_ptr<std::mutex> get_stair_mutex() { return stair_mutex; }
             HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &get_chunk_block_data_map() { return chunk_block_data_map; }
             HashMap<Vector2i, HashMap<Vector3, String>> &get_chunk_biome_data_map() { return chunk_biome_data_map; }
 

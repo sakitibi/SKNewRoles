@@ -16,6 +16,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <mutex>
 #include <utility>
 #include <vector>
 
@@ -115,18 +116,21 @@ namespace {
 }
 
 bool ChunkGpuComputeHelper::is_gpu_compute_available() {
-    RenderingServer *rs = RenderingServer::get_singleton();
-    if (!rs) {
-        return false;
-    }
+    static std::once_flag availability_check;
+    static bool available = false;
+    std::call_once(availability_check, []() {
+        RenderingServer *rs = RenderingServer::get_singleton();
+        if (!rs) {
+            return;
+        }
 
-    RenderingDevice *rd = rs->create_local_rendering_device();
-    if (!rd) {
-        return false;
-    }
-
-    memdelete(rd);
-    return true;
+        RenderingDevice *rd = rs->create_local_rendering_device();
+        if (rd) {
+            available = true;
+            memdelete(rd);
+        }
+    });
+    return available;
 }
 
 bool ChunkGpuComputeHelper::try_parse_chunk_biomes_gpu(

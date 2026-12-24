@@ -11,14 +11,14 @@ uint8_t NBTReader::read_u8() {
 }
 
 int16_t NBTReader::read_i16() {
-    if (cursor + 2 > size) return 0;
+    if (cursor > size || size - cursor < 2) return 0;
     uint16_t v = (uint16_t(ptr[cursor]) << 8) | uint16_t(ptr[cursor + 1]);
     cursor += 2;
     return static_cast<int16_t>(v);
 }
 
 int32_t NBTReader::read_i32() {
-    if (cursor + 4 > size) return 0;
+    if (cursor > size || size - cursor < 4) return 0;
     uint32_t v = (uint32_t(ptr[cursor]) << 24) | (uint32_t(ptr[cursor + 1]) << 16) |
                  (uint32_t(ptr[cursor + 2]) << 8) | uint32_t(ptr[cursor + 3]);
     cursor += 4;
@@ -26,6 +26,7 @@ int32_t NBTReader::read_i32() {
 }
 
 int64_t NBTReader::read_i64() {
+    if (cursor > size || size - cursor < 8) return 0;
     if (cursor + 8 > size) return 0;
     uint64_t v = 0;
     for (int i = 0; i < 8; i++) v = (v << 8) | uint64_t(ptr[cursor + i]);
@@ -35,7 +36,7 @@ int64_t NBTReader::read_i64() {
 
 std::string NBTReader::read_string() {
     int16_t len = read_i16();
-    if (len <= 0 || cursor + len > size) return "";
+    if (len <= 0 || cursor > size || size - cursor < static_cast<size_t>(len)) return "";
     std::string str(reinterpret_cast<const char*>(ptr + cursor), len);
     cursor += len;
     return str;
@@ -94,7 +95,11 @@ NBTValue NBTReader::parse_tag_payload(uint8_t type) {
             uint8_t elem_type = read_u8();
             int32_t len = read_i32();
             NBTList list;
-            list.reserve(len);
+            if (len < 0 || len > static_cast<int32_t>(size)) {
+                val.data = list;
+                break;
+            }
+            list.reserve(static_cast<size_t>(len));
             for (int32_t i = 0; i < len; i++) {
                 list.push_back(parse_tag_payload(elem_type));
             }

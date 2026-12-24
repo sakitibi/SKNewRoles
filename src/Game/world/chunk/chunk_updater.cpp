@@ -46,6 +46,9 @@ void ChunkUpdater::update_chunks_around_player(ChunkManager *manager, const Vect
     int requested = 0;
     for (const Vector2i &coord : required_chunks) {
         if (!loaded_chunks.has(coord) && !pending_tasks.has(coord)) {
+            if (pending_tasks.size() >= manager->get_max_pending_chunk_tasks()) {
+                break;
+            }
             load_chunk(manager, coord);
             requested++;
         }
@@ -77,14 +80,22 @@ void ChunkUpdater::load_chunk(ChunkManager *manager, const Vector2i &coord) {
     load_data->min_height = manager->get_min_height();
     load_data->max_height = manager->get_max_height();
     load_data->region_folder_path = manager->get_region_folder_path();
+    load_data->world_stair_blocks = manager->get_world_stair_blocks();
+    load_data->stair_mutex = manager->get_stair_mutex();
     load_data->is_initial_load = !manager->is_initial_load_complete();
 
     uint64_t ptr_val = reinterpret_cast<uint64_t>(load_data);
 
     int64_t task_id = WorkerThreadPool::get_singleton()->add_task(
         Callable(manager, "_async_load_task").bind(ptr_val),
-        true
+        false
     );
+
+    if (task_id < 0) {
+        delete load_data;
+        UtilityFunctions::printerr(vformat("[ChunkManager] Failed to queue chunk task for coord: (%d, %d)", coord.x, coord.y));
+        return;
+    }
 
     pending_tasks[coord] = task_id;
 }

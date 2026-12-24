@@ -173,28 +173,5 @@ Dictionary MCAParser::parse_chunk_cpu(const String &region_folder_path, int chun
 }
 
 Dictionary MCAParser::parse_chunk(const String &region_folder_path, int chunk_x, int chunk_z) {
-    if (is_gpu_compute_available()) {
-        int rx = static_cast<int>(std::floor(chunk_x / 32.0f));
-        int rz = static_cast<int>(std::floor(chunk_z / 32.0f));
-
-        String virtual_path = region_folder_path.path_join(vformat("r.%d.%d.mca", rx, rz));
-        String global_path = ProjectSettings::get_singleton()->globalize_path(virtual_path);
-        std::string mca_path = std::string(global_path.utf8().get_data());
-
-        int rel_x = ((chunk_x % 32) + 32) % 32;
-        int rel_z = ((chunk_z % 32) + 32) % 32;
-
-        RenderingServer *rs = RenderingServer::get_singleton();
-        RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
-        if (rd) {
-            Dictionary gpu_result;
-            bool ok = try_parse_chunk_gpu(rd, mca_path, rel_x, rel_z, gpu_result);
-            memdelete(rd);
-            if (ok) {
-                return gpu_result;
-            }
-        }
-    }
-
     return parse_chunk_cpu(region_folder_path, chunk_x, chunk_z);
 }
