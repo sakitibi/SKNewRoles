@@ -10,6 +10,10 @@ namespace SKNewRoles2.Game
 
 		[Export] private NodePath _indoorLightControllerPath = new("../IndoorLightController");
 		[Export] private NodePath _dayNightManagerPath = new("../DayNightCycleManager");
+		[Export] private NodePath _chunkManagerPath = new("../ChunkManager");
+		[Export] private int _defaultDecayPerStep = 2;
+		[Export] private Vector3I _defaultMinBound = new(-64, -64, -64);
+		[Export] private Vector3I _defaultMaxBound = new(64, 320, 64);
 
 		private Node _lightController;
 
@@ -23,6 +27,9 @@ namespace SKNewRoles2.Game
 			}
 
 			BindDependencies();
+			ConfigureLight(voxelSize: 1.0f, decayPerStep: _defaultDecayPerStep, nightAmbientFactor: 0.15f);
+			SetBounds(_defaultMinBound, _defaultMaxBound);
+			RebuildSkylight();
 		}
 
 		public void BindDependencies()
@@ -34,9 +41,18 @@ namespace SKNewRoles2.Game
 			{
 				_lightController.Set("day_night_manager_path", _dayNightManagerPath);
 			}
+
+			if (!_chunkManagerPath.IsEmpty)
+			{
+				Node cm = GetNodeOrNull(_chunkManagerPath);
+				if (cm != null && IsInstanceValid(cm))
+				{
+					_lightController.Call("set_chunk_manager", cm);
+				}
+			}
 		}
 
-		public void ConfigureLight(float voxelSize = 1.0f, int decayPerStep = 1, float nightAmbientFactor = 0.15f)
+		public void ConfigureLight(float voxelSize = 1.0f, int decayPerStep = 2, float nightAmbientFactor = 0.15f)
 		{
 			if (_lightController == null || !IsInstanceValid(_lightController))
 				return;
@@ -62,9 +78,17 @@ namespace SKNewRoles2.Game
 			_lightController.Call("rebuild_skylight");
 		}
 
-		/// <summary>
-		/// ブロック座標での明るさ段階（0〜15）を取得します。
-		/// </summary>
+		public void RefreshBoundsAroundWorldPos(Vector3 worldPos, int horizontalRadius = 48, int minY = -64, int maxY = 320)
+		{
+			int cx = Mathf.FloorToInt(worldPos.X);
+			int cz = Mathf.FloorToInt(worldPos.Z);
+			SetBounds(
+				new(cx - horizontalRadius, minY, cz - horizontalRadius),
+				new(cx + horizontalRadius, maxY, cz + horizontalRadius)
+			);
+			RebuildSkylight();
+		}
+
 		public int GetLightLevelAtBlock(Vector3I blockPos)
 		{
 			if (_lightController == null || !IsInstanceValid(_lightController))
@@ -74,9 +98,6 @@ namespace SKNewRoles2.Game
 			return Math.Clamp(level, MinLightLevel, MaxLightLevel);
 		}
 
-		/// <summary>
-		/// ワールド座標での明るさ段階（0〜15）を取得します。
-		/// </summary>
 		public int GetLightLevelAtWorld(Vector3 worldPos)
 		{
 			if (_lightController == null || !IsInstanceValid(_lightController))
@@ -89,9 +110,6 @@ namespace SKNewRoles2.Game
 			return Math.Clamp(level, MinLightLevel, MaxLightLevel);
 		}
 
-		/// <summary>
-		/// ブロック座標での明るさ率（0.0f〜1.0f）を取得します。
-		/// </summary>
 		public float GetLightNormalizedAtBlock(Vector3I blockPos)
 		{
 			if (_lightController == null || !IsInstanceValid(_lightController))
@@ -100,9 +118,6 @@ namespace SKNewRoles2.Game
 			return _lightController.Call("get_light_at_block_pos", blockPos).AsSingle();
 		}
 
-		/// <summary>
-		/// ワールド座標での明るさ率（0.0f〜1.0f）を取得します。
-		/// </summary>
 		public float GetLightNormalizedAtWorld(Vector3 worldPos)
 		{
 			if (_lightController == null || !IsInstanceValid(_lightController))
@@ -111,9 +126,6 @@ namespace SKNewRoles2.Game
 			return _lightController.Call("get_light_at_world_pos", worldPos).AsSingle();
 		}
 
-		/// <summary>
-		/// ワールド座標の明るさに応じて対象ノードの色を補正します。
-		/// </summary>
 		public void ApplyTintToNode(Node target, Vector3 worldPos, Color? baseColor = null)
 		{
 			if (_lightController == null || !IsInstanceValid(_lightController) || target == null)

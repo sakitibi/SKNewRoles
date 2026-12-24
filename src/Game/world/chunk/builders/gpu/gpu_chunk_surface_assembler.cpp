@@ -28,25 +28,30 @@ namespace {
 
     inline Color compute_face_skylight_color(
         const SkylightGrid *skylight_grid,
-        const Vector3 &vertex_pos,
+        const Vector3 quad_verts[4],
         const Vector3 &face_normal,
         const Color &fallback_color,
-        float min_brightness = 0.1f
+        float min_brightness = 0.08f
     ) {
         if (!skylight_grid) {
             return fallback_color;
         }
 
-        Vector3i dir = normal_to_dir(face_normal);
-        Vector3 sample_point = vertex_pos - face_normal * 0.25f;
+        Vector3 center = (quad_verts[0] + quad_verts[1] + quad_verts[2] + quad_verts[3]) * 0.25f;
+        Vector3 inside_point = center - face_normal * 0.5f;
         Vector3i block_pos(
-            to_grid_coord(sample_point.x),
-            to_grid_coord(sample_point.y),
-            to_grid_coord(sample_point.z)
+            to_grid_coord(inside_point.x),
+            to_grid_coord(inside_point.y),
+            to_grid_coord(inside_point.z)
         );
+
+        Vector3i dir = normal_to_dir(face_normal);
         Vector3i neighbor_pos = block_pos + dir;
 
-        float sky_norm = std::clamp(skylight_grid->get_skylight_normalized(neighbor_pos), 0.0f, 1.0f);
+        float neighbor_sky = std::clamp(skylight_grid->get_skylight_normalized(neighbor_pos), 0.0f, 1.0f);
+        float self_sky = std::clamp(skylight_grid->get_skylight_normalized(block_pos), 0.0f, 1.0f);
+        float sky_norm = std::min(neighbor_sky, self_sky);
+
         float brightness = min_brightness + (1.0f - min_brightness) * sky_norm;
         return Color(brightness, brightness, brightness, 1.0f);
     }
@@ -119,13 +124,10 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
         surface.material = material;
         const int32_t base_index = surface.vertex_count;
 
-        const Color quad_color = compute_face_skylight_color(
-            skylight_grid,
-            vertices[first_vertex],
-            normals[first_vertex],
-            colors[first_vertex],
-            0.1f
-        );
+        Vector3 quad_v[4];
+        Vector3 quad_n[4];
+        Vector2 quad_uv[4];
+        Color quad_c[4];
 
         for (size_t corner = 0; corner < 4; ++corner) {
             const int32_t source_index = first_vertex + static_cast<int32_t>(corner);
@@ -134,10 +136,25 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
                 face_indices[source_index] != face_index) {
                 return false;
             }
-            surface.vertices.push_back(vertices[source_index]);
-            surface.normals.push_back(normals[source_index]);
-            surface.uvs.push_back(uvs[source_index]);
-            surface.colors.push_back(skylight_grid ? quad_color : colors[source_index]);
+            quad_v[corner] = vertices[source_index];
+            quad_n[corner] = normals[source_index];
+            quad_uv[corner] = uvs[source_index];
+            quad_c[corner] = colors[source_index];
+        }
+
+        const Color quad_color = compute_face_skylight_color(
+            skylight_grid,
+            quad_v,
+            quad_n[0],
+            quad_c[0],
+            0.08f
+        );
+
+        for (size_t corner = 0; corner < 4; ++corner) {
+            surface.vertices.push_back(quad_v[corner]);
+            surface.normals.push_back(quad_n[corner]);
+            surface.uvs.push_back(quad_uv[corner]);
+            surface.colors.push_back(skylight_grid ? quad_color : quad_c[corner]);
         }
 
         for (size_t corner = 0; corner < 6; ++corner) {
