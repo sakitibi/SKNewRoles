@@ -1,5 +1,5 @@
 #include "chunk_mesh_rebuilder.h"
-#include "chunk_neighbor_collector.h"
+#include "../chunk_neighbor_collector.h"
 #include "../builders/chunk_node_applier.h"
 #include <cmath>
 
