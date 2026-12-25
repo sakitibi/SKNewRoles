@@ -6,7 +6,7 @@
 #include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/string.hpp>
-#include "chunk_mesh_rebuilder.h"
+#include "mesh/chunk_mesh_rebuilder.h"
 #include <memory>
 #include <mutex>
 
