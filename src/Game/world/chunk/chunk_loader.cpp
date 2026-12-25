@@ -120,6 +120,10 @@ void ChunkLoader::load_chunk_collision_cpu(ChunkLoadData *data) {
     data->categorized_positions = filtered_positions;
     data->block_biomes = block_biomes;
 
+    const int chunk_origin_x = static_cast<int>(std::round(data->coord.x * data->chunk_size));
+    const int chunk_origin_y = static_cast<int>(std::round(data->base_y_position));
+    const int chunk_origin_z = static_cast<int>(std::round(data->coord.y * data->chunk_size));
+
     if (data->world_stair_blocks && data->stair_mutex) {
         std::lock_guard<std::mutex> lock(*data->stair_mutex);
         for (const KeyValue<String, Vector<Vector3>> &entry : filtered_positions) {
