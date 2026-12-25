@@ -238,7 +238,8 @@ bool ChunkMeshProcessor::try_process_chunk_gpu(
         &surface_skylight_grid,
         chunk_origin,
         chunk_size,
-        loaded_neighbor_mask
+        loaded_neighbor_mask,
+        false
     );
 }
 

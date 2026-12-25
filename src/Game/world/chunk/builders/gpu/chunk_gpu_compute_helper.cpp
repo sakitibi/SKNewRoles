@@ -157,7 +157,8 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     const std::shared_ptr<std::mutex> &stair_mutex,
     const std::vector<Vector3i> &neighbor_opaque_positions,
     uint8_t loaded_neighbor_mask,
-    PureChunkData &out_result
+    PureChunkData &out_result,
+    bool include_collision
 ) {
     if (!rd || categorized_positions.is_empty() ||
         ChunkSkylightContextBuilder::has_neighbor_stairs(
@@ -260,6 +261,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         &surface_skylight_grid,
         chunk_origin,
         chunk_size,
-        loaded_neighbor_mask
+        loaded_neighbor_mask,
+        include_collision
     );
 }

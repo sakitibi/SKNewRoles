@@ -28,7 +28,8 @@ namespace godot {
                 const Vector3i &chunk_origin,
                 int chunk_size,
                 const std::vector<Vector3i> &neighbor_opaque_positions = {},
-                uint8_t loaded_neighbor_mask = 0u
+                uint8_t loaded_neighbor_mask = 0u,
+                bool include_collision = true
             );
     };
 }

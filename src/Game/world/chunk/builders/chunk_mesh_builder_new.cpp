@@ -13,7 +13,8 @@ PureChunkData ChunkMeshBuilderNew::build_chunk_data_async(
     const Vector3i &chunk_origin,
     int chunk_size,
     const std::vector<Vector3i> &neighbor_opaque_positions,
-    uint8_t loaded_neighbor_mask
+    uint8_t loaded_neighbor_mask,
+    bool include_collision
 ) {
     std::unordered_map<std::string, std::vector<Vector3>> native_categorized;
     native_categorized.reserve(categorized_positions.size());
@@ -33,7 +34,9 @@ PureChunkData ChunkMeshBuilderNew::build_chunk_data_async(
 
     PureChunkData result = ChunkMeshProcessor::process_chunk(
         native_categorized, extra_stair_blocks, chunk_origin, chunk_size, neighbor_opaque_positions, loaded_neighbor_mask);
-    result.collision_faces = ChunkCollisionBuilder::build_collision_faces(categorized_positions);
+    if (include_collision) {
+        result.collision_faces = ChunkCollisionBuilder::build_collision_faces(categorized_positions);
+    }
 
     return result;
 }

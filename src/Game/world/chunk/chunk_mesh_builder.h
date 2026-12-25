@@ -47,7 +47,8 @@ namespace godot {
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
                 const std::shared_ptr<std::mutex> &stair_mutex,
                 const std::vector<Vector3i> &neighbor_opaque_positions = {},
-                uint8_t loaded_neighbor_mask = 0u
+                uint8_t loaded_neighbor_mask = 0u,
+                bool include_collision = true
             );
 
             static PureChunkData build_chunk_data_cpu(
@@ -57,7 +58,8 @@ namespace godot {
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
                 const std::shared_ptr<std::mutex> &stair_mutex,
                 const std::vector<Vector3i> &neighbor_opaque_positions = {},
-                uint8_t loaded_neighbor_mask = 0u
+                uint8_t loaded_neighbor_mask = 0u,
+                bool include_collision = true
             );
 
             static void apply_chunk_data_to_node(Node3D *parent_node, const PureChunkData &built_data);

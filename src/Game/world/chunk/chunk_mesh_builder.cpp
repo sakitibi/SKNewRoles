@@ -44,7 +44,8 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_cpu(
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
     const std::shared_ptr<std::mutex> &stair_mutex,
     const std::vector<Vector3i> &neighbor_opaque_positions,
-    uint8_t loaded_neighbor_mask
+    uint8_t loaded_neighbor_mask,
+    bool include_collision
 ) {
     auto start_time = std::chrono::steady_clock::now();
 
@@ -75,7 +76,8 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_cpu(
         chunk_origin,
         chunk_size,
         neighbor_opaque_positions,
-        loaded_neighbor_mask
+        loaded_neighbor_mask,
+        include_collision
     );
 
     auto end_time = std::chrono::steady_clock::now();
@@ -93,7 +95,8 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
     const std::shared_ptr<std::mutex> &stair_mutex,
     const std::vector<Vector3i> &neighbor_opaque_positions,
-    uint8_t loaded_neighbor_mask
+    uint8_t loaded_neighbor_mask,
+    bool include_collision
 ) {
     if (ChunkGpuComputeHelper::is_gpu_compute_available()) {
         RenderingServer *rs = RenderingServer::get_singleton();
@@ -109,7 +112,8 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
                 stair_mutex,
                 neighbor_opaque_positions,
                 loaded_neighbor_mask,
-                gpu_result
+                gpu_result,
+                include_collision
             );
             memdelete(rd);
             if (ok) {
@@ -125,7 +129,8 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
         world_stair_blocks,
         stair_mutex,
         neighbor_opaque_positions,
-        loaded_neighbor_mask
+        loaded_neighbor_mask,
+        include_collision
     );
 }
 

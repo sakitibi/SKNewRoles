@@ -28,7 +28,8 @@ namespace godot {
                 const SkylightGrid *skylight_grid,
                 const Vector3i &chunk_origin,
                 int chunk_size,
-                uint8_t loaded_neighbor_mask
+                uint8_t loaded_neighbor_mask,
+                bool include_collision = true
             );
     };
 }

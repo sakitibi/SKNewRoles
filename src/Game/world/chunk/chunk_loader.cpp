@@ -161,7 +161,10 @@ void ChunkLoader::build_chunk_mesh_cpu(ChunkLoadData *data) {
         chunk_origin,
         chunk_size_int,
         data->world_stair_blocks,
-        data->stair_mutex
+        data->stair_mutex,
+        {},
+        0u,
+        false
     );
 }
 

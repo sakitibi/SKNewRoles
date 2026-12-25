@@ -84,12 +84,15 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
     const SkylightGrid *skylight_grid,
     const Vector3i &chunk_origin,
     int chunk_size,
-    uint8_t loaded_neighbor_mask
+    uint8_t loaded_neighbor_mask,
+    bool include_collision
 ) {
     if (vertices.empty() && indices.empty() && normals.empty() && uvs.empty() &&
         colors.empty() && type_ids.empty() && face_indices.empty()) {
         PureChunkData built;
-        built.collision_faces = ChunkCollisionBuilder::build_collision_faces(categorized_positions);
+        if (include_collision) {
+            built.collision_faces = ChunkCollisionBuilder::build_collision_faces(categorized_positions);
+        }
         out_result = std::move(built);
         return true;
     }
@@ -220,7 +223,9 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
         surfaces.push_back(std::move(entry.second));
     }
     built.block_surfaces.emplace("__gpu_chunk_mesh__", std::move(surfaces));
-    built.collision_faces = ChunkCollisionBuilder::build_collision_faces(categorized_positions);
+    if (include_collision) {
+        built.collision_faces = ChunkCollisionBuilder::build_collision_faces(categorized_positions);
+    }
     out_result = std::move(built);
     return true;
 }
