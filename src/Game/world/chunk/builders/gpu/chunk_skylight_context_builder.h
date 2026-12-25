@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../chunk_mesh_types.h"
+#include "../../mesh/chunk_mesh_types.h"
 #include "../../../cycle/skylight/skylight_grid.h"
 #include "flat_chunk_buffer.h"
 #include <godot_cpp/templates/hash_map.hpp>

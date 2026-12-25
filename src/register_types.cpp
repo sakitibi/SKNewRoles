@@ -10,7 +10,7 @@
 
 #include "Game/world/chunk/chunk_block_editor.h"
 #include "Game/world/chunk/chunk_manager.h"
-#include "Game/world/chunk/chunk_mesh_builder.h"
+#include "Game/world/chunk/mesh/chunk_mesh_builder.h"
 #include "Game/world/cycle/day_night_cycle_manager.h"
 #include "Game/world/cycle/indoor_light_controller.h"
 #include "Game/realtime/realtime_broadcaster.h"

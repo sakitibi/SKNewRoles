@@ -1,101 +1,8 @@
 #include "chunk_block_editor.h"
-#include "builders/chunk_mesh_processor.h"
-#include "chunk_mesh_builder.h"
-#include "builders/chunk_node_applier.h"
-
-#include <godot_cpp/variant/utility_functions.hpp>
+#include "chunk_stair_sync.h"
 #include <cmath>
-#include <string>
-#include <vector>
 
 using namespace godot;
-
-namespace {
-    inline bool is_stair_block_name(const String &block_type) {
-        return block_type.to_lower().contains("stair");
-    }
-
-    std::vector<Vector3i> collect_adjacent_chunk_opaque_positions(
-        const HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
-        float chunk_size,
-        const Vector2i &chunk_coord,
-        uint8_t &loaded_neighbor_mask
-    ) {
-        std::vector<Vector3i> positions;
-        loaded_neighbor_mask = 0u;
-        const int size = static_cast<int>(std::floor(chunk_size));
-        if (size <= 0) return positions;
-
-        for (const KeyValue<Vector2i, HashMap<String, Vector<Vector3>>> &chunk : chunk_block_data_map) {
-            const Vector2i delta = chunk.key - chunk_coord;
-            const bool west_or_east = std::abs(delta.x) == 1 && delta.y == 0;
-            const bool north_or_south = std::abs(delta.y) == 1 && delta.x == 0;
-            if (!west_or_east && !north_or_south) continue;
-            if (delta.x < 0) loaded_neighbor_mask |= CHUNK_NEIGHBOR_WEST;
-            if (delta.x > 0) loaded_neighbor_mask |= CHUNK_NEIGHBOR_EAST;
-            if (delta.y < 0) loaded_neighbor_mask |= CHUNK_NEIGHBOR_NORTH;
-            if (delta.y > 0) loaded_neighbor_mask |= CHUNK_NEIGHBOR_SOUTH;
-
-            const int origin_x = static_cast<int>(std::floor(chunk.key.x * chunk_size));
-            const int origin_z = static_cast<int>(std::floor(chunk.key.y * chunk_size));
-            for (const KeyValue<String, Vector<Vector3>> &type : chunk.value) {
-                std::string block_id(type.key.utf8().get_data());
-                if (ChunkMeshProcessor::is_stair_id(block_id) ||
-                    ChunkMeshProcessor::is_dirt_path_id(block_id)) {
-                    continue;
-                }
-                for (const Vector3 &pos : type.value) {
-                    const int local_x = static_cast<int>(std::round(pos.x));
-                    const int local_z = static_cast<int>(std::round(pos.z));
-                    positions.emplace_back(
-                        origin_x + local_x,
-                        static_cast<int>(std::round(pos.y)),
-                        origin_z + local_z
-                    );
-                }
-            }
-        }
-        return positions;
-    }
-
-    void sync_chunk_stairs_to_world(
-        const Vector2i &chunk_coord,
-        float chunk_size,
-        const HashMap<String, Vector<Vector3>> &positions,
-        const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
-        const std::shared_ptr<std::mutex> &stair_mutex
-    ) {
-        if (!world_stair_blocks || !stair_mutex) return;
-
-        int origin_x = static_cast<int>(std::floor(chunk_coord.x * chunk_size));
-        int origin_z = static_cast<int>(std::floor(chunk_coord.y * chunk_size));
-        int max_x = origin_x + static_cast<int>(std::floor(chunk_size));
-        int max_z = origin_z + static_cast<int>(std::floor(chunk_size));
-
-        std::lock_guard<std::mutex> lock(*stair_mutex);
-
-        for (auto it = world_stair_blocks->begin(); it != world_stair_blocks->end(); ) {
-            if (it->x >= origin_x && it->x < max_x && it->z >= origin_z && it->z < max_z) {
-                it = world_stair_blocks->erase(it);
-            } else {
-                ++it;
-            }
-        }
-
-        for (const KeyValue<String, Vector<Vector3>> &entry : positions) {
-            if (!is_stair_block_name(entry.key)) continue;
-
-            const Vector<Vector3> &pos_list = entry.value;
-            for (int i = 0; i < pos_list.size(); ++i) {
-                const Vector3 &p = pos_list[i];
-                int wx = origin_x + static_cast<int>(std::floor(p.x));
-                int wy = static_cast<int>(std::floor(p.y));
-                int wz = origin_z + static_cast<int>(std::floor(p.z));
-                world_stair_blocks->insert(Vector3i(wx, wy, wz));
-            }
-        }
-    }
-}
 
 ChunkBlockEditor::ChunkBlockEditor() {}
 ChunkBlockEditor::~ChunkBlockEditor() {}
@@ -132,8 +39,8 @@ void ChunkBlockEditor::add_block_at_world_pos(
 
     chunk_block_data_map[target_coord][block_type].push_back(local_block_pos);
 
-    if (is_stair_block_name(block_type)) {
-        sync_chunk_stairs_to_world(
+    if (ChunkStairSync::is_stair_block_name(block_type)) {
+        ChunkStairSync::sync_chunk_stairs_to_world(
             target_coord,
             chunk_size,
             chunk_block_data_map[target_coord],
@@ -176,46 +83,41 @@ void ChunkBlockEditor::rebuild_chunk_mesh(
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
     const std::shared_ptr<std::mutex> &stair_mutex
 ) {
-    if (!loaded_chunks.has(chunk_coord) || !chunk_block_data_map.has(chunk_coord)) return;
-
-    Node3D *old_chunk_node = loaded_chunks[chunk_coord];
-    HashMap<String, Vector<Vector3>> &positions = chunk_block_data_map[chunk_coord];
-
-    Vector3i chunk_origin(
-        static_cast<int>(std::floor(chunk_coord.x * chunk_size)),
-        0,
-        static_cast<int>(std::floor(chunk_coord.y * chunk_size))
-    );
-
-    uint8_t loaded_neighbor_mask = 0u;
-    std::vector<Vector3i> neighbor_opaque_positions =
-        collect_adjacent_chunk_opaque_positions(
-            chunk_block_data_map,
-            chunk_size,
-            chunk_coord,
-            loaded_neighbor_mask
-        );
-
-    PureChunkData new_built_data = ChunkMeshBuilder::build_chunk_data_async(
-        positions,
-        chunk_origin,
-        static_cast<int>(std::floor(chunk_size)),
+    ChunkMeshRebuilder::rebuild_chunk_mesh(
+        loaded_chunks,
+        chunk_block_data_map,
+        chunk_size,
+        chunk_coord,
         world_stair_blocks,
-        stair_mutex,
-        neighbor_opaque_positions,
-        loaded_neighbor_mask
+        stair_mutex
     );
+}
 
-    Node3D *new_chunk_node = memnew(Node3D);
-    new_chunk_node->set_name(vformat("Chunk_%d_%d", chunk_coord.x, chunk_coord.y));
-    new_chunk_node->set_position(Vector3(chunk_coord.x * chunk_size, 0.0f, chunk_coord.y * chunk_size));
+ChunkMeshRebuildTaskData *ChunkBlockEditor::create_mesh_rebuild_task_data(
+    const HashMap<Vector2i, Node3D*> &loaded_chunks,
+    const HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
+    float chunk_size,
+    const Vector2i &chunk_coord,
+    const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
+    const std::shared_ptr<std::mutex> &stair_mutex
+) {
+    return ChunkMeshRebuilder::create_task_data(
+        loaded_chunks,
+        chunk_block_data_map,
+        chunk_size,
+        chunk_coord,
+        world_stair_blocks,
+        stair_mutex
+    );
+}
 
-    ChunkNodeApplier::apply_chunk_data_to_node(new_chunk_node, new_built_data);
+void ChunkBlockEditor::build_mesh_data_background(ChunkMeshRebuildTaskData *task_data) {
+    ChunkMeshRebuilder::build_mesh_data_background(task_data);
+}
 
-    if (old_chunk_node && old_chunk_node->get_parent()) {
-        old_chunk_node->get_parent()->add_child(new_chunk_node);
-        old_chunk_node->queue_free();
-    }
-
-    loaded_chunks[chunk_coord] = new_chunk_node;
+void ChunkBlockEditor::apply_rebuilt_mesh_to_scene(
+    HashMap<Vector2i, Node3D*> &loaded_chunks,
+    ChunkMeshRebuildTaskData *task_data
+) {
+    ChunkMeshRebuilder::apply_rebuilt_mesh_to_scene(loaded_chunks, task_data);
 }

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "chunk_mesh_types.h"
-#include "../nbt/nbt_types.h"
+#include "../../nbt/nbt_types.h"
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/core/class_db.hpp>

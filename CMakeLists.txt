@@ -63,7 +63,6 @@ set(SOURCES
     src/Game/world/chunk/chunk_manager.cpp
     src/Game/world/chunk/chunk_queue_processor.cpp
     src/Game/world/chunk/chunk_updater.cpp
-    src/Game/world/chunk/chunk_mesh_builder.cpp
     src/Game/world/chunk/block_collision_shape.cpp
     src/Game/world/chunk/chunk_collision_builder.cpp
     src/Game/world/chunk/chunk_loader.cpp
@@ -73,6 +72,10 @@ set(SOURCES
     src/Game/world/chunk/chunk_loader_gpu.cpp
     src/Game/world/chunk/chunk_biome_query.cpp
     src/Game/world/chunk/chunk_range_replacer.cpp
+    src/Game/world/chunk/chunk_neighbor_collector.cpp
+    src/Game/world/chunk/chunk_stair_sync.cpp
+    src/Game/world/chunk/mesh/chunk_mesh_builder.cpp
+    src/Game/world/chunk/mesh/chunk_mesh_rebuilder.cpp
     src/Game/world/chunk/builders/chunk_data_parser.cpp
     src/Game/world/chunk/builders/chunk_mesh_builder_new.cpp
     src/Game/world/chunk/builders/block_surface_emitter.cpp

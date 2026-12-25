@@ -57,6 +57,9 @@ void ChunkManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("is_initial_load_complete"), &ChunkManager::is_initial_load_complete);
     ClassDB::bind_method(D_METHOD("verity_initial_collisions"), &ChunkManager::verity_initial_collisions);
 
+    ClassDB::bind_method(D_METHOD("_async_rebuild_adjacent_mesh", "p_userdata"), &ChunkManager::_async_rebuild_adjacent_mesh);
+    ClassDB::bind_method(D_METHOD("_on_adjacent_mesh_rebuilt", "p_userdata"), &ChunkManager::_on_adjacent_mesh_rebuilt);
+
     ClassDB::bind_method(
         D_METHOD("replace_blocks_in_range", "min_pos", "max_pos", "target_block"),
         &ChunkManager::replace_blocks_in_range,
@@ -188,6 +191,54 @@ void ChunkManager::_check_and_complete_initial_load() {
     }
 }
 
+void ChunkManager::_request_async_mesh_rebuild(const Vector2i &coord) {
+    ChunkMeshRebuildTaskData *task_data = ChunkBlockEditor::create_mesh_rebuild_task_data(
+        loaded_chunks,
+        chunk_block_data_map,
+        chunk_size,
+        coord,
+        world_stair_blocks,
+        stair_mutex
+    );
+    if (!task_data) {
+        return;
+    }
+
+    uint64_t ptr_val = reinterpret_cast<uint64_t>(task_data);
+    int64_t task_id = WorkerThreadPool::get_singleton()->add_task(
+        Callable(this, "_async_rebuild_adjacent_mesh").bind(ptr_val),
+        false
+    );
+    if (task_id < 0) {
+        delete task_data;
+        UtilityFunctions::printerr(vformat(
+            "[ChunkManager] Failed to queue adjacent mesh rebuild for chunk (%d, %d)",
+            coord.x,
+            coord.y
+        ));
+    }
+}
+
+void ChunkManager::_async_rebuild_adjacent_mesh(Variant p_userdata) {
+    uint64_t ptr_val = p_userdata;
+    ChunkMeshRebuildTaskData *task_data = reinterpret_cast<ChunkMeshRebuildTaskData *>(ptr_val);
+    if (!task_data) return;
+
+    ChunkBlockEditor::build_mesh_data_background(task_data);
+    call_deferred("_on_adjacent_mesh_rebuilt", ptr_val);
+}
+
+void ChunkManager::_on_adjacent_mesh_rebuilt(Variant p_userdata) {
+    uint64_t ptr_val = p_userdata;
+    ChunkMeshRebuildTaskData *task_data = reinterpret_cast<ChunkMeshRebuildTaskData *>(ptr_val);
+    if (!task_data) return;
+
+    if (is_inside_tree()) {
+        ChunkBlockEditor::apply_rebuilt_mesh_to_scene(loaded_chunks, task_data);
+    }
+    delete task_data;
+}
+
 void ChunkManager::_process(double delta) {
 	if (Engine::get_singleton()->is_editor_hint()) return;
 
@@ -253,7 +304,7 @@ void ChunkManager::unload_chunk(const Vector2i &coord) {
             Vector2i(coord.x + 1, coord.y),
             Vector2i(coord.x, coord.y - 1),
             Vector2i(coord.x, coord.y + 1)}) {
-        ChunkBlockEditor::rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, neighbor);
+        _request_async_mesh_rebuild(neighbor);
     }
     _mark_skylight_dirty_chunk(coord);
     UtilityFunctions::print(vformat("[ChunkManager] Chunk (%d, %d) unloaded.", coord.x, coord.y));

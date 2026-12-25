@@ -6,7 +6,7 @@
 #include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/string.hpp>
-#include "chunk_mesh_builder.h"
+#include "chunk_mesh_rebuilder.h"
 #include <memory>
 #include <mutex>
 
@@ -38,6 +38,22 @@ namespace godot {
                 const Vector2i &chunk_coord,
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks = nullptr,
                 const std::shared_ptr<std::mutex> &stair_mutex = nullptr
+            );
+
+            static ChunkMeshRebuildTaskData *create_mesh_rebuild_task_data(
+                const HashMap<Vector2i, Node3D*> &loaded_chunks,
+                const HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
+                float chunk_size,
+                const Vector2i &chunk_coord,
+                const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks = nullptr,
+                const std::shared_ptr<std::mutex> &stair_mutex = nullptr
+            );
+
+            static void build_mesh_data_background(ChunkMeshRebuildTaskData *task_data);
+
+            static void apply_rebuilt_mesh_to_scene(
+                HashMap<Vector2i, Node3D*> &loaded_chunks,
+                ChunkMeshRebuildTaskData *task_data
             );
     };
 }

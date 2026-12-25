@@ -10,7 +10,7 @@
 #include <memory>
 #include <mutex>
 #include <unordered_set>
-#include "chunk_mesh_builder.h"
+#include "mesh/chunk_mesh_builder.h"
 
 namespace godot {
     struct WorldGridCoordHash {

@@ -1,6 +1,6 @@
 #include "block_mesh_cache.h"
 #include "block_registry.h"
-#include "../Game/world/chunk/chunk_mesh_builder.h"
+#include "../Game/world/chunk/mesh/chunk_mesh_builder.h"
 
 #include <chrono>
 #include <sstream>

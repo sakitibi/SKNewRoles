@@ -7,7 +7,7 @@
 #include <godot_cpp/templates/hash_map.hpp>
 #include <unordered_set>
 #include <vector>
-#include "../chunk_mesh_builder.h"
+#include "../mesh/chunk_mesh_builder.h"
 
 namespace godot {
     using StairCoordSet = std::unordered_set<Vector3i, Vector3iHash>;

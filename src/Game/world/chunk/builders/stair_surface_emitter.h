@@ -8,7 +8,7 @@
 #include <cstdint>
 #include "../../../../Blocks/block_mesh_cache.h"
 #include "../block_collision_shape.h"
-#include "../chunk_mesh_builder.h"
+#include "../mesh/chunk_mesh_builder.h"
 #include "../../cycle/skylight/skylight_grid.h"
 
 namespace godot {

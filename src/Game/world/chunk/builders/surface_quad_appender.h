@@ -6,7 +6,7 @@
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include "../../../../Blocks/block_mesh_cache.h"
-#include "../chunk_mesh_builder.h"
+#include "../mesh/chunk_mesh_builder.h"
 
 namespace godot {
     class SurfaceQuadAppender {

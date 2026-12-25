@@ -60,6 +60,7 @@ namespace godot {
             void _rebuild_loaded_chunk_meshes();
             void _mark_skylight_dirty_chunk(const Vector2i &coord);
             void _flush_indoor_skylight(bool force_full_rebuild = false);
+            void _request_async_mesh_rebuild(const Vector2i &coord);
 
             HashMap<Vector2i, HashMap<Vector3, String>> persistent_block_overrides;
             void _apply_persistent_overrides_to_chunk(const Vector2i &coord);
@@ -86,6 +87,8 @@ namespace godot {
             void _on_chunk_collision_loaded(Variant p_userdata);
             void _async_build_chunk_mesh(Variant p_userdata);
             void _on_chunk_mesh_loaded(Variant p_userdata);
+            void _async_rebuild_adjacent_mesh(Variant p_userdata);
+            void _on_adjacent_mesh_rebuilt(Variant p_userdata);
 
             void spawn_falling_block(const Vector3 &spawn_pos, const String &block_type = "stone");
             void _on_block_landed(const Vector3 &land_pos, const String &block_type);
