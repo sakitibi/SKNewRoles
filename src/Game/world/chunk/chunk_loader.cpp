@@ -1,6 +1,7 @@
 #include "chunk_loader.h"
 #include "chunk_loader_gpu.h"
 #include "builders/chunk_node_applier.h"
+#include "chunk_collision_builder.h"
 #include "../nbt/mca_parser.h"
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <chrono>
@@ -17,7 +18,7 @@ bool ChunkLoader::is_gpu_compute_available() {
     return ChunkLoaderGpu::is_gpu_compute_available();
 }
 
-void ChunkLoader::load_chunk_cpu(ChunkLoadData *data) {
+void ChunkLoader::load_chunk_collision_cpu(ChunkLoadData *data) {
     if (!data) return;
 
     Dictionary chunk_data = MCAParser::parse_chunk(data->region_folder_path, data->coord.x, data->coord.y);
@@ -119,10 +120,6 @@ void ChunkLoader::load_chunk_cpu(ChunkLoadData *data) {
     data->categorized_positions = filtered_positions;
     data->block_biomes = block_biomes;
 
-    int chunk_origin_x = static_cast<int>(std::round(data->coord.x * data->chunk_size));
-    int chunk_origin_y = static_cast<int>(std::round(data->base_y_position));
-    int chunk_origin_z = static_cast<int>(std::round(data->coord.y * data->chunk_size));
-
     if (data->world_stair_blocks && data->stair_mutex) {
         std::lock_guard<std::mutex> lock(*data->stair_mutex);
         for (const KeyValue<String, Vector<Vector3>> &entry : filtered_positions) {
@@ -139,9 +136,22 @@ void ChunkLoader::load_chunk_cpu(ChunkLoadData *data) {
         }
     }
 
-    Vector3i chunk_origin(chunk_origin_x, chunk_origin_y, chunk_origin_z);
-    int chunk_size_int = static_cast<int>(std::round(data->chunk_size));
+    data->collision_faces = ChunkCollisionBuilder::build_collision_faces(data->categorized_positions);
+    data->has_data = true;
 
+    UtilityFunctions::print(vformat("[ChunkLoader] Coord (%d, %d) parsed block types: %d, total blocks: %d, biomes count: %d",
+        data->coord.x, data->coord.y, data->categorized_positions.size(), total_filtered_blocks, data->block_biomes.size()));
+}
+
+void ChunkLoader::build_chunk_mesh_cpu(ChunkLoadData *data) {
+    if (!data || !data->has_data) return;
+
+    const Vector3i chunk_origin(
+        static_cast<int>(std::round(data->coord.x * data->chunk_size)),
+        static_cast<int>(std::round(data->base_y_position)),
+        static_cast<int>(std::round(data->coord.y * data->chunk_size))
+    );
+    const int chunk_size_int = static_cast<int>(std::round(data->chunk_size));
     data->built_data = ChunkMeshBuilder::build_chunk_data_cpu(
         data->categorized_positions,
         chunk_origin,
@@ -149,32 +159,48 @@ void ChunkLoader::load_chunk_cpu(ChunkLoadData *data) {
         data->world_stair_blocks,
         data->stair_mutex
     );
-    data->has_data = true;
-
-    UtilityFunctions::print(vformat("[ChunkLoader] Coord (%d, %d) parsed block types: %d, total blocks: %d, biomes count: %d",
-        data->coord.x, data->coord.y, data->categorized_positions.size(), total_filtered_blocks, data->block_biomes.size()));
 }
 
-void ChunkLoader::async_load_worker(void *p_userdata) {
+void ChunkLoader::async_load_collision_worker(void *p_userdata) {
     auto start_time = std::chrono::high_resolution_clock::now();
 
     ChunkLoadData *data = static_cast<ChunkLoadData *>(p_userdata);
     if (!data) return;
 
-    load_chunk_cpu(data);
+    load_chunk_collision_cpu(data);
 
     auto end_time = std::chrono::high_resolution_clock::now();
     auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-    UtilityFunctions::print(vformat("Chunk loader time: %d ms", (int)duration_ms));
+    UtilityFunctions::print(vformat("Chunk collision preparation time: %d ms", (int)duration_ms));
 }
 
-Node3D *ChunkLoader::create_chunk_node(const Vector2i &coord, float chunk_size, const PureChunkData &built_data) {
+void ChunkLoader::async_build_mesh_worker(void *p_userdata) {
+    auto start_time = std::chrono::high_resolution_clock::now();
+    ChunkLoadData *data = static_cast<ChunkLoadData *>(p_userdata);
+    if (!data) return;
+
+    build_chunk_mesh_cpu(data);
+
+    auto end_time = std::chrono::high_resolution_clock::now();
+    auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
+    UtilityFunctions::print(vformat("Chunk mesh preparation time: %d ms", (int)duration_ms));
+}
+
+Node3D *ChunkLoader::create_collision_chunk_node(
+    const Vector2i &coord,
+    float chunk_size,
+    const PackedVector3Array &collision_faces
+) {
     Node3D *chunk_node = memnew(Node3D);
     chunk_node->set_name(vformat("Chunk_%d_%d", coord.x, coord.y));
 
     Vector3 pos(coord.x * chunk_size, 0.0f, coord.y * chunk_size);
     chunk_node->set_position(pos);
 
-    ChunkNodeApplier::apply_chunk_data_to_node(chunk_node, built_data);
+    ChunkNodeApplier::apply_collision_data_to_node(chunk_node, collision_faces);
     return chunk_node;
+}
+
+void ChunkLoader::apply_chunk_mesh_to_node(Node3D *chunk_node, const PureChunkData &built_data) {
+    ChunkNodeApplier::apply_mesh_data_to_node(chunk_node, built_data);
 }

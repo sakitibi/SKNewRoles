@@ -83,7 +83,9 @@ namespace godot {
             void _exit_tree() override;
 
             void _async_load_task(Variant p_userdata);
-            void _on_chunk_loaded(Variant p_userdata);
+            void _on_chunk_collision_loaded(Variant p_userdata);
+            void _async_build_chunk_mesh(Variant p_userdata);
+            void _on_chunk_mesh_loaded(Variant p_userdata);
 
             void spawn_falling_block(const Vector3 &spawn_pos, const String &block_type = "stone");
             void _on_block_landed(const Vector3 &land_pos, const String &block_type);

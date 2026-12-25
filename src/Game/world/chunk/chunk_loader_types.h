@@ -39,6 +39,7 @@ namespace godot {
 
         HashMap<String, Vector<Vector3>> categorized_positions;
         HashMap<Vector3, String> block_biomes;
+        PackedVector3Array collision_faces;
 
         std::shared_ptr<SharedWorldStairSet> world_stair_blocks;
         std::shared_ptr<std::mutex> stair_mutex;

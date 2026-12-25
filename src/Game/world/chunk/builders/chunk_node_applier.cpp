@@ -15,21 +15,29 @@ using namespace godot;
 void ChunkNodeApplier::apply_chunk_data_to_node(Node3D *parent_node, const PureChunkData &built_data) {
     if (!parent_node) return;
 
-    if (built_data.collision_faces.size() > 0) {
-        StaticBody3D *static_body = memnew(StaticBody3D);
-        static_body->set_name("ChunkStaticBody");
+    apply_collision_data_to_node(parent_node, built_data.collision_faces);
+    apply_mesh_data_to_node(parent_node, built_data);
+}
 
-        CollisionShape3D *collision_shape = memnew(CollisionShape3D);
-        Ref<ConcavePolygonShape3D> concave_shape;
-        concave_shape.instantiate();
-        concave_shape->set_faces(built_data.collision_faces);
+void ChunkNodeApplier::apply_collision_data_to_node(Node3D *parent_node, const PackedVector3Array &collision_faces) {
+    if (!parent_node || collision_faces.is_empty()) return;
 
-        collision_shape->set_shape(concave_shape);
-        static_body->add_child(collision_shape);
+    StaticBody3D *static_body = memnew(StaticBody3D);
+    static_body->set_name("ChunkStaticBody");
 
-        parent_node->add_child(static_body);
-    }
+    CollisionShape3D *collision_shape = memnew(CollisionShape3D);
+    Ref<ConcavePolygonShape3D> concave_shape;
+    concave_shape.instantiate();
+    concave_shape->set_faces(collision_faces);
 
+    collision_shape->set_shape(concave_shape);
+    static_body->add_child(collision_shape);
+
+    parent_node->add_child(static_body);
+}
+
+void ChunkNodeApplier::apply_mesh_data_to_node(Node3D *parent_node, const PureChunkData &built_data) {
+    if (!parent_node) return;
     std::unordered_map<Material*, PureSurfaceData> merged_surfaces;
 
     for (const auto &block_pair : built_data.block_surfaces) {

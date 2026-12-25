@@ -91,4 +91,3 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
 
     return surfaces_list;
 }
-

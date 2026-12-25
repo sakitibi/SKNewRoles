@@ -12,6 +12,7 @@
 
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/worker_thread_pool.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <utility>
 
@@ -66,7 +67,9 @@ void ChunkManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("_on_block_landed", "land_pos", "block_type"), &ChunkManager::_on_block_landed);
 
     ClassDB::bind_method(D_METHOD("_async_load_task", "p_userdata"), &ChunkManager::_async_load_task);
-    ClassDB::bind_method(D_METHOD("_on_chunk_loaded", "p_userdata"), &ChunkManager::_on_chunk_loaded);
+    ClassDB::bind_method(D_METHOD("_on_chunk_collision_loaded", "p_userdata"), &ChunkManager::_on_chunk_collision_loaded);
+    ClassDB::bind_method(D_METHOD("_async_build_chunk_mesh", "p_userdata"), &ChunkManager::_async_build_chunk_mesh);
+    ClassDB::bind_method(D_METHOD("_on_chunk_mesh_loaded", "p_userdata"), &ChunkManager::_on_chunk_mesh_loaded);
     ClassDB::bind_method(D_METHOD("_safe_preload_block_meshes"), &ChunkManager::_safe_preload_block_meshes);
 
     ClassDB::bind_method(D_METHOD("get_current_chunk_block_biomes"), &ChunkManager::get_current_chunk_block_biomes);
@@ -189,7 +192,7 @@ void ChunkManager::_process(double delta) {
 	if (Engine::get_singleton()->is_editor_hint()) return;
 
 	const bool had_queued_items = !queue_processor.is_queue_empty();
-	queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map, pending_tasks);
+	queue_processor.process_queue(this, loaded_chunks, chunk_block_data_map, pending_tasks);
 
 	if (had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty()) {
 		_mark_skylight_dirty_chunk(current_chunk_coord);
@@ -380,12 +383,12 @@ void ChunkManager::_async_load_task(Variant p_userdata) {
     ChunkLoadData *data = reinterpret_cast<ChunkLoadData *>(ptr_val);
     if (!data) return;
 
-    ChunkLoader::async_load_worker(data);
+    ChunkLoader::async_load_collision_worker(data);
 
-    call_deferred("_on_chunk_loaded", ptr_val);
+    call_deferred("_on_chunk_collision_loaded", ptr_val);
 }
 
-void ChunkManager::_on_chunk_loaded(Variant p_userdata) {
+void ChunkManager::_on_chunk_collision_loaded(Variant p_userdata) {
     uint64_t ptr_val = p_userdata;
     ChunkLoadData *data = reinterpret_cast<ChunkLoadData *>(ptr_val);
     if (!data) return;
@@ -394,13 +397,53 @@ void ChunkManager::_on_chunk_loaded(Variant p_userdata) {
 
     if (data->has_data) {
         chunk_biome_data_map[coord] = data->block_biomes;
+        chunk_block_data_map[coord] = data->categorized_positions;
+        Node3D *chunk_node = ChunkLoader::create_collision_chunk_node(
+            coord,
+            chunk_size,
+            data->collision_faces
+        );
+        add_child(chunk_node);
+        loaded_chunks[coord] = chunk_node;
         _mark_skylight_dirty_chunk(coord);
-        queue_processor.push_completed_data(data);
         initial_load_started = true;
+
+        int64_t task_id = WorkerThreadPool::get_singleton()->add_task(
+            Callable(this, "_async_build_chunk_mesh").bind(ptr_val),
+            false
+        );
+        if (task_id < 0) {
+            pending_tasks.erase(coord);
+            delete data;
+            UtilityFunctions::printerr(vformat(
+                "[ChunkManager] Failed to queue mesh task for chunk (%d, %d)",
+                coord.x,
+                coord.y
+            ));
+            return;
+        }
+        pending_tasks[coord] = task_id;
     } else {
         pending_tasks.erase(coord);
         delete data;
     }
+}
+
+void ChunkManager::_async_build_chunk_mesh(Variant p_userdata) {
+    uint64_t ptr_val = p_userdata;
+    ChunkLoadData *data = reinterpret_cast<ChunkLoadData *>(ptr_val);
+    if (!data) return;
+
+    ChunkLoader::async_build_mesh_worker(data);
+    call_deferred("_on_chunk_mesh_loaded", ptr_val);
+}
+
+void ChunkManager::_on_chunk_mesh_loaded(Variant p_userdata) {
+    uint64_t ptr_val = p_userdata;
+    ChunkLoadData *data = reinterpret_cast<ChunkLoadData *>(ptr_val);
+    if (!data) return;
+
+    queue_processor.push_completed_data(data);
 }
 
 void ChunkManager::verity_initial_collisions() {

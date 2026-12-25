@@ -24,7 +24,6 @@ namespace godot {
 
             void process_queue(
                 Node3D *parent_node,
-                float chunk_size,
                 HashMap<Vector2i, Node3D *> &loaded_chunks,
                 HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
                 HashMap<Vector2i, int64_t> &pending_tasks
