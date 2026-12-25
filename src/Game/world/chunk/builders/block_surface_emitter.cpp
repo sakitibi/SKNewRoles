@@ -30,15 +30,13 @@ String BlockSurfaceEmitter::resolve_scene_path(
     }
     return "";
 }
-
-template <typename HashT>
 std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
     const std::string &block_id,
     const std::vector<Vector3> &positions,
     const HashMap<String, String> &registry_map,
-    const std::unordered_set<Vector3i, HashT> &occupied_blocks,
-    const std::unordered_set<Vector3i, HashT> &dirt_path_blocks,
-    const std::unordered_set<Vector3i, HashT> &stair_blocks,
+    const std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash> &occupied_blocks,
+    const std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash> &dirt_path_blocks,
+    const std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash> &stair_blocks,
     const SkylightGrid *skylight_grid,
     const Vector3i &chunk_origin,
     int chunk_size,
@@ -48,7 +46,6 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
     if (positions.empty()) {
         return surfaces_list;
     }
-
     const String scene_path = resolve_scene_path(block_id, registry_map);
     const BlockShapeKind shape_kind = BlockCollisionShape::detect_shape_kind(block_id);
     const bool is_stair = StairMeshBuilder::is_stair_shape(shape_kind);
@@ -95,15 +92,3 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
     return surfaces_list;
 }
 
-template std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces<Vector3iHash>(
-    const std::string &block_id,
-    const std::vector<Vector3> &positions,
-    const HashMap<String, String> &registry_map,
-    const std::unordered_set<Vector3i, Vector3iHash> &occupied_blocks,
-    const std::unordered_set<Vector3i, Vector3iHash> &dirt_path_blocks,
-    const std::unordered_set<Vector3i, Vector3iHash> &stair_blocks,
-    const SkylightGrid *skylight_grid,
-    const Vector3i &,
-    int,
-    uint8_t
-);

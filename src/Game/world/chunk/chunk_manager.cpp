@@ -186,56 +186,52 @@ void ChunkManager::_check_and_complete_initial_load() {
 }
 
 void ChunkManager::_process(double delta) {
-    if (Engine::get_singleton()->is_editor_hint()) return;
+	if (Engine::get_singleton()->is_editor_hint()) return;
 
-    bool had_queued_items = !queue_processor.is_queue_empty();
-    queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map, pending_tasks);
+	const bool had_queued_items = !queue_processor.is_queue_empty();
+	queue_processor.process_queue(this, chunk_size, loaded_chunks, chunk_block_data_map, pending_tasks);
 
-    Vector3 center_pos = Vector3(0, 0, 0);
-    Node3D *player = find_local_player();
+	if (had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty()) {
+		_mark_skylight_dirty_chunk(current_chunk_coord);
+		_sync_indoor_light_controller();
+		IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
+		if (light_ctrl != nullptr) {
+			if (light_ctrl->has_method("rebuild_skylight_dirty")) {
+				light_ctrl->call("rebuild_skylight_dirty");
+			} else {
+				light_ctrl->rebuild_skylight();
+			}
+		}
+	}
+	_check_and_complete_initial_load();
 
-    if (player) {
-        center_pos = player->get_global_position();
-    } else {
-        static float log_timer = 0.0f;
-        log_timer += delta;
-        if (log_timer >= 3.0f) {
-            UtilityFunctions::print("[ChunkManager] Searching for player... Operating with fallback center (0,0,0)");
-            log_timer = 0.0f;
-        }
-    }
+	Vector3 center_pos = Vector3(0, 0, 0);
+	Node3D *player = find_local_player();
 
-    auto [native_x, native_z] = calculate_native_chunk_coord(center_pos.x, center_pos.z, chunk_size);
-    Vector2i new_chunk_coord = Vector2i(native_x, native_z);
+	if (player) {
+		center_pos = player->get_global_position();
+	} else {
+		static float log_timer = 0.0f;
+		log_timer += delta;
+		if (log_timer >= 3.0f) {
+			UtilityFunctions::print("[ChunkManager] Searching for player... Operating with fallback center (0,0,0)");
+			log_timer = 0.0f;
+		}
+	}
 
-    const bool player_changed_chunk = first_update || new_chunk_coord != current_chunk_coord;
-    if (player_changed_chunk) {
-        first_update = false;
-        current_chunk_coord = new_chunk_coord;
-        UtilityFunctions::print(vformat("[ChunkManager] Player position updated -> Chunk Coord: (%d, %d)", new_chunk_coord.x, new_chunk_coord.y));
-    }
+	auto [native_x, native_z] = calculate_native_chunk_coord(center_pos.x, center_pos.z, chunk_size);
+	Vector2i new_chunk_coord = Vector2i(native_x, native_z);
 
-    if (player_changed_chunk || pending_tasks.size() < max_pending_chunk_tasks) {
-        ChunkUpdater::update_chunks_around_player(this, center_pos);
-        if (!pending_tasks.is_empty() || !queue_processor.is_queue_empty()) {
-            initial_load_started = true;
-        }
-    }
+	if (first_update || new_chunk_coord != current_chunk_coord) {
+		first_update = false;
+		current_chunk_coord = new_chunk_coord;
+		UtilityFunctions::print(vformat("[ChunkManager] Player position updated -> Chunk Coord: (%d, %d)", new_chunk_coord.x, new_chunk_coord.y));
 
-    const bool load_batch_finished =
-        had_queued_items && queue_processor.is_queue_empty() && pending_tasks.is_empty();
-    const bool completing_initial_load =
-        initial_load_started && !initial_load_complete &&
-        queue_processor.is_queue_empty() && pending_tasks.is_empty();
-    const bool player_update_idle =
-        player_changed_chunk && queue_processor.is_queue_empty() && pending_tasks.is_empty();
-    if (load_batch_finished && !completing_initial_load) {
-        _rebuild_loaded_chunk_meshes();
-    }
-    if ((load_batch_finished || player_update_idle) && !completing_initial_load) {
-        _flush_indoor_skylight(false);
-    }
-    _check_and_complete_initial_load();
+		ChunkUpdater::update_chunks_around_player(this, center_pos);
+		if (!pending_tasks.is_empty() || !queue_processor.is_queue_empty()) {
+			initial_load_started = true;
+		}
+	}
 }
 
 void ChunkManager::unload_chunk(const Vector2i &coord) {
@@ -294,24 +290,23 @@ bool ChunkManager::has_block_at(const Vector3i &block_pos) const {
 }
 
 void ChunkManager::_mark_skylight_dirty_chunk(const Vector2i &coord) {
-    _sync_indoor_light_controller();
-    IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
-    if (light_ctrl == nullptr) {
-        return;
-    }
+	_sync_indoor_light_controller();
+	IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller);
+	if (light_ctrl == nullptr) {
+		return;
+	}
 
-    const int cs = std::max(1, static_cast<int>(std::floor(chunk_size)));
-    const int x0 = coord.x * cs;
-    const int z0 = coord.y * cs;
-    const int x1 = x0 + cs - 1;
-    const int z1 = z0 + cs - 1;
-    const int y0 = static_cast<int>(std::floor(min_height));
-    const int y1 = static_cast<int>(std::floor(max_height));
+	const int cs = std::max(1, static_cast<int>(std::floor(chunk_size)));
+	const int x0 = coord.x * cs;
+	const int z0 = coord.y * cs;
+	const int x1 = x0 + cs - 1;
+	const int z1 = z0 + cs - 1;
+	const int y0 = static_cast<int>(std::floor(min_height));
+	const int y1 = static_cast<int>(std::floor(max_height));
 
-    // IndoorLightController 側に mark_dirty_range / rebuild_skylight_dirty がある場合は部分更新を優先
-    if (light_ctrl->has_method("mark_dirty_range")) {
-        light_ctrl->call("mark_dirty_range", Vector3i(x0, y0, z0), Vector3i(x1, y1, z1));
-    }
+	if (light_ctrl->has_method("mark_dirty_range")) {
+		light_ctrl->call("mark_dirty_range", Vector3i(x0, y0, z0), Vector3i(x1, y1, z1));
+	}
 }
 
 void ChunkManager::_flush_indoor_skylight(bool force_full_rebuild) {

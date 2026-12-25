@@ -1,6 +1,7 @@
 #include "chunk_mesh_processor.h"
 #include "block_surface_emitter.h"
 #include "stair_coord_hash.h"
+#include "native_surface_layout.h"
 #include "gpu/chunk_face_cull_dispatcher.h"
 #include "gpu/gpu_chunk_skylight_builder.h"
 #include "gpu/gpu_chunk_surface_assembler.h"
@@ -25,6 +26,19 @@
 using namespace godot;
 
 namespace {
+    using NativePositionSet =
+        std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash>;
+
+    template <typename HashT>
+    NativePositionSet to_native_position_set(const std::unordered_set<Vector3i, HashT> &positions) {
+        NativePositionSet native_positions;
+        native_positions.reserve(positions.size());
+        for (const Vector3i &position : positions) {
+            native_positions.emplace(position.x, position.y, position.z);
+        }
+        return native_positions;
+    }
+
     inline bool is_flags_opaque(uint8_t flags) noexcept {
         return (flags & 0x1u) != 0u &&
                (flags & 0x2u) == 0u &&
@@ -330,6 +344,7 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
             Vector3i(max_x, 320, max_z)
         );
     }
+    const auto lighting_start = std::chrono::high_resolution_clock::now();
     skylight_grid.recompute([&cell_flags](const Vector3i &pos) -> bool {
         auto it = cell_flags.find(pos);
         if (it == cell_flags.end()) {
@@ -337,10 +352,15 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
         }
         return is_flags_opaque(it->second);
     });
+    const auto lighting_end = std::chrono::high_resolution_clock::now();
 
     const SkylightGrid *grid_ptr = &skylight_grid;
     const HashMap<String, String> &registry_map = BlockRegistry::get_block_scene_map();
+    const NativePositionSet native_occupied_blocks = to_native_position_set(occupied_blocks);
+    const NativePositionSet native_dirt_path_blocks = to_native_position_set(dirt_path_blocks);
+    const NativePositionSet native_stair_blocks = to_native_position_set(stair_blocks);
     std::vector<std::vector<PureSurfaceData>> task_outputs(tasks.size());
+    const auto surfaces_start = std::chrono::high_resolution_clock::now();
 
     auto run_task_range = [&](size_t begin_idx, size_t end_idx) {
         for (size_t t = begin_idx; t < end_idx; ++t) {
@@ -348,9 +368,9 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
                 *tasks[t].block_id,
                 *tasks[t].positions,
                 registry_map,
-                occupied_blocks,
-                dirt_path_blocks,
-                stair_blocks,
+                native_occupied_blocks,
+                native_dirt_path_blocks,
+                native_stair_blocks,
                 grid_ptr,
                 chunk_origin,
                 chunk_size,
@@ -391,8 +411,15 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
 
     auto end_time = std::chrono::high_resolution_clock::now();
     auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
+    const auto lighting_ms = std::chrono::duration_cast<std::chrono::milliseconds>(lighting_end - lighting_start).count();
+    const auto surfaces_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - surfaces_start).count();
 
-    UtilityFunctions::print(vformat("Chunk build new time (CPU Parallel): %d ms", (int)duration_ms));
+    UtilityFunctions::print(vformat(
+        "Chunk build new time (CPU Parallel): %d ms (lighting: %d ms, surfaces: %d ms)",
+        static_cast<int>(duration_ms),
+        static_cast<int>(lighting_ms),
+        static_cast<int>(surfaces_ms)
+    ));
 
     return result;
 }
@@ -438,12 +465,14 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
 
     UtilityFunctions::print(vformat("[ChunkMeshProcessor] mesh generate using CPU."));
 
+    result = process_chunk_cpu<ExtraHashT>(
+        native_categorized, extra_stair_blocks, chunk_origin, chunk_size, neighbor_opaque_positions, loaded_neighbor_mask);
+
     auto end_time = std::chrono::high_resolution_clock::now();
     auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
     UtilityFunctions::print(vformat("[ChunkMeshProcessor] Process Chunk CPU time: %d ms", (int)duration_ms));
 
-    return process_chunk_cpu<ExtraHashT>(
-        native_categorized, extra_stair_blocks, chunk_origin, chunk_size, neighbor_opaque_positions, loaded_neighbor_mask);
+    return result;
 }
 
 Vector3i ChunkMeshProcessor::to_grid_pos(const Vector3 &v) {

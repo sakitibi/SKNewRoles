@@ -31,17 +31,6 @@ namespace {
         return Vector2(v.x, v.y);
     }
 
-    template <typename HashT>
-    std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash>
-    to_native_pos_set(const std::unordered_set<Vector3i, HashT> &src) {
-        std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash> dst;
-        dst.reserve(src.size());
-        for (const Vector3i &p : src) {
-            dst.insert(native_lighting::NativeGridPos{p.x, p.y, p.z});
-        }
-        return dst;
-    }
-
     inline float sample_face_brightness(
         const SkylightGrid *skylight_grid,
         const Vector3i &sample_pos,
@@ -96,24 +85,20 @@ namespace {
     };
 }
 
-template <typename HashT>
 void GreedySliceCollector::emit_surfaces(
     std::unordered_map<Material*, PureSurfaceData> &surface_map,
     const BlockMeshData &mesh_data,
     const std::vector<Vector3> &positions,
     const Vector3i &chunk_origin,
     float height,
-    const std::unordered_set<Vector3i, HashT> &occupied_blocks,
-    const std::unordered_set<Vector3i, HashT> &dirt_path_blocks,
-    const std::unordered_set<Vector3i, HashT> &stair_blocks,
+    const std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash> &occupied_blocks,
+    const std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash> &dirt_path_blocks,
+    const std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash> &stair_blocks,
     const SkylightGrid *skylight_grid,
     int chunk_size,
     uint8_t loaded_neighbor_mask
 ) {
     Vector<CubeFaceData> cube_faces = CubeMeshUtils::get_cube_faces(height);
-    auto native_occupied = to_native_pos_set(occupied_blocks);
-    auto native_dirt_paths = to_native_pos_set(dirt_path_blocks);
-    auto native_stairs = to_native_pos_set(stair_blocks);
 
     std::map<SliceKey, SliceBucket> buckets;
 
@@ -129,9 +114,9 @@ void GreedySliceCollector::emit_surfaces(
 
             if (native_lighting::is_neighbor_occluding(
                 to_native_grid(neighbor_pos),
-                native_occupied,
-                native_dirt_paths,
-                native_stairs
+                occupied_blocks,
+                dirt_path_blocks,
+                stair_blocks
             )) {
                 continue;
             }
@@ -288,17 +273,3 @@ void GreedySliceCollector::emit_surfaces(
         }
     }
 }
-
-template void GreedySliceCollector::emit_surfaces(
-    std::unordered_map<Material*, PureSurfaceData> &surface_map,
-    const BlockMeshData &mesh_data,
-    const std::vector<Vector3> &positions,
-    const Vector3i &chunk_origin,
-    float height,
-    const std::unordered_set<Vector3i, Vector3iHash> &occupied_blocks,
-    const std::unordered_set<Vector3i, Vector3iHash> &dirt_path_blocks,
-    const std::unordered_set<Vector3i, Vector3iHash> &stair_blocks,
-    const SkylightGrid *skylight_grid,
-    int chunk_size,
-    uint8_t loaded_neighbor_mask
-);
