@@ -340,9 +340,10 @@ PureChunkData ChunkMeshProcessor::process_chunk_cpu(
 
     SkylightGrid skylight_grid;
     if (has_any_block) {
+        constexpr int SKY_LIGHT_MARGIN = SkylightGrid::MAX_LIGHT_LEVEL;
         skylight_grid.set_bounds(
-            Vector3i(min_x, -64, min_z),
-            Vector3i(max_x, 320, max_z)
+            Vector3i(min_x, std::max(-64, min_y - SKY_LIGHT_MARGIN), min_z),
+            Vector3i(max_x, std::min(320, max_y + SKY_LIGHT_MARGIN), max_z)
         );
     }
     const auto lighting_start = std::chrono::high_resolution_clock::now();
@@ -437,32 +438,6 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
     PureChunkData result;
     if (native_categorized.empty()) return result;
     auto start_time = std::chrono::high_resolution_clock::now();
-
-    if (is_gpu_compute_available()) {
-        UtilityFunctions::print(vformat("[ChunkMeshProcessor] mesh generate using GPU."));
-        RenderingServer *rs = RenderingServer::get_singleton();
-        RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
-        if (rd) {
-            bool gpu_ok = try_process_chunk_gpu<ExtraHashT>(
-                rd,
-                native_categorized,
-                extra_stair_blocks,
-                chunk_origin,
-                chunk_size,
-                neighbor_opaque_positions,
-                loaded_neighbor_mask,
-                result
-            );
-            memdelete(rd);
-            if (gpu_ok) {
-                auto end_time = std::chrono::high_resolution_clock::now();
-                auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-                UtilityFunctions::print(vformat("[ChunkMeshProcessor] Process Chunk GPU time: %d ms", (int)duration_ms));
-
-                return result;
-            }
-        }
-    }
 
     UtilityFunctions::print(vformat("[ChunkMeshProcessor] mesh generate using CPU."));
 
