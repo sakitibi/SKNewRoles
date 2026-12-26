@@ -390,22 +390,30 @@ void ChunkManager::replace_blocks_in_range(const Vector3 &min_pos, const Vector3
         persistent_block_overrides,
         chunk_block_data_map
     );
-    const Vector3i lo(
-        static_cast<int>(std::floor(std::min(min_pos.x, max_pos.x))),
-        static_cast<int>(std::floor(std::min(min_pos.y, max_pos.y))),
-        static_cast<int>(std::floor(std::min(min_pos.z, max_pos.z)))
-    );
-    const Vector3i hi(
-        static_cast<int>(std::ceil(std::max(min_pos.x, max_pos.x))),
-        static_cast<int>(std::ceil(std::max(min_pos.y, max_pos.y))),
-        static_cast<int>(std::ceil(std::max(min_pos.z, max_pos.z)))
-    );
-    _sync_indoor_light_controller();
-    if (IndoorLightController *light_ctrl = Object::cast_to<IndoorLightController>(indoor_light_controller)) {
-        if (light_ctrl->has_method("mark_dirty_range")) {
-            light_ctrl->call("mark_dirty_range", lo, hi);
+
+    const float min_x = std::min(min_pos.x, max_pos.x);
+    const float max_x = std::max(min_pos.x, max_pos.x);
+    const float min_z = std::min(min_pos.z, max_pos.z);
+    const float max_z = std::max(min_pos.z, max_pos.z);
+
+    if (chunk_size > 0.0f) {
+        const auto [min_cx, min_cz] = calculate_native_chunk_coord(min_x, min_z, chunk_size);
+        const auto [max_cx, max_cz] = calculate_native_chunk_coord(max_x, max_z, chunk_size);
+
+        for (int cz = min_cz; cz <= max_cz; ++cz) {
+            for (int cx = min_cx; cx <= max_cx; ++cx) {
+                const Vector2i coord(cx, cz);
+                if (!loaded_chunks.has(coord) && !chunk_block_data_map.has(coord)) {
+                    continue;
+                }
+                _mark_skylight_dirty_chunk(coord);
+                if (loaded_chunks.has(coord)) {
+                    _request_async_mesh_rebuild(coord);
+                }
+            }
         }
     }
+
     _flush_indoor_skylight(false);
 }
 
