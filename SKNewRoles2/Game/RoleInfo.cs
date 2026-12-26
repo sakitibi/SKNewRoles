@@ -25,7 +25,7 @@ namespace SKNewRoles2.Game
 				"students", new() { Id = 0, Name = "生徒", Description = "生徒の力で魔女をやっつけよう。" }
 			},
 			{
-				"witch", new() { Id = 1, Name = "魔女", Description = "普通の生徒になりすまし、怪しまれずに全員に魔法をかけよう。" }
+				"witch", new() { Id = 1, Name = "魔女", Description = "普通の生徒になりすまし、全員に魔法をかけよう。" }
 			},
 			{
 				"fortune_teller", new() { Id = 2, Name = "占い師", Description = "相手を占って魔女を見つけ出そう。" }
