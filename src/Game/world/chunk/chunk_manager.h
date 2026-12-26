@@ -1,6 +1,7 @@
 #pragma once
 
 #include <godot_cpp/classes/node3d.hpp>
+#include <godot_cpp/classes/character_body3d.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
@@ -31,8 +32,9 @@ namespace godot {
 
             bool initial_load_started = false;
             bool initial_load_complete = false;
-            uint32_t max_pending_chunk_tasks = 4;
+            uint32_t max_pending_chunk_tasks = 8;
             bool first_update = true;
+            float chunk_update_timer = 0.0f;
             NodePath player_path;
             Node *indoor_light_controller = nullptr;
 

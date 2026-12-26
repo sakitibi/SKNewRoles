@@ -243,6 +243,9 @@ void ChunkManager::_on_adjacent_mesh_rebuilt(Variant p_userdata) {
 void ChunkManager::_process(double delta) {
 	if (Engine::get_singleton()->is_editor_hint()) return;
 
+	constexpr float CHUNK_UPDATE_INTERVAL = 0.1f;
+	chunk_update_timer += static_cast<float>(delta);
+
 	const bool had_queued_items = !queue_processor.is_queue_empty();
 	queue_processor.process_queue(this, loaded_chunks, chunk_block_data_map, pending_tasks);
 
@@ -262,9 +265,13 @@ void ChunkManager::_process(double delta) {
 
 	Vector3 center_pos = Vector3(0, 0, 0);
 	Node3D *player = find_local_player();
+	Vector3 player_velocity;
 
 	if (player) {
 		center_pos = player->get_global_position();
+		if (CharacterBody3D *character = Object::cast_to<CharacterBody3D>(player)) {
+			player_velocity = character->get_velocity();
+		}
 	} else {
 		static float log_timer = 0.0f;
 		log_timer += delta;
@@ -277,12 +284,16 @@ void ChunkManager::_process(double delta) {
 	auto [native_x, native_z] = calculate_native_chunk_coord(center_pos.x, center_pos.z, chunk_size);
 	Vector2i new_chunk_coord = Vector2i(native_x, native_z);
 
-	if (first_update || new_chunk_coord != current_chunk_coord) {
-		first_update = false;
+	const bool player_changed_chunk = first_update || new_chunk_coord != current_chunk_coord;
+	if (player_changed_chunk) {
 		current_chunk_coord = new_chunk_coord;
 		UtilityFunctions::print(vformat("[ChunkManager] Player position updated -> Chunk Coord: (%d, %d)", new_chunk_coord.x, new_chunk_coord.y));
+	}
 
-		ChunkUpdater::update_chunks_around_player(this, center_pos);
+	if (first_update || chunk_update_timer >= CHUNK_UPDATE_INTERVAL) {
+		first_update = false;
+		chunk_update_timer = 0.0f;
+		ChunkUpdater::update_chunks_around_player(this, center_pos, player_velocity);
 		if (!pending_tasks.is_empty() || !queue_processor.is_queue_empty()) {
 			initial_load_started = true;
 		}

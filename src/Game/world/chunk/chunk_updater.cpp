@@ -4,6 +4,7 @@
 #include <godot_cpp/classes/worker_thread_pool.hpp>
 #include <godot_cpp/templates/hash_set.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 #include <algorithm>
 #include <cmath>
 #include <chrono>
@@ -11,12 +12,20 @@
 
 using namespace godot;
 
-void ChunkUpdater::update_chunks_around_player(ChunkManager *manager, const Vector3 &center_pos) {
+void ChunkUpdater::update_chunks_around_player(
+    ChunkManager *manager,
+    const Vector3 &center_pos,
+    const Vector3 &player_velocity
+) {
     auto start_time = std::chrono::high_resolution_clock::now();
 
     if (!manager) return;
 
     float chunk_size = manager->get_chunk_size();
+    if (chunk_size <= 0.0f) {
+        UtilityFunctions::printerr("[ChunkManager] Cannot update chunks with a non-positive chunk size.");
+        return;
+    }
     int render_distance = manager->get_render_distance();
 
     Vector2i player_coord = Vector2i(
@@ -28,6 +37,26 @@ void ChunkUpdater::update_chunks_around_player(ChunkManager *manager, const Vect
     for (int x = -render_distance; x <= render_distance; ++x) {
         for (int z = -render_distance; z <= render_distance; ++z) {
             required_chunks.insert(player_coord + Vector2i(x, z));
+        }
+    }
+
+    Vector2 normalized_velocity(player_velocity.x, player_velocity.z);
+    if (normalized_velocity.length_squared() > 0.01f) {
+        normalized_velocity = normalized_velocity.normalized();
+        const Vector2 lateral(-normalized_velocity.y, normalized_velocity.x);
+        constexpr int LOOKAHEAD_CHUNKS = 3;
+        for (int step = 1; step <= LOOKAHEAD_CHUNKS; ++step) {
+            const Vector2i forward_offset(
+                static_cast<int>(std::round(normalized_velocity.x * step)),
+                static_cast<int>(std::round(normalized_velocity.y * step))
+            );
+            const Vector2i side_offset(
+                static_cast<int>(std::round(lateral.x)),
+                static_cast<int>(std::round(lateral.y))
+            );
+            required_chunks.insert(player_coord + forward_offset);
+            required_chunks.insert(player_coord + forward_offset + side_offset);
+            required_chunks.insert(player_coord + forward_offset - side_offset);
         }
     }
 
@@ -50,7 +79,19 @@ void ChunkUpdater::update_chunks_around_player(ChunkManager *manager, const Vect
     for (const Vector2i &coord : required_chunks) {
         ordered_chunks.push_back(coord);
     }
-    std::sort(ordered_chunks.begin(), ordered_chunks.end(), [&player_coord](const Vector2i &a, const Vector2i &b) {
+    std::sort(ordered_chunks.begin(), ordered_chunks.end(), [&player_coord, &normalized_velocity](const Vector2i &a, const Vector2i &b) {
+        auto loading_priority = [&player_coord, &normalized_velocity](const Vector2i &coord) {
+            const float dx = static_cast<float>(coord.x - player_coord.x);
+            const float dz = static_cast<float>(coord.y - player_coord.y);
+            const float distance_squared = dx * dx + dz * dz;
+            const float forward_distance = std::max(0.0f, dx * normalized_velocity.x + dz * normalized_velocity.y);
+            return distance_squared - 2.5f * forward_distance;
+        };
+        const float priority_a = loading_priority(a);
+        const float priority_b = loading_priority(b);
+        if (priority_a != priority_b) {
+            return priority_a < priority_b;
+        }
         const int distance_a = (a.x - player_coord.x) * (a.x - player_coord.x) +
             (a.y - player_coord.y) * (a.y - player_coord.y);
         const int distance_b = (b.x - player_coord.x) * (b.x - player_coord.x) +
@@ -108,7 +149,7 @@ void ChunkUpdater::load_chunk(ChunkManager *manager, const Vector2i &coord) {
 
     int64_t task_id = WorkerThreadPool::get_singleton()->add_task(
         Callable(manager, "_async_load_task").bind(ptr_val),
-        false
+        true
     );
 
     if (task_id < 0) {
