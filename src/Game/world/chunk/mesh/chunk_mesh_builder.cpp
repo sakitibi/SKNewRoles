@@ -1,4 +1,5 @@
 #include "chunk_mesh_builder.h"
+#include "chunk_native_mesh_builder.h"
 
 #include "../builders/chunk_biome_parser.h"
 #include "../builders/chunk_data_parser.h"
@@ -47,44 +48,20 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_cpu(
     uint8_t loaded_neighbor_mask,
     bool include_collision
 ) {
-    auto start_time = std::chrono::steady_clock::now();
-
-    StairCoordSet local_neighbor_stairs;
-    if (world_stair_blocks && stair_mutex) {
-        const int min_x = chunk_origin.x - 1;
-        const int max_x = chunk_origin.x + chunk_size;
-        const int min_z = chunk_origin.z - 1;
-        const int max_z = chunk_origin.z + chunk_size;
-
-        std::lock_guard<std::mutex> lock(*stair_mutex);
-        local_neighbor_stairs.reserve(world_stair_blocks->size() / 4 + 16);
-        for (const Vector3i &w_pos : *world_stair_blocks) {
-            if (w_pos.x < min_x || w_pos.x > max_x) continue;
-            if (w_pos.z < min_z || w_pos.z > max_z) continue;
-
-            local_neighbor_stairs.emplace(
-                w_pos.x - chunk_origin.x,
-                w_pos.y - chunk_origin.y,
-                w_pos.z - chunk_origin.z
-            );
-        }
-    }
-
-    PureChunkData result = ChunkMeshBuilderNew::build_chunk_data_async(
+    int64_t duration_ms = 0;
+    PureChunkData result = ChunkNativeMeshBuilder::build_chunk_data_native(
         categorized_positions,
-        local_neighbor_stairs,
         chunk_origin,
         chunk_size,
+        world_stair_blocks,
+        stair_mutex,
         neighbor_opaque_positions,
         loaded_neighbor_mask,
-        include_collision
+        include_collision,
+        &duration_ms
     );
 
-    auto end_time = std::chrono::steady_clock::now();
-    auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-
     UtilityFunctions::print(vformat("Chunk build time: %d ms", (int)duration_ms));
-
     return result;
 }
 

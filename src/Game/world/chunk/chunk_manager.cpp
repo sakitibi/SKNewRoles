@@ -1,5 +1,5 @@
 #include "chunk_manager.h"
-#include "chunk_loader.h"
+#include "loader/chunk_loader.h"
 #include "chunk_veritier.h"
 #include "chunk_spawner.h"
 #include "chunk_block_editor.h"

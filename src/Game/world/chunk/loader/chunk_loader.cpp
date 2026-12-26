@@ -1,8 +1,8 @@
 #include "chunk_loader.h"
 #include "chunk_loader_gpu.h"
-#include "builders/chunk_node_applier.h"
-#include "chunk_collision_builder.h"
-#include "../nbt/mca_parser.h"
+#include "../builders/chunk_node_applier.h"
+#include "../chunk_collision_builder.h"
+#include "../../nbt/mca_parser.h"
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <chrono>
 #include <cmath>

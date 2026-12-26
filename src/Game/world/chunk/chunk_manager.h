@@ -12,7 +12,7 @@
 #include <mutex>
 #include <utility>
 
-#include "chunk_loader.h"
+#include "loader/chunk_loader.h"
 #include "chunk_queue_processor.h"
 
 namespace godot {

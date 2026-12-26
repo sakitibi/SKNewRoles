@@ -1,5 +1,5 @@
 #include "chunk_queue_processor.h"
-#include "chunk_loader.h"
+#include "loader/chunk_loader.h"
 #include <godot_cpp/variant/utility_functions.hpp>
 
 using namespace godot;

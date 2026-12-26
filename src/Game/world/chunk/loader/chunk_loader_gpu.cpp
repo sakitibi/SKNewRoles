@@ -1,6 +1,6 @@
 #include "chunk_loader_gpu.h"
-#include "builders/gpu/chunk_gpu_compute_helper.h"
-#include "../nbt/mca_parser.h"
+#include "../builders/gpu/chunk_gpu_compute_helper.h"
+#include "../../nbt/mca_parser.h"
 #include <godot_cpp/variant/dictionary.hpp>
 #include <cmath>
 
