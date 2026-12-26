@@ -61,7 +61,7 @@ jobs:
           fi
 
       - name: Build
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build --config Release --parallel 5
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
