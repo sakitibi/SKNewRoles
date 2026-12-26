@@ -7,11 +7,14 @@
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector3i.hpp>
 #include <cstdint>
+#include <unordered_set>
 #include <memory>
 #include <mutex>
 #include <vector>
 
 namespace godot {
+    using StairCoordSet = std::unordered_set<Vector3i, Vector3iHash>;
+
     class ChunkNativeMeshBuilder {
         public:
             static StairCoordSet collect_local_neighbor_stairs(
