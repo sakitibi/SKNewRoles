@@ -14,6 +14,7 @@
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/worker_thread_pool.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <cmath>
 #include <utility>
 
 using namespace godot;
@@ -327,14 +328,17 @@ bool ChunkManager::has_block_at(const Vector3i &block_pos) const {
     }
 
     const HashMap<String, Vector<Vector3>> &block_map = chunk_block_data_map[chunk_coord];
+    const int local_x = block_pos.x - static_cast<int>(std::round(cx * chunk_size));
+    const int local_y = block_pos.y - static_cast<int>(std::round(base_y_position));
+    const int local_z = block_pos.z - static_cast<int>(std::round(cz * chunk_size));
 
     for (const KeyValue<String, Vector<Vector3>> &kv : block_map) {
         const Vector<Vector3> &positions = kv.value;
         for (int i = 0; i < positions.size(); ++i) {
             const Vector3 &p = positions[i];
-            if (static_cast<int>(std::floor(p.x)) == block_pos.x &&
-                static_cast<int>(std::floor(p.y)) == block_pos.y &&
-                static_cast<int>(std::floor(p.z)) == block_pos.z) {
+            if (static_cast<int>(std::round(p.x)) == local_x &&
+                static_cast<int>(std::round(p.y)) == local_y &&
+                static_cast<int>(std::round(p.z)) == local_z) {
                 return true;
             }
         }

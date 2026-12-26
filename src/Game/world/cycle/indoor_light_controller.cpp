@@ -19,16 +19,17 @@ namespace {
 		}
 
 		const float chunk_size = chunk_manager->get_chunk_size();
+		const int chunk_origin_y = static_cast<int>(std::round(chunk_manager->get_base_y_position()));
 		const auto &chunk_data_map = chunk_manager->get_chunk_block_data_map();
 		for (const KeyValue<Vector2i, HashMap<String, Vector<Vector3>>> &chunk : chunk_data_map) {
-			const float chunk_origin_x = chunk.key.x * chunk_size;
-			const float chunk_origin_z = chunk.key.y * chunk_size;
+			const int chunk_origin_x = static_cast<int>(std::round(chunk.key.x * chunk_size));
+			const int chunk_origin_z = static_cast<int>(std::round(chunk.key.y * chunk_size));
 			for (const KeyValue<String, Vector<Vector3>> &block_type : chunk.value) {
 				for (const Vector3 &position : block_type.value) {
 					opaque_blocks.emplace(
-						static_cast<int>(std::floor(chunk_origin_x + position.x)),
-						static_cast<int>(std::floor(position.y)),
-						static_cast<int>(std::floor(chunk_origin_z + position.z))
+						chunk_origin_x + static_cast<int>(std::round(position.x)),
+						chunk_origin_y + static_cast<int>(std::round(position.y)),
+						chunk_origin_z + static_cast<int>(std::round(position.z))
 					);
 				}
 			}
