@@ -55,6 +55,10 @@ void IndoorLightController::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_decay_per_step"), &IndoorLightController::get_decay_per_step);
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "decay_per_step", PROPERTY_HINT_RANGE, "1,15,1"), "set_decay_per_step", "get_decay_per_step");
 
+	ClassDB::bind_method(D_METHOD("set_debug_logs_enabled", "enabled"), &IndoorLightController::set_debug_logs_enabled);
+	ClassDB::bind_method(D_METHOD("is_debug_logs_enabled"), &IndoorLightController::is_debug_logs_enabled);
+	ClassDB::bind_method(D_METHOD("log_ceiling_light_at_world_pos", "world_pos"), &IndoorLightController::log_ceiling_light_at_world_pos);
+
 	ClassDB::bind_method(D_METHOD("set_night_ambient_factor", "factor"), &IndoorLightController::set_night_ambient_factor);
 	ClassDB::bind_method(D_METHOD("get_night_ambient_factor"), &IndoorLightController::get_night_ambient_factor);
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "night_ambient_factor", PROPERTY_HINT_RANGE, "0.0,1.0,0.01"), "set_night_ambient_factor", "get_night_ambient_factor");
@@ -113,6 +117,40 @@ float IndoorLightController::_get_time_of_day_factor() const {
 		float to_day = (progress > 0.8f) ? std::clamp((progress - 0.8f) / 0.2f, 0.0f, 1.0f) : 0.0f;
 		return _night_ambient_factor + (1.0f - _night_ambient_factor) * to_day;
 	}
+}
+
+void IndoorLightController::set_debug_logs_enabled(bool enabled) {
+	_enable_debug_logs = enabled;
+}
+
+bool IndoorLightController::is_debug_logs_enabled() const {
+	return _enable_debug_logs;
+}
+
+void IndoorLightController::log_ceiling_light_at_world_pos(const Vector3 &world_pos) const {
+	const Vector3i below_pos = _world_to_block(world_pos);
+	const Vector3i ceiling_pos = below_pos + Vector3i(0, 1, 0);
+
+	const int below_sky = _grid.get_skylight_level(below_pos);
+	const int below_lvl = get_light_level_at_block_pos(below_pos);
+	const bool below_opaque = _is_block_opaque(below_pos);
+
+	const int ceil_sky = _grid.get_skylight_level(ceiling_pos);
+	const int ceil_lvl = get_light_level_at_block_pos(ceiling_pos);
+	const bool ceil_opaque = _is_block_opaque(ceiling_pos);
+
+	UtilityFunctions::print(vformat(
+		"[CeilingLightCheck] world=%s | below=%s (sky=%d, lvl=%d, opaque=%s) | above/ceiling=%s (sky=%d, lvl=%d, opaque=%s)",
+		world_pos,
+		below_pos,
+		below_sky,
+		below_lvl,
+		below_opaque ? "true" : "false",
+		ceiling_pos,
+		ceil_sky,
+		ceil_lvl,
+		ceil_opaque ? "true" : "false"
+	));
 }
 
 void IndoorLightController::debug_log_at_world_pos(const Vector3 &world_pos) const {

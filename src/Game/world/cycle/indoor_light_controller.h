@@ -20,7 +20,7 @@ namespace godot {
 			NodePath _day_night_manager_path;
 			float _voxel_size = 1.0f;
 			float _night_ambient_factor = 0.15f;
-			bool _enable_debug_logs = false;
+			bool _enable_debug_logs = true;
 			mutable bool _warned_missing_cm = false;
 
 			ChunkManager *_resolve_chunk_manager() const;
@@ -46,6 +46,10 @@ namespace godot {
 
 			void set_voxel_size(float size);
 			float get_voxel_size() const;
+
+			void set_debug_logs_enabled(bool enabled);
+			bool is_debug_logs_enabled() const;
+			void log_ceiling_light_at_world_pos(const Vector3 &world_pos) const;
 
 			void set_decay_per_step(int decay);
 			int get_decay_per_step() const;

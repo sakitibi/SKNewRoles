@@ -15,6 +15,20 @@
 
 using namespace godot;
 
+namespace {
+    void log_ceiling_light_for_player(Node *light_controller, Node3D *player) {
+        if (light_controller == nullptr || player == nullptr) {
+            return;
+        }
+        if (light_controller->has_method("set_debug_logs_enabled")) {
+            light_controller->call("set_debug_logs_enabled", true);
+        }
+        if (light_controller->has_method("log_ceiling_light_at_world_pos")) {
+            light_controller->call("log_ceiling_light_at_world_pos", player->get_global_position());
+        }
+    }
+}
+
 void ChunkManager::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_chunk_size"), &ChunkManager::get_chunk_size);
     ClassDB::bind_method(D_METHOD("set_chunk_size", "p_size"), &ChunkManager::set_chunk_size);
@@ -172,6 +186,7 @@ void ChunkManager::_check_and_complete_initial_load() {
         initial_load_complete = true;
         call_deferred("verity_initial_collisions");
         _flush_indoor_skylight(true);
+        log_ceiling_light_for_player(indoor_light_controller, find_local_player());
         UtilityFunctions::print("[ChunkManager] All pending chunk tasks finished and applied.");
     }
 }
@@ -250,6 +265,7 @@ void ChunkManager::_process(double delta) {
     if (player_changed_chunk) {
         current_chunk_coord = new_chunk_coord;
         UtilityFunctions::print(vformat("[ChunkManager] Player position updated -> Chunk Coord: (%d, %d)", new_chunk_coord.x, new_chunk_coord.y));
+        log_ceiling_light_for_player(indoor_light_controller, player);
     }
 
     if (first_update || chunk_update_timer >= CHUNK_UPDATE_INTERVAL) {
