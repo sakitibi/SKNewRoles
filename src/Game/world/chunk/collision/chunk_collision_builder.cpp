@@ -1,5 +1,7 @@
 #include "chunk_collision_builder.h"
 #include "block_collision_shape.h"
+#include <godot_cpp/variant/utility_functions.hpp>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <string>
@@ -30,6 +32,8 @@ namespace {
 PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
     const HashMap<String, Vector<Vector3>> &categorized_positions
 ) {
+    const auto start_time = std::chrono::high_resolution_clock::now();
+
     struct PlacedBlock {
         Vector3 pos;
         BlockShapeKind shape;
@@ -98,6 +102,15 @@ PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
             native_collision_faces.size() * sizeof(Vector3)
         );
     }
+
+    const auto end_time = std::chrono::high_resolution_clock::now();
+    const auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
+    UtilityFunctions::print(vformat(
+        "[ChunkCollisionBuilder] build_collision_faces time: %d ms (blocks: %d, vertices: %d)",
+        static_cast<int>(duration_ms),
+        static_cast<int>(all_blocks.size()),
+        static_cast<int>(native_collision_faces.size())
+    ));
 
     return collision_faces;
 }
