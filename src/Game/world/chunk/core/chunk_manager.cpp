@@ -1,10 +1,10 @@
 #include "chunk_manager.h"
-#include "collision/chunk_veritier.h"
-#include "edit/chunk_spawner.h"
-#include "edit/chunk_block_editor.h"
+#include "../collision/chunk_veritier.h"
+#include "../edit/chunk_spawner.h"
+#include "../edit/chunk_block_editor.h"
 #include "player_finder.h"
 #include "chunk_updater.h"
-#include "query/chunk_biome_query.h"
+#include "../query/chunk_biome_query.h"
 #include "../../../../Blocks/block_mesh_cache.h"
 
 #include <godot_cpp/core/object.hpp>
