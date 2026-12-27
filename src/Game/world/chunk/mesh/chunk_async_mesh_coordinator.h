@@ -1,6 +1,6 @@
 #pragma once
 
-#include "chunk_block_editor.h"
+#include "../edit/chunk_block_editor.h"
 #include "chunk_mesh_builder.h"
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
