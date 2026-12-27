@@ -1,5 +1,5 @@
 #include "chunk_range_replacer.h"
-#include "chunk_biome_query.h"
+#include "../query/chunk_biome_query.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

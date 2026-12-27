@@ -6,6 +6,7 @@
 #include <godot_cpp/variant/string.hpp>
 #include <cstdint>
 #include <queue>
+#include <vector>
 #include "loader/chunk_loader_types.h"
 
 namespace godot {
@@ -24,9 +25,11 @@ namespace godot {
 
             void process_queue(
                 Node3D *parent_node,
+                float chunk_size,
                 HashMap<Vector2i, Node3D *> &loaded_chunks,
                 HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
-                HashMap<Vector2i, int64_t> &pending_tasks
+                HashMap<Vector2i, int64_t> &pending_tasks,
+                std::vector<Vector2i> *out_processed_coords = nullptr
             );
 
             void set_max_chunks_per_frame(uint32_t max_chunks) { max_chunks_per_frame = max_chunks; }

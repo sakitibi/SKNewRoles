@@ -8,13 +8,18 @@
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/vector3.hpp>
-#include <cmath>
+#include <cstdint>
 #include <memory>
 #include <mutex>
-#include <utility>
+#include <vector>
 
 #include "loader/chunk_loader.h"
 #include "chunk_queue_processor.h"
+#include "chunk_light_sync.h"
+#include "chunk_async_mesh_coordinator.h"
+#include "chunk_block_query.h"
+#include "chunk_override_store.h"
+#include "chunk_async_load_pipeline.h"
 
 namespace godot {
     class ChunkManager : public Node3D {
@@ -54,6 +59,8 @@ namespace godot {
             std::shared_ptr<std::mutex> stair_mutex =
                 std::make_shared<std::mutex>();
 
+            HashMap<Vector2i, HashMap<Vector3, String>> persistent_block_overrides;
+
             Node3D *find_local_player();
             void _safe_preload_block_meshes();
             void _check_and_complete_initial_load();
@@ -63,16 +70,7 @@ namespace godot {
             void _mark_skylight_dirty_chunk(const Vector2i &coord);
             void _flush_indoor_skylight(bool force_full_rebuild = false);
             void _request_async_mesh_rebuild(const Vector2i &coord);
-
-            HashMap<Vector2i, HashMap<Vector3, String>> persistent_block_overrides;
             void _apply_persistent_overrides_to_chunk(const Vector2i &coord);
-
-            inline std::pair<int, int> calculate_native_chunk_coord(float x, float z, float size) const {
-                return {
-                    static_cast<int>(std::floor(x / size)),
-                    static_cast<int>(std::floor(z / size))
-                };
-            }
 
         protected:
             static void _bind_methods();

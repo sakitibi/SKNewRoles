@@ -1,6 +1,6 @@
 #include "chunk_mesh_builder_new.h"
 #include "chunk_mesh_processor.h"
-#include "../chunk_collision_builder.h"
+#include "../collision/chunk_collision_builder.h"
 #include <unordered_map>
 #include <vector>
 #include <string>

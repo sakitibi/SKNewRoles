@@ -59,21 +59,26 @@ set(SOURCES
     src/Blocks/block_registry.cpp
     src/Blocks/block_mesh_cache.cpp
     src/Game/world/cube_mesh_utils.cpp
-    src/Game/world/chunk/chunk_block_editor.cpp
-    src/Game/world/chunk/chunk_manager.cpp
-    src/Game/world/chunk/chunk_queue_processor.cpp
-    src/Game/world/chunk/chunk_updater.cpp
-    src/Game/world/chunk/block_collision_shape.cpp
-    src/Game/world/chunk/chunk_collision_builder.cpp
-    src/Game/world/chunk/chunk_spawner.cpp
-    src/Game/world/chunk/chunk_veritier.cpp
-    src/Game/world/chunk/player_finder.cpp
-    src/Game/world/chunk/chunk_biome_query.cpp
-    src/Game/world/chunk/chunk_range_replacer.cpp
-    src/Game/world/chunk/chunk_neighbor_collector.cpp
-    src/Game/world/chunk/chunk_stair_sync.cpp
+    src/Game/world/chunk/core/chunk_manager.cpp
+    src/Game/world/chunk/core/chunk_queue_processor.cpp
+    src/Game/world/chunk/core/chunk_updater.cpp
+    src/Game/world/chunk/core/player_finder.cpp
+    src/Game/world/chunk/edit/chunk_block_editor.cpp
+    src/Game/world/chunk/edit/chunk_override_store.cpp
+    src/Game/world/chunk/edit/chunk_range_replacer.cpp
+    src/Game/world/chunk/edit/chunk_spawner.cpp
+    src/Game/world/chunk/edit/chunk_stair_sync.cpp
+    src/Game/world/chunk/mesh/chunk_async_mesh_coordinator.cpp
+    src/Game/world/chunk/mesh/chunk_neighbor_collector.cpp
+    src/Game/world/chunk/collision/block_collision_shape.cpp
+    src/Game/world/chunk/collision/chunk_collision_builder.cpp
+    src/Game/world/chunk/collision/chunk_veritier.cpp
+    src/Game/world/chunk/lighting/chunk_light_sync.cpp
+    src/Game/world/chunk/query/chunk_biome_query.cpp
+    src/Game/world/chunk/query/chunk_block_query.cpp
     src/Game/world/chunk/loader/chunk_loader.cpp
     src/Game/world/chunk/loader/chunk_loader_gpu.cpp
+    src/Game/world/chunk/loader/chunk_async_load_pipeline.cpp
     src/Game/world/chunk/mesh/chunk_mesh_builder.cpp
     src/Game/world/chunk/mesh/chunk_mesh_rebuilder.cpp
     src/Game/world/chunk/mesh/chunk_native_mesh_builder.cpp

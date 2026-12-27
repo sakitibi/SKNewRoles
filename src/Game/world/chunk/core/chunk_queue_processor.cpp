@@ -1,6 +1,8 @@
 #include "chunk_queue_processor.h"
-#include "loader/chunk_loader.h"
+#include "../loader/chunk_loader.h"
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <utility>
+#include <vector>
 
 using namespace godot;
 
@@ -30,11 +32,14 @@ size_t ChunkQueueProcessor::get_queue_size() const {
 
 void ChunkQueueProcessor::process_queue(
 	Node3D *parent_node,
+	float chunk_size,
 	HashMap<Vector2i, Node3D *> &loaded_chunks,
 	HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
-	HashMap<Vector2i, int64_t> &pending_tasks
+	HashMap<Vector2i, int64_t> &pending_tasks,
+	std::vector<Vector2i> *out_processed_coords
 ) {
 	if (!parent_node) return;
+	(void)chunk_size;
 
 	uint32_t processed_count = 0;
 
@@ -51,6 +56,9 @@ void ChunkQueueProcessor::process_queue(
 		if (loaded_chunks.has(coord) && loaded_chunks[coord]) {
 			ChunkLoader::apply_chunk_mesh_to_node(loaded_chunks[coord], data->built_data);
 			chunk_block_data_map[coord] = std::move(data->categorized_positions);
+			if (out_processed_coords != nullptr) {
+				out_processed_coords->push_back(coord);
+			}
 		}
 
 		pending_tasks.erase(coord);

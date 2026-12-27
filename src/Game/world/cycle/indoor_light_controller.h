@@ -1,7 +1,7 @@
 #pragma once
 
 #include "./skylight/skylight_grid.h"
-#include "../chunk/chunk_manager.h"
+#include "../chunk/core/chunk_manager.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/core/class_db.hpp>

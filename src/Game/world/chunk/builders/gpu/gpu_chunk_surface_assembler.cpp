@@ -1,7 +1,7 @@
 #include "gpu_chunk_surface_assembler.h"
 #include "../block_surface_emitter.h"
 #include "../surface_quad_appender.h"
-#include "../../chunk_collision_builder.h"
+#include "../../collision/chunk_collision_builder.h"
 #include "../../../../../Blocks/block_mesh_cache.h"
 #include "../../../../../Blocks/block_registry.h"
 

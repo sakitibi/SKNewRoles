@@ -1,5 +1,5 @@
 #include "indoor_light_controller.h"
-#include "../chunk/chunk_manager.h"
+#include "../chunk/core/chunk_manager.h"
 #include "../chunk/mesh/chunk_mesh_types.h"
 
 #include <algorithm>

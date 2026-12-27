@@ -4,7 +4,7 @@
 #include "stair_mesh_builder.h"
 #include "chunk_mesh_processor.h"
 #include "native_surface_layout.h"
-#include "../block_collision_shape.h"
+#include "../collision/block_collision_shape.h"
 #include "../../../../Blocks/block_mesh_cache.h"
 
 using namespace godot;
