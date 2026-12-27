@@ -9,6 +9,28 @@ using namespace godot;
 
 namespace {
     constexpr uint64_t MAX_SKYLIGHT_CELLS = 262144u;
+
+    void expand_bounds_only(
+        const Vector3i &p,
+        bool &has_any_block,
+        int &min_x, int &max_x,
+        int &min_y, int &max_y,
+        int &min_z, int &max_z
+    ) {
+        if (!has_any_block) {
+            min_x = max_x = p.x;
+            min_y = max_y = p.y;
+            min_z = max_z = p.z;
+            has_any_block = true;
+        } else {
+            min_x = std::min(min_x, p.x);
+            max_x = std::max(max_x, p.x);
+            min_y = std::min(min_y, p.y);
+            max_y = std::max(max_y, p.y);
+            min_z = std::min(min_z, p.z);
+            max_z = std::max(max_z, p.z);
+        }
+    }
 }
 
 PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
@@ -32,19 +54,7 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
 
     auto include_point = [&](const Vector3i &p) {
         opaque_set.insert(p);
-        if (!has_any_block) {
-            min_x = max_x = p.x;
-            min_y = max_y = p.y;
-            min_z = max_z = p.z;
-            has_any_block = true;
-        } else {
-            min_x = std::min(min_x, p.x);
-            max_x = std::max(max_x, p.x);
-            min_y = std::min(min_y, p.y);
-            max_y = std::max(max_y, p.y);
-            min_z = std::min(min_z, p.z);
-            max_z = std::max(max_z, p.z);
-        }
+        expand_bounds_only(p, has_any_block, min_x, max_x, min_y, max_y, min_z, max_z);
     };
 
     for (uint32_t i = 0; i < flat.total_blocks; ++i) {
@@ -59,19 +69,7 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
         if ((flags & non_opaque_flags) == 0u) {
             include_point(p);
         } else {
-            if (!has_any_block) {
-                min_x = max_x = p.x;
-                min_y = max_y = p.y;
-                min_z = max_z = p.z;
-                has_any_block = true;
-            } else {
-                min_x = std::min(min_x, p.x);
-                max_x = std::max(max_x, p.x);
-                min_y = std::min(min_y, p.y);
-                max_y = std::max(max_y, p.y);
-                min_z = std::min(min_z, p.z);
-                max_z = std::max(max_z, p.z);
-            }
+            expand_bounds_only(p, has_any_block, min_x, max_x, min_y, max_y, min_z, max_z);
         }
     }
     for (const Vector3i &p : extra_opaque_positions) {
@@ -82,12 +80,12 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
     skylight_grid.set_decay_per_step(1);
 
     if (has_any_block) {
-        int b_min_x = min_x;
-        int b_max_x = max_x;
-        int b_min_z = min_z;
-        int b_max_z = max_z;
+        const int b_min_x = min_x;
+        const int b_max_x = max_x;
+        const int b_min_z = min_z;
+        const int b_max_z = max_z;
         int b_min_y = -64;
-        int b_max_y = 320;
+        int b_max_y = std::max(320, max_y + 8);
 
         const uint64_t sx = static_cast<uint64_t>(static_cast<int64_t>(b_max_x) - static_cast<int64_t>(b_min_x) + 1);
         const uint64_t sz = static_cast<uint64_t>(static_cast<int64_t>(b_max_z) - static_cast<int64_t>(b_min_z) + 1);
@@ -97,8 +95,11 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
         const uint64_t current_sy = static_cast<uint64_t>(static_cast<int64_t>(b_max_y) - static_cast<int64_t>(b_min_y) + 1);
         if (current_sy > max_allowed_sy) {
             const int clamped_span_y = static_cast<int>(max_allowed_sy) - 1;
-            b_min_y = std::max(min_y - 2, max_y - clamped_span_y);
             b_max_y = std::min(max_y + 8, b_min_y + clamped_span_y);
+            if (b_max_y < max_y + 2) {
+                b_max_y = max_y + 2;
+                b_min_y = std::max(-64, b_max_y - clamped_span_y);
+            }
         }
 
         skylight_grid.set_bounds(

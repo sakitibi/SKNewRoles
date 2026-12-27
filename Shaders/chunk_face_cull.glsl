@@ -74,13 +74,26 @@ const vec2 FACE_UVS[4] = vec2[4](
     vec2(0.0, 0.0)
 );
 
+const float FACE_SHADE[6] = float[6](
+    0.85, // +X
+    0.85, // -X
+    1.00, // +Y
+    0.65, // -Y
+    0.90, // +Z
+    0.90  // -Z
+);
+
 const uint QUAD_TRIS[6] = uint[6](0u, 2u, 1u, 0u, 3u, 2u);
 
 bool is_neighbor_occupying(ivec3 target_pos) {
+    if (pc.occupancy_capacity == 0u) {
+        return false;
+    }
+    uint mask = pc.occupancy_capacity - 1u;
     uint hash = uint(target_pos.x) * 73856093u ^
                 uint(target_pos.y) * 19349663u ^
                 uint(target_pos.z) * 83492791u;
-    uint slot = hash & (pc.occupancy_capacity - 1u);
+    uint slot = hash & mask;
     for (uint probe = 0u; probe < pc.occupancy_capacity; ++probe) {
         ivec4 cell = occupancy.cells[slot];
         if (cell.w == 0) {
@@ -89,7 +102,7 @@ bool is_neighbor_occupying(ivec3 target_pos) {
         if (all(equal(cell.xyz, target_pos))) {
             return true;
         }
-        slot = (slot + 1u) & (pc.occupancy_capacity - 1u);
+        slot = (slot + 1u) & mask;
     }
     return false;
 }
@@ -133,6 +146,9 @@ void main() {
         return;
     }
 
+    float sky_light = clamp(in_skylight.values[idx], 0.0, 1.0);
+    float base_shaded = mix(0.15, 1.0, sky_light);
+
     for (int f = 0; f < 6; ++f) {
         ivec3 n_pos = base_pos + FACE_NORMALS[f];
         if (is_neighbor_occupying(n_pos)) {
@@ -142,11 +158,7 @@ void main() {
         uint v_base = atomicAdd(counters.vertex_count, 4u);
         uint i_base = atomicAdd(counters.index_count, 6u);
 
-        float sky_light = 1.0;
-        if (idx < pc.total_blocks) {
-            sky_light = clamp(in_skylight.values[idx], 0.0, 1.0);
-        }
-        float shaded = mix(0.15, 1.0, sky_light);
+        float shaded = clamp(base_shaded * FACE_SHADE[f], 0.0, 1.0);
         vec4 v_color = vec4(shaded, shaded, shaded, 1.0);
 
         vec3 nrm = vec3(FACE_NORMALS[f]);
