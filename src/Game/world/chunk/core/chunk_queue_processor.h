@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <queue>
 #include <vector>
-#include "loader/chunk_loader_types.h"
+#include "../loader/chunk_loader_types.h"
 
 namespace godot {
     class ChunkQueueProcessor {
