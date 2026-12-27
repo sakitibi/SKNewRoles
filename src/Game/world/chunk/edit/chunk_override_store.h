@@ -1,7 +1,7 @@
 #pragma once
 
 #include "chunk_range_replacer.h"
-#include "chunk_light_sync.h"
+#include "../lighting/chunk_light_sync.h"
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
