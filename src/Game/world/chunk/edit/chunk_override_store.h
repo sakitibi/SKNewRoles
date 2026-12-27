@@ -1,6 +1,6 @@
 #pragma once
 
-#include "edit/chunk_range_replacer.h"
+#include "chunk_range_replacer.h"
 #include "chunk_light_sync.h"
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>

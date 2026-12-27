@@ -13,13 +13,13 @@
 #include <mutex>
 #include <vector>
 
-#include "../loader/chunk_loader.h"
 #include "chunk_queue_processor.h"
-#include "lighting/chunk_light_sync.h"
-#include "mesh/chunk_async_mesh_coordinator.h"
-#include "query/chunk_block_query.h"
-#include "edit/chunk_override_store.h"
-#include "loader/chunk_async_load_pipeline.h"
+#include "../lighting/chunk_light_sync.h"
+#include "../mesh/chunk_async_mesh_coordinator.h"
+#include "../query/chunk_block_query.h"
+#include "../edit/chunk_override_store.h"
+#include "../loader/chunk_loader.h"
+#include "../loader/chunk_async_load_pipeline.h"
 
 namespace godot {
     class ChunkManager : public Node3D {

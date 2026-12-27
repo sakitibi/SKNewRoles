@@ -1,12 +1,13 @@
 #pragma once
 
 #include <godot_cpp/templates/hash_map.hpp>
+#include <godot_cpp/templates/vector.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
-#include "mesh/chunk_mesh_builder.h"
 #include <memory>
 #include <mutex>
+#include "../mesh/chunk_mesh_types.h"
 
 namespace godot {
     class ChunkStairSync {
