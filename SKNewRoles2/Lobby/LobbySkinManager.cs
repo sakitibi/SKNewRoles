@@ -23,13 +23,13 @@ namespace SKNewRoles2.Lobby
             if (playerInstance == null || !GodotObject.IsInstanceValid(playerInstance))
             {
                 GD.PrintErr("[LobbySkinManager] Error: playerInstance is null or invalid.");
-                return new(DefaultPresets);
+                return DefaultPresets;
             }
 
             ConfigFile config = new();
             Error err = config.Load("user://player_skin.cfg");
             
-            Dictionary<string, string> equippedPresets = new(DefaultPresets);
+            Dictionary<string, string> equippedPresets = DefaultPresets;
 
             if (err == Error.Ok)
             {
@@ -97,8 +97,8 @@ namespace SKNewRoles2.Lobby
                 GD.Print("[LobbySkinManager] Initializing SkinPainter and applying presets...");
                 painter.Call("initialize", playerInstance);
 
-                var godotDict = new Godot.Collections.Dictionary<string, string>();
-                foreach (var kvp in skinPresets)
+                Godot.Collections.Dictionary<string, string> godotDict = [];
+                foreach (KeyValuePair<string, string> kvp in skinPresets)
                 {
                     godotDict[kvp.Key] = kvp.Value;
                     GD.Print($"[LobbySkinManager] Preset mapping -> Part: {kvp.Key}, Preset: {kvp.Value}");

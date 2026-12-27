@@ -120,9 +120,10 @@ void SkinPainter::setup_part(Node3D *root, const String &node_path) {
     Vector2 box_size;
     get_part_spec(part_name, res, box_size);
 
-    Ref<Image> image = Image::create_empty(res.x, res.y, false, Image::FORMAT_RGBA8);
+    Ref<Image> image = Image::create_empty(res.x, res.y, true, Image::FORMAT_RGBA8);
     if (image.is_valid()) {
         image->fill(Color(1, 1, 1, 1));
+        image->generate_mipmaps();
     }
 
     Ref<ImageTexture> dyn_texture = ImageTexture::create_from_image(image);
@@ -175,7 +176,10 @@ bool SkinPainter::apply_preset_to_part(const String &part_name, const String &re
         return false;
     }
 
-    Ref<Image> loaded_image = texture->get_image();
+    Ref<Image> src_image = texture->get_image();
+    if (!src_image.is_valid()) return false;
+
+    Ref<Image> loaded_image = src_image->duplicate();
     if (!loaded_image.is_valid()) return false;
 
     if (loaded_image->get_format() != Image::FORMAT_RGBA8) {
@@ -190,10 +194,18 @@ bool SkinPainter::apply_preset_to_part(const String &part_name, const String &re
         loaded_image->resize(target_res.x, target_res.y, Image::INTERPOLATE_NEAREST);
     }
 
+    if (!loaded_image->has_mipmaps()) {
+        loaded_image->generate_mipmaps();
+    }
+
     part_images[part_name] = loaded_image;
 
     Ref<ImageTexture> existing_tex = part_textures[part_name];
-    if (existing_tex.is_valid() && existing_tex->get_width() == loaded_image->get_width() && existing_tex->get_height() == loaded_image->get_height() && existing_tex->get_format() == loaded_image->get_format()) {
+    if (existing_tex.is_valid() &&
+        existing_tex->get_width() == loaded_image->get_width() &&
+        existing_tex->get_height() == loaded_image->get_height() &&
+        existing_tex->get_format() == loaded_image->get_format() &&
+        existing_tex->has_mipmaps() == loaded_image->has_mipmaps()) {
         existing_tex->update(loaded_image);
     } else {
         Ref<ImageTexture> new_texture = ImageTexture::create_from_image(loaded_image);
