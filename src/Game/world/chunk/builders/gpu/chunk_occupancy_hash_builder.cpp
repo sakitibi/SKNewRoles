@@ -1,5 +1,5 @@
 #include "chunk_occupancy_hash_builder.h"
-#include "../processing/native_block_classifier.h"
+#include "processing/native_block_classifier.h"
 
 #include <limits>
 #include <godot_cpp/variant/packed_int32_array.hpp>
