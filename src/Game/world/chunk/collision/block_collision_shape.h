@@ -5,7 +5,7 @@
 #include <vector>
 
 namespace godot {
-    constexpr enum class BlockShapeKind {
+    enum class BlockShapeKind {
         FullCube,
         BottomSlab,
         TopSlab,
