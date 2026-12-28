@@ -9,6 +9,7 @@
 
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/templates/hash_set.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <cmath>
 #include <vector>
@@ -126,6 +127,36 @@ void ChunkManager::_rebuild_loaded_chunk_meshes() {
     }
 }
 
+void ChunkManager::_rebuild_adjacent_loaded_meshes(const std::vector<Vector2i> &coords) {
+    if (coords.empty() || loaded_chunks.is_empty()) {
+        return;
+    }
+
+    HashSet<Vector2i> newly_processed;
+    for (const Vector2i &c : coords) {
+        newly_processed.insert(c);
+    }
+
+    HashSet<Vector2i> neighbors_to_rebuild;
+    for (const Vector2i &c : coords) {
+        for (int dz = -1; dz <= 1; ++dz) {
+            for (int dx = -1; dx <= 1; ++dx) {
+                if (dx == 0 && dz == 0) {
+                    continue;
+                }
+                const Vector2i n_coord(c.x + dx, c.y + dz);
+                if (!newly_processed.has(n_coord) && loaded_chunks.has(n_coord)) {
+                    neighbors_to_rebuild.insert(n_coord);
+                }
+            }
+        }
+    }
+
+    for (const Vector2i &n_coord : neighbors_to_rebuild) {
+        _request_async_mesh_rebuild(n_coord);
+    }
+}
+
 void ChunkManager::set_indoor_light_controller(Node *p_controller) {
     indoor_light_controller = p_controller;
     if (indoor_light_controller != nullptr) {
@@ -239,6 +270,7 @@ void ChunkManager::_process(double delta) {
             max_height
         );
         _flush_indoor_skylight(false);
+        _rebuild_adjacent_loaded_meshes(processed_coords);
     }
     _check_and_complete_initial_load();
 

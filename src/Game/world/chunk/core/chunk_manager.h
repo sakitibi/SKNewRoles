@@ -67,6 +67,7 @@ namespace godot {
             void _sync_indoor_light_controller();
             void _rebuild_indoor_skylight();
             void _rebuild_loaded_chunk_meshes();
+            void _rebuild_adjacent_loaded_meshes(const std::vector<Vector2i> &coords);
             void _mark_skylight_dirty_chunk(const Vector2i &coord);
             void _flush_indoor_skylight(bool force_full_rebuild = false);
             void _request_async_mesh_rebuild(const Vector2i &coord);
