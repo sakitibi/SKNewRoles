@@ -1,5 +1,5 @@
 #include "chunk_mesh_cpu_builder.h"
-#include "processing/native_block_classifier.h"
+#include "gpu/processing/native_block_classifier.h"
 #include "surfaces/block_surface_emitter.h"
 #include "stairs/stair_coord_hash.h"
 #include "surfaces/native_surface_layout.h"
