@@ -14,9 +14,12 @@
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <limits>
 #include <mutex>
+#include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -60,16 +63,19 @@ namespace {
         PackedByteArray &out_hash,
         uint32_t &out_capacity
     ) {
+        const uint64_t total_entries =
+            static_cast<uint64_t>(flat.total_blocks) + static_cast<uint64_t>(neighbor_opaque_positions.size());
         if (flat.total_blocks == 0 ||
-            flat.total_blocks + neighbor_opaque_positions.size() >
-                static_cast<uint32_t>(std::numeric_limits<int32_t>::max() / 8)) {
+            total_entries > static_cast<uint64_t>(std::numeric_limits<int32_t>::max() / 8)) {
             return false;
         }
 
-        uint32_t capacity = 1;
-        const uint32_t required_capacity =
-            static_cast<uint32_t>(flat.total_blocks + neighbor_opaque_positions.size()) * 2u;
-        while (capacity < required_capacity) {
+        uint32_t capacity = 1u;
+        const uint64_t required_capacity = total_entries * 2u;
+        while (static_cast<uint64_t>(capacity) < required_capacity) {
+            if (capacity > (std::numeric_limits<uint32_t>::max() >> 1u)) {
+                return false;
+            }
             capacity <<= 1u;
         }
 
@@ -106,7 +112,11 @@ namespace {
             );
         }
         for (const Vector3i &pos : neighbor_opaque_positions) {
-            insert_position(pos.x - chunk_origin.x, pos.y - chunk_origin.y, pos.z - chunk_origin.z);
+            insert_position(
+                pos.x - chunk_origin.x,
+                pos.y - chunk_origin.y,
+                pos.z - chunk_origin.z
+            );
         }
 
         out_hash = cells.to_byte_array();
@@ -156,7 +166,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
     const std::shared_ptr<std::mutex> &stair_mutex,
     const std::vector<Vector3i> &neighbor_opaque_positions,
-    uint8_t loaded_neighbor_mask,
+    unsigned int loaded_neighbor_mask,
     PureChunkData &out_result,
     bool include_collision
 ) {
@@ -207,6 +217,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
             stair_mutex,
             effective_chunk_size
         );
+    extra_opaque_positions.reserve(extra_opaque_positions.size() + neighbor_opaque_positions.size());
     extra_opaque_positions.insert(
         extra_opaque_positions.end(),
         neighbor_opaque_positions.begin(),
@@ -223,9 +234,9 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     std::vector<Vector3> normals;
     std::vector<Vector2> uvs;
     std::vector<Color> colors;
-    std::vector<int32_t> indices;
-    std::vector<uint32_t> type_ids;
-    std::vector<uint32_t> face_indices;
+    std::vector<int> indices;
+    std::vector<unsigned int> type_ids;
+    std::vector<unsigned int> face_indices;
 
     if (!ChunkFaceCullDispatcher::dispatch(
             rd,
@@ -261,7 +272,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         &surface_skylight_grid,
         chunk_origin,
         chunk_size,
-        loaded_neighbor_mask,
+        (loaded_neighbor_mask & 0xFFu),
         include_collision
     );
 }

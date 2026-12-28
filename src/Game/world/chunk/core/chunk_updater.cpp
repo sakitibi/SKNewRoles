@@ -145,6 +145,37 @@ void ChunkUpdater::load_chunk(ChunkManager *manager, const Vector2i &coord) {
     load_data->stair_mutex = manager->get_stair_mutex();
     load_data->is_initial_load = !manager->is_initial_load_complete();
 
+    const auto &block_data_map = manager->get_chunk_block_data_map();
+    const int chunk_origin_y = static_cast<int>(std::round(load_data->base_y_position));
+    uint32_t neighbor_mask = 0u;
+    int bit_index = 0;
+
+    for (int dz = -1; dz <= 1; ++dz) {
+        for (int dx = -1; dx <= 1; ++dx) {
+            if (dx == 0 && dz == 0) {
+                continue;
+            }
+            const Vector2i neighbor_coord(coord.x + dx, coord.y + dz);
+            if (block_data_map.has(neighbor_coord)) {
+                neighbor_mask |= (1u << bit_index);
+                const int n_origin_x = static_cast<int>(std::round(neighbor_coord.x * load_data->chunk_size));
+                const int n_origin_z = static_cast<int>(std::round(neighbor_coord.y * load_data->chunk_size));
+                const HashMap<String, Vector<Vector3>> &neighbor_blocks = block_data_map[neighbor_coord];
+                for (const KeyValue<String, Vector<Vector3>> &entry : neighbor_blocks) {
+                    for (const Vector3 &pos : entry.value) {
+                        load_data->neighbor_opaque_positions.emplace_back(
+                            n_origin_x + static_cast<int>(std::round(pos.x)),
+                            chunk_origin_y + static_cast<int>(std::round(pos.y)),
+                            n_origin_z + static_cast<int>(std::round(pos.z))
+                        );
+                    }
+                }
+            }
+            ++bit_index;
+        }
+    }
+    load_data->loaded_neighbor_mask = neighbor_mask;
+
     uint64_t ptr_val = reinterpret_cast<uint64_t>(load_data);
 
     int64_t task_id = WorkerThreadPool::get_singleton()->add_task(

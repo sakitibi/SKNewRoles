@@ -6,10 +6,12 @@
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector3i.hpp>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <unordered_set>
+#include <vector>
 #include "../mesh/chunk_mesh_builder.h"
 
 namespace godot {
@@ -43,6 +45,9 @@ namespace godot {
 
         std::shared_ptr<SharedWorldStairSet> world_stair_blocks;
         std::shared_ptr<std::mutex> stair_mutex;
+
+        std::vector<Vector3i> neighbor_opaque_positions;
+        uint32_t loaded_neighbor_mask = 0u;
 
         PureChunkData built_data;
         bool has_data = false;

@@ -254,10 +254,17 @@ void IndoorLightController::rebuild_skylight() {
 }
 
 int IndoorLightController::get_light_level_at_block_pos(const Vector3i &block_pos) const {
-	int sky_level = _grid.get_skylight_level(block_pos);
-	float tod_factor = (sky_level == SkylightGrid::MAX_LIGHT_LEVEL) ? _get_time_of_day_factor() : 1.0f;
-	float scaled = static_cast<float>(sky_level) * tod_factor;
-	return std::clamp(static_cast<int>(std::lround(scaled)), SkylightGrid::MIN_LIGHT_LEVEL, SkylightGrid::MAX_LIGHT_LEVEL);
+	const int sky_level = _grid.get_skylight_level(block_pos);
+	if (sky_level <= SkylightGrid::MIN_LIGHT_LEVEL) {
+		return SkylightGrid::MIN_LIGHT_LEVEL;
+	}
+	const float tod_factor = _get_time_of_day_factor();
+	const float scaled = static_cast<float>(sky_level) * tod_factor;
+	return std::clamp(
+		static_cast<int>(std::lround(scaled)),
+		SkylightGrid::MIN_LIGHT_LEVEL,
+		SkylightGrid::MAX_LIGHT_LEVEL
+	);
 }
 
 int IndoorLightController::get_light_level_at_world_pos(const Vector3 &world_pos) const {
