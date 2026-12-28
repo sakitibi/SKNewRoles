@@ -5,7 +5,7 @@
 #include "flat_chunk_buffer.h"
 #include "gpu_chunk_skylight_builder.h"
 #include "gpu_chunk_surface_assembler.h"
-#include "../processing/native_block_classifier.h"
+#include "processing/native_block_classifier.h"
 
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
