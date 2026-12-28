@@ -40,8 +40,8 @@ namespace {
 PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
     const HashMap<String, Vector<Vector3>> &categorized_positions
 ) {
-    typedef std::chrono::high_resolution_clock Clock;
-    typedef std::chrono::milliseconds Ms;
+    using Clock =  std::chrono::high_resolution_clock;
+    using Ms = std::chrono::milliseconds;
 
     const auto total_start = Clock::now();
 
