@@ -3,6 +3,7 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <string>
 #include <unordered_set>
@@ -11,112 +12,128 @@
 using namespace godot;
 
 namespace {
-    struct CollisionVector3iHash {
-        std::size_t operator()(const Vector3i &v) const {
-            std::size_t h1 = std::hash<int>()(v.x);
-            std::size_t h2 = std::hash<int>()(v.y);
-            std::size_t h3 = std::hash<int>()(v.z);
-            return h1 ^ (h2 << 1) ^ (h3 << 2);
+    // 座標を 64-bit キーにパック
+    inline int64_t pack_coord_key(int x, int y, int z) {
+        const uint64_t ux = static_cast<uint64_t>(static_cast<int64_t>(x)) & 0x1FFFFFULL;
+        const uint64_t uy = static_cast<uint64_t>(static_cast<int64_t>(y)) & 0x1FFFFFULL;
+        const uint64_t uz = static_cast<uint64_t>(static_cast<int64_t>(z)) & 0x1FFFFFULL;
+        return static_cast<int64_t>(ux | (uy << 21) | (uz << 42));
+    }
+
+    struct PackedKeyHash {
+        std::size_t operator()(int64_t key) const noexcept {
+            uint64_t k = static_cast<uint64_t>(key);
+            k ^= k >> 33;
+            k *= 0xff51afd7ed558ccdULL;
+            k ^= k >> 33;
+            k *= 0xc4ceb9fe1a85ec53ULL;
+            k ^= k >> 33;
+            return static_cast<std::size_t>(k);
         }
     };
 
-    inline Vector3i to_grid_pos(const Vector3 &v) {
-        return Vector3i(
-            static_cast<int>(std::round(v.x)),
-            static_cast<int>(std::round(v.y)),
-            static_cast<int>(std::round(v.z))
-        );
+    inline int round_to_int(float v) {
+        return static_cast<int>(std::lround(v));
     }
 }
 
 PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
     const HashMap<String, Vector<Vector3>> &categorized_positions
 ) {
-    using Clock = std::chrono::high_resolution_clock;
-    using Ms = std::chrono::milliseconds;
+    typedef std::chrono::high_resolution_clock Clock;
+    typedef std::chrono::milliseconds Ms;
 
     const auto total_start = Clock::now();
 
     struct PlacedBlock {
         Vector3 pos;
-        Vector3i grid_pos;
+        int gx;
+        int gy;
+        int gz;
         BlockShapeKind shape;
         bool full_occluder;
     };
 
-    // 1. all_blocks 構築
     const auto step1_start = Clock::now();
-
-    std::vector<PlacedBlock> all_blocks;
-    std::unordered_set<Vector3i, CollisionVector3iHash> full_occluders;
 
     size_t total_positions_count = 0;
     for (const auto &E : categorized_positions) {
         total_positions_count += static_cast<size_t>(E.value.size());
     }
 
+    std::vector<PlacedBlock> all_blocks;
     all_blocks.reserve(total_positions_count);
+
+    std::unordered_set<int64_t, PackedKeyHash> full_occluders;
     full_occluders.reserve(total_positions_count);
 
     for (const auto &E : categorized_positions) {
-        std::string b_id(E.key.utf8().get_data());
-        BlockShapeKind shape = BlockCollisionShape::detect_shape_kind(b_id);
-        bool is_occluder = BlockCollisionShape::is_full_occluder(shape);
-        const Vector<Vector3> &godot_vec = E.value;
+        const CharString utf8 = E.key.utf8();
+        const char *raw_id = utf8.get_data();
+        std::string b_id(raw_id != nullptr ? raw_id : "");
 
-        for (int i = 0; i < godot_vec.size(); ++i) {
+        const BlockShapeKind shape = BlockCollisionShape::detect_shape_kind(b_id);
+        const bool is_occluder = BlockCollisionShape::is_full_occluder(shape);
+        const Vector<Vector3> &godot_vec = E.value;
+        const int vec_size = godot_vec.size();
+
+        for (int i = 0; i < vec_size; ++i) {
             const Vector3 &pos = godot_vec[i];
-            Vector3i grid_pos = to_grid_pos(pos);
-            all_blocks.push_back({ pos, grid_pos, shape, is_occluder });
+            const int gx = round_to_int(pos.x);
+            const int gy = round_to_int(pos.y);
+            const int gz = round_to_int(pos.z);
+
+            all_blocks.push_back(PlacedBlock{ pos, gx, gy, gz, shape, is_occluder });
 
             if (is_occluder) {
-                full_occluders.insert(grid_pos);
+                full_occluders.insert(pack_coord_key(gx, gy, gz));
             }
         }
     }
 
     const auto step1_end = Clock::now();
 
-    // 2. 6方向遮蔽判定
     const auto step2_start = Clock::now();
 
-    std::vector<uint8_t> emit_mask(all_blocks.size(), 1u);
+    std::vector<size_t> visible_indices;
+    visible_indices.reserve(all_blocks.size());
+
+    const auto end_it = full_occluders.end();
     for (size_t i = 0; i < all_blocks.size(); ++i) {
         const PlacedBlock &block = all_blocks[i];
         if (!block.full_occluder) {
+            visible_indices.push_back(i);
             continue;
         }
 
-        const Vector3i &grid_pos = block.grid_pos;
-        bool is_fully_surrounded =
-            (full_occluders.find(grid_pos + Vector3i(1, 0, 0)) != full_occluders.end()) &&
-            (full_occluders.find(grid_pos + Vector3i(-1, 0, 0)) != full_occluders.end()) &&
-            (full_occluders.find(grid_pos + Vector3i(0, 1, 0)) != full_occluders.end()) &&
-            (full_occluders.find(grid_pos + Vector3i(0, -1, 0)) != full_occluders.end()) &&
-            (full_occluders.find(grid_pos + Vector3i(0, 0, 1)) != full_occluders.end()) &&
-            (full_occluders.find(grid_pos + Vector3i(0, 0, -1)) != full_occluders.end());
+        const int gx = block.gx;
+        const int gy = block.gy;
+        const int gz = block.gz;
 
-        if (is_fully_surrounded) {
-            emit_mask[i] = 0u;
+        const bool surrounded =
+            (full_occluders.find(pack_coord_key(gx + 1, gy, gz)) != end_it) &&
+            (full_occluders.find(pack_coord_key(gx - 1, gy, gz)) != end_it) &&
+            (full_occluders.find(pack_coord_key(gx, gy + 1, gz)) != end_it) &&
+            (full_occluders.find(pack_coord_key(gx, gy - 1, gz)) != end_it) &&
+            (full_occluders.find(pack_coord_key(gx, gy, gz + 1)) != end_it) &&
+            (full_occluders.find(pack_coord_key(gx, gy, gz - 1)) != end_it);
+
+        if (!surrounded) {
+            visible_indices.push_back(i);
         }
     }
 
     const auto step2_end = Clock::now();
 
-    // 3. append_sub_box_faces ＋ PackedVector3Array 書き込み
     const auto step3_start = Clock::now();
 
     std::vector<Vector3> native_collision_faces;
-    native_collision_faces.reserve(all_blocks.size() * 72);
+    native_collision_faces.reserve(visible_indices.size() * 36);
 
-    for (size_t i = 0; i < all_blocks.size(); ++i) {
-        if (emit_mask[i] == 0u) {
-            continue;
-        }
-
-        const PlacedBlock &block = all_blocks[i];
-        Vector3 block_center(block.pos.x + 0.5f, block.pos.y + 0.5f, block.pos.z + 0.5f);
-        std::vector<SubBox> sub_boxes = BlockCollisionShape::get_sub_boxes(block.shape);
+    for (size_t idx : visible_indices) {
+        const PlacedBlock &block = all_blocks[idx];
+        const Vector3 block_center(block.pos.x + 0.5f, block.pos.y + 0.5f, block.pos.z + 0.5f);
+        const std::vector<SubBox> sub_boxes = BlockCollisionShape::get_sub_boxes(block.shape);
 
         for (const SubBox &box : sub_boxes) {
             BlockCollisionShape::append_sub_box_faces(box, block_center, native_collision_faces);
