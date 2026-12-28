@@ -1,7 +1,7 @@
 #include "stair_surface_emitter.h"
 #include "stair_mesh_builder.h"
 #include "../surfaces/surface_quad_appender.h"
-#include "native_surface_layout.h"
+#include "../surfaces/native_surface_layout.h"
 
 using namespace godot;
 
