@@ -1,11 +1,11 @@
 #include "block_surface_emitter.h"
-#include "greedy_slice_collector.h"
-#include "stair_surface_emitter.h"
-#include "stair_mesh_builder.h"
+#include "../greedy_slice_collector.h"
+#include "../stairs/stair_surface_emitter.h"
+#include "../stairs/stair_mesh_builder.h"
 #include "chunk_mesh_processor.h"
 #include "native_surface_layout.h"
-#include "../collision/block_collision_shape.h"
-#include "../../../../Blocks/block_mesh_cache.h"
+#include "../../collision/block_collision_shape.h"
+#include "../../../../../Blocks/block_mesh_cache.h"
 
 using namespace godot;
 

@@ -1,5 +1,5 @@
 #include "chunk_skylight_context_builder.h"
-#include "../chunk_mesh_processor.h"
+#include "../mesh/chunk_mesh_processor.h"
 
 #include <algorithm>
 #include <cmath>

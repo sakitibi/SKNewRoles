@@ -6,10 +6,10 @@
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector3i.hpp>
 #include <cstdint>
-#include "../../../../Blocks/block_mesh_cache.h"
-#include "../collision/block_collision_shape.h"
-#include "../mesh/chunk_mesh_builder.h"
-#include "../../cycle/skylight/skylight_grid.h"
+#include "../../../../../Blocks/block_mesh_cache.h"
+#include "../../collision/block_collision_shape.h"
+#include "../../mesh/chunk_mesh_builder.h"
+#include "../../../cycle/skylight/skylight_grid.h"
 
 namespace godot {
     class StairSurfaceEmitter {

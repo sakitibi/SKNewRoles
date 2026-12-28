@@ -3,7 +3,7 @@
 #include <vector>
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector2.hpp>
-#include "../collision/block_collision_shape.h"
+#include "../../collision/block_collision_shape.h"
 
 namespace godot {
     struct StairQuad {

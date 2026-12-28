@@ -1,7 +1,7 @@
 #include "greedy_slice_collector.h"
-#include "surface_quad_appender.h"
-#include "native_surface_layout.h"
-#include "native_greedy_mesher.h"
+#include "surfaces/surface_quad_appender.h"
+#include "surfaces/native_surface_layout.h"
+#include "mesh/native_greedy_mesher.h"
 #include "../../cube_mesh_utils.h"
 #include <algorithm>
 #include <array>

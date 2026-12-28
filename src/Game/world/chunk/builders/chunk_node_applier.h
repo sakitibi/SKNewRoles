@@ -1,7 +1,7 @@
 #pragma once
 
 #include <godot_cpp/classes/node3d.hpp>
-#include "chunk_mesh_builder_new.h"
+#include "mesh/chunk_mesh_builder_new.h"
 
 namespace godot {
     class ChunkNodeApplier {

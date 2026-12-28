@@ -5,8 +5,8 @@
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
-#include "../../../../Blocks/block_mesh_cache.h"
-#include "../mesh/chunk_mesh_builder.h"
+#include "../../../../../Blocks/block_mesh_cache.h"
+#include "../../mesh/chunk_mesh_types.h"
 
 namespace godot {
     class SurfaceQuadAppender {

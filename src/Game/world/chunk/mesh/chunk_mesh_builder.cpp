@@ -3,7 +3,7 @@
 
 #include "../builders/chunk_biome_parser.h"
 #include "../builders/chunk_data_parser.h"
-#include "../builders/chunk_mesh_builder_new.h"
+#include "../builders/mesh/chunk_mesh_builder_new.h"
 #include "../builders/chunk_node_applier.h"
 #include "../builders/gpu/chunk_gpu_compute_helper.h"
 #include <godot_cpp/classes/rendering_device.hpp>
@@ -12,6 +12,16 @@
 #include <chrono>
 
 using namespace godot;
+
+namespace {
+    int get_total_block_count(const HashMap<String, Vector<Vector3>> &categorized_positions) {
+        int total_blocks = 0;
+        for (const KeyValue<String, Vector<Vector3>> &entry : categorized_positions) {
+            total_blocks += entry.value.size();
+        }
+        return total_blocks;
+    }
+}
 
 ChunkMeshBuilder::ChunkMeshBuilder() {}
 ChunkMeshBuilder::~ChunkMeshBuilder() {}
@@ -61,7 +71,13 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_cpu(
         &duration_ms
     );
 
-    UtilityFunctions::print(vformat("Chunk build time: %d ms", (int)duration_ms));
+    UtilityFunctions::print(vformat(
+        "[ChunkMeshBuilder] Mesh build: coord=(%d, %d), blocks=%d, time=%d ms",
+        chunk_origin.x,
+        chunk_origin.z,
+        get_total_block_count(categorized_positions),
+        static_cast<int>(duration_ms)
+    ));
     return result;
 }
 
@@ -75,12 +91,15 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
     uint8_t loaded_neighbor_mask,
     bool include_collision
 ) {
+    const int total_blocks = get_total_block_count(categorized_positions);
+    const auto gpu_start_time = std::chrono::steady_clock::now();
     if (ChunkGpuComputeHelper::is_gpu_compute_available()) {
         RenderingServer *rs = RenderingServer::get_singleton();
         RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
+        bool ok = false;
+        PureChunkData gpu_result;
         if (rd) {
-            PureChunkData gpu_result;
-            bool ok = ChunkGpuComputeHelper::try_build_chunk_data_gpu(
+            ok = ChunkGpuComputeHelper::try_build_chunk_data_gpu(
                 rd,
                 categorized_positions,
                 chunk_origin,
@@ -93,10 +112,29 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
                 include_collision
             );
             memdelete(rd);
-            if (ok) {
-                return gpu_result;
-            }
         }
+
+        const auto gpu_end_time = std::chrono::steady_clock::now();
+        const auto gpu_duration_ms =
+            std::chrono::duration_cast<std::chrono::milliseconds>(gpu_end_time - gpu_start_time).count();
+        if (ok) {
+            UtilityFunctions::print(vformat(
+                "[ChunkMeshBuilder] GPU mesh build: coord=(%d, %d), blocks=%d, time=%d ms",
+                chunk_origin.x,
+                chunk_origin.z,
+                total_blocks,
+                static_cast<int>(gpu_duration_ms)
+            ));
+            return gpu_result;
+        }
+
+        UtilityFunctions::print(vformat(
+            "[ChunkMeshBuilder] GPU mesh path failed; retrying with mesh processor: coord=(%d, %d), blocks=%d, gpu_attempt=%d ms",
+            chunk_origin.x,
+            chunk_origin.z,
+            total_blocks,
+            static_cast<int>(gpu_duration_ms)
+        ));
     }
 
     return build_chunk_data_cpu(

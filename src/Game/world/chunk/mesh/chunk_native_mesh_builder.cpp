@@ -1,5 +1,5 @@
 #include "chunk_native_mesh_builder.h"
-#include "../builders/chunk_mesh_builder_new.h"
+#include "../builders/mesh/chunk_mesh_builder_new.h"
 #include <chrono>
 
 using namespace godot;

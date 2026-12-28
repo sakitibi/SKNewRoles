@@ -83,17 +83,18 @@ set(SOURCES
     src/Game/world/chunk/mesh/chunk_mesh_rebuilder.cpp
     src/Game/world/chunk/mesh/chunk_native_mesh_builder.cpp
     src/Game/world/chunk/builders/chunk_data_parser.cpp
-    src/Game/world/chunk/builders/chunk_mesh_builder_new.cpp
-    src/Game/world/chunk/builders/block_surface_emitter.cpp
-    src/Game/world/chunk/builders/chunk_mesh_processor.cpp
     src/Game/world/chunk/builders/chunk_node_applier.cpp
-    src/Game/world/chunk/builders/stair_mesh_builder.cpp
-    src/Game/world/chunk/builders/stair_surface_emitter.cpp
     src/Game/world/chunk/builders/chunk_biome_parser.cpp
-    src/Game/world/chunk/builders/native_greedy_mesher.cpp
-    src/Game/world/chunk/builders/native_surface_layout.cpp
     src/Game/world/chunk/builders/greedy_slice_collector.cpp
-    src/Game/world/chunk/builders/surface_quad_appender.cpp
+    src/Game/world/chunk/builders/chunk_mesh_cpu_builder.cpp
+    src/Game/world/chunk/builders/mesh/native_greedy_mesher.cpp
+    src/Game/world/chunk/builders/mesh/chunk_mesh_builder_new.cpp
+    src/Game/world/chunk/builders/mesh/chunk_mesh_processor.cpp
+    src/Game/world/chunk/builders/stairs/stair_mesh_builder.cpp
+    src/Game/world/chunk/builders/stairs/stair_surface_emitter.cpp
+    src/Game/world/chunk/builders/surfaces/block_surface_emitter.cpp
+    src/Game/world/chunk/builders/surfaces/native_surface_layout.cpp
+    src/Game/world/chunk/builders/surfaces/surface_quad_appender.cpp
     src/Game/world/chunk/builders/gpu/chunk_face_cull_dispatcher.cpp
     src/Game/world/chunk/builders/gpu/chunk_gpu_buffer_packer.cpp
     src/Game/world/chunk/builders/gpu/chunk_gpu_compute_helper.cpp
@@ -101,8 +102,11 @@ set(SOURCES
     src/Game/world/chunk/builders/gpu/chunk_face_cull_mesh_unpacker.cpp
     src/Game/world/chunk/builders/gpu/chunk_face_cull_shader_loader.cpp
     src/Game/world/chunk/builders/gpu/chunk_skylight_context_builder.cpp
+    src/Game/world/chunk/builders/gpu/chunk_mesh_gpu_builder.cpp
+    src/Game/world/chunk/builders/gpu/chunk_occupancy_hash_builder.cpp
     src/Game/world/chunk/builders/gpu/gpu_chunk_skylight_builder.cpp
     src/Game/world/chunk/builders/gpu/gpu_chunk_surface_assembler.cpp
+    src/Game/world/chunk/builders/gpu/processing/native_block_classifier.cpp
     src/Game/world/nbt/mca_parser.cpp
     src/Game/world/nbt/nbt_types.cpp
     src/Game/world/nbt/nbt_reader.cpp
