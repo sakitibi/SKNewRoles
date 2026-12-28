@@ -60,7 +60,7 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
     for (uint32_t i = 0; i < flat.total_blocks; ++i) {
         Vector3i p(
             chunk_origin.x + flat.grid_coords_xyz[i * 3u],
-            flat.grid_coords_xyz[i * 3u + 1u],
+            chunk_origin.y + flat.grid_coords_xyz[i * 3u + 1u],
             chunk_origin.z + flat.grid_coords_xyz[i * 3u + 2u]
         );
         uint32_t type_id = flat.block_type_ids[i];
@@ -116,7 +116,7 @@ PackedFloat32Array GpuChunkSkylightBuilder::build_block_skylight_values(
     for (uint32_t i = 0; i < flat.total_blocks; ++i) {
         Vector3i p(
             chunk_origin.x + flat.grid_coords_xyz[i * 3u],
-            flat.grid_coords_xyz[i * 3u + 1u],
+            chunk_origin.y + flat.grid_coords_xyz[i * 3u + 1u],
             chunk_origin.z + flat.grid_coords_xyz[i * 3u + 2u]
         );
         sky_ptr[i] = skylight_grid.get_skylight_normalized(p);
