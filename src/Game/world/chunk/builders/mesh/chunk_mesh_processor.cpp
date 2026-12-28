@@ -91,19 +91,23 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
     }
 
     const auto start_time = std::chrono::steady_clock::now();
-    UtilityFunctions::print("[ChunkMeshProcessor] mesh generate using CPU.");
-    result = ChunkMeshCpuBuilder::build<ExtraHashT>(
-        native_categorized,
-        extra_stair_blocks,
-        chunk_origin,
-        chunk_size,
-        neighbor_opaque_positions,
-        loaded_neighbor_mask
-    );
+	UtilityFunctions::print("[ChunkMeshProcessor] mesh generate using CPU.");
+	result = ChunkMeshCpuBuilder::build<ExtraHashT>(
+		native_categorized,
+		extra_stair_blocks,
+		chunk_origin,
+		chunk_size,
+		neighbor_opaque_positions,
+		loaded_neighbor_mask
+	);
 
-    const auto end_time = std::chrono::high_resolution_clock::now();
-    const auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-    UtilityFunctions::print(vformat("[ChunkMeshProcessor] Process Chunk CPU time: %d ms", static_cast<int>(duration_ms)));
+	const auto end_time = std::chrono::steady_clock::now();
+	const auto duration_ms =
+		std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
+	UtilityFunctions::print(vformat(
+		"[ChunkMeshProcessor] Process Chunk CPU time: %d ms",
+		static_cast<int>(duration_ms)
+	));
 
     return result;
 }

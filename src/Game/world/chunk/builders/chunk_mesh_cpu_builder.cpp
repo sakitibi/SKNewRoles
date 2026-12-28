@@ -40,7 +40,7 @@ PureChunkData ChunkMeshCpuBuilder::build(
     const std::vector<Vector3i> &neighbor_opaque_positions,
     uint8_t loaded_neighbor_mask
 ) {
-    const auto start_time = std::chrono::high_resolution_clock::now();
+    const auto start_time = std::chrono::steady_clock::now();
 
     PureChunkData result;
     if (native_categorized.empty()) {
@@ -141,7 +141,7 @@ PureChunkData ChunkMeshCpuBuilder::build(
         );
     }
 
-    const auto lighting_start = std::chrono::high_resolution_clock::now();
+    const auto lighting_start = std::chrono::steady_clock::now();
     skylight_grid.recompute([&cell_flags](const Vector3i &pos) -> bool {
         const auto it = cell_flags.find(pos);
         if (it == cell_flags.end()) {
@@ -149,7 +149,7 @@ PureChunkData ChunkMeshCpuBuilder::build(
         }
         return native_mesh::NativeBlockClassifier::is_flags_opaque(it->second);
     });
-    const auto lighting_end = std::chrono::high_resolution_clock::now();
+    const auto lighting_end = std::chrono::steady_clock::now();
 
     const SkylightGrid *grid_ptr = &skylight_grid;
     const HashMap<String, String> &registry_map = BlockRegistry::get_block_scene_map();
@@ -157,7 +157,7 @@ PureChunkData ChunkMeshCpuBuilder::build(
     const NativePositionSet native_dirt_path_blocks = to_native_position_set(dirt_path_blocks);
     const NativePositionSet native_stair_blocks = to_native_position_set(stair_blocks);
     std::vector<std::vector<PureSurfaceData>> task_outputs(tasks.size());
-    const auto surfaces_start = std::chrono::high_resolution_clock::now();
+    const auto surfaces_start = std::chrono::steady_clock::now();
 
     auto run_task_range = [&](std::size_t begin_idx, std::size_t end_idx) {
         for (std::size_t t = begin_idx; t < end_idx; ++t) {
