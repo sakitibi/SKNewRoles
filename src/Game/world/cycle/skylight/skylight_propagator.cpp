@@ -10,12 +10,12 @@ void SkylightPropagator::propagate(
 	const Config &config,
 	const Region &region,
 	const IsOpaqueFn &is_opaque,
-	std::vector<uint8_t> &light_levels,
-	std::vector<uint8_t> &opaque_state,
-	std::vector<int32_t> &queue
+	std::vector<unsigned char> &light_levels,
+	std::vector<unsigned char> &opaque_state,
+	std::vector<int> &queue
 ) const {
 	auto is_cell_opaque = [&](int x, int y, int z, std::size_t idx) -> bool {
-		uint8_t &st = opaque_state[idx];
+		unsigned char &st = opaque_state[idx];
 		if (st == 0u) {
 			st = is_opaque(Vector3i(x, y, z)) ? 2u : 1u;
 		}
@@ -23,8 +23,8 @@ void SkylightPropagator::propagate(
 	};
 
 	const int max_y = bounds.max_y();
-	const uint8_t min_u8 = static_cast<uint8_t>(config.min_light_level);
-	const uint8_t max_u8 = static_cast<uint8_t>(config.max_light_level);
+	const unsigned char min_u8 = static_cast<unsigned char>(config.min_light_level);
+	const unsigned char max_u8 = static_cast<unsigned char>(config.max_light_level);
 
 	for (int x = region.bx0; x <= region.bx1; ++x) {
 		for (int z = region.bz0; z <= region.bz1; ++z) {
@@ -44,7 +44,7 @@ void SkylightPropagator::propagate(
 					light_levels[idx] = min_u8;
 				} else if (open_to_sky) {
 					light_levels[idx] = max_u8;
-					queue.push_back(static_cast<int32_t>(idx));
+					queue.push_back(static_cast<int>(idx));
 				} else {
 					light_levels[idx] = min_u8;
 				}
@@ -64,7 +64,7 @@ void SkylightPropagator::propagate(
 			}
 			const std::size_t idx = bounds.to_index(x, y, z);
 			if (light_levels[idx] > min_u8 && !is_cell_opaque(x, y, z, idx)) {
-				queue.push_back(static_cast<int32_t>(idx));
+				queue.push_back(static_cast<int>(idx));
 			}
 		};
 
@@ -115,27 +115,31 @@ void SkylightPropagator::propagate(
 	const int stride_x = bounds.stride_x();
 	const int stride_y = bounds.stride_y();
 	const int stride_z = bounds.stride_z();
-	const int decay = std::max(1, config.decay_per_step);
+	const int decay_y = std::max(1, config.decay_per_step);
+	const int decay_xz = std::max(decay_y, config.horizontal_decay_per_step);
 
 	std::size_t head = 0u;
 	while (head < queue.size()) {
 		const std::size_t cur_idx = static_cast<std::size_t>(queue[head++]);
 		const int cur_level = static_cast<int>(light_levels[cur_idx]);
-		const int next_level = std::max(config.min_light_level, cur_level - decay);
-		if (next_level <= config.min_light_level) {
+		if (cur_level <= config.min_light_level) {
 			continue;
 		}
 
 		const Vector3i cur_pos = bounds.from_index(cur_idx);
-		const uint8_t next_u8 = static_cast<uint8_t>(next_level);
 
-		auto try_push = [&](int nx, int ny, int nz, int delta_idx) {
+		auto try_push = [&](int nx, int ny, int nz, int delta_idx, int step_decay) {
+			const int next_level = std::max(config.min_light_level, cur_level - step_decay);
+			if (next_level <= config.min_light_level) {
+				return;
+			}
 			if (nx < region.bx0 || nx > region.bx1 ||
 			    ny < region.by0 || ny > region.by1 ||
 			    nz < region.bz0 || nz > region.bz1) {
 				return;
 			}
 			const std::size_t n_idx = static_cast<std::size_t>(static_cast<int32_t>(cur_idx) + delta_idx);
+			const unsigned char next_u8 = static_cast<unsigned char>(next_level);
 			if (next_u8 <= light_levels[n_idx]) {
 				return;
 			}
@@ -143,14 +147,14 @@ void SkylightPropagator::propagate(
 				return;
 			}
 			light_levels[n_idx] = next_u8;
-			queue.push_back(static_cast<int32_t>(n_idx));
+			queue.push_back(static_cast<int>(n_idx));
 		};
 
-		try_push(cur_pos.x + 1, cur_pos.y, cur_pos.z, stride_x);
-		try_push(cur_pos.x - 1, cur_pos.y, cur_pos.z, -stride_x);
-		try_push(cur_pos.x, cur_pos.y + 1, cur_pos.z, stride_y);
-		try_push(cur_pos.x, cur_pos.y - 1, cur_pos.z, -stride_y);
-		try_push(cur_pos.x, cur_pos.y, cur_pos.z + 1, stride_z);
-		try_push(cur_pos.x, cur_pos.y, cur_pos.z - 1, -stride_z);
+		try_push(cur_pos.x + 1, cur_pos.y, cur_pos.z, stride_x, decay_xz);
+		try_push(cur_pos.x - 1, cur_pos.y, cur_pos.z, -stride_x, decay_xz);
+		try_push(cur_pos.x, cur_pos.y + 1, cur_pos.z, stride_y, decay_y);
+		try_push(cur_pos.x, cur_pos.y - 1, cur_pos.z, -stride_y, decay_y);
+		try_push(cur_pos.x, cur_pos.y, cur_pos.z + 1, stride_z, decay_xz);
+		try_push(cur_pos.x, cur_pos.y, cur_pos.z - 1, -stride_z, decay_xz);
 	}
 }

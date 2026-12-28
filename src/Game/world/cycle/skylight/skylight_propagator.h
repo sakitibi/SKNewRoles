@@ -16,6 +16,7 @@ namespace godot {
 				int min_light_level = 0;
 				int max_light_level = 15;
 				int decay_per_step = 1;
+				int horizontal_decay_per_step = 2;
 			};
 
 			struct Region {
@@ -33,9 +34,9 @@ namespace godot {
 				const Config &config,
 				const Region &region,
 				const IsOpaqueFn &is_opaque,
-				std::vector<uint8_t> &light_levels,
-				std::vector<uint8_t> &opaque_state,
-				std::vector<int32_t> &queue
+				std::vector<unsigned char> &light_levels,
+				std::vector<unsigned char> &opaque_state,
+				std::vector<int> &queue
 			) const;
 	};
 }

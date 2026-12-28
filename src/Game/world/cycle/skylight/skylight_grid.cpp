@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <cstdint>
 
 using namespace godot;
 
@@ -63,9 +62,9 @@ void SkylightGrid::recompute(const IsOpaqueFn &is_opaque) {
 		return;
 	}
 
-	_light_levels.assign(count, static_cast<uint8_t>(MIN_LIGHT_LEVEL));
-	std::vector<uint8_t> opaque_state(count, 0u);
-	std::vector<int32_t> queue;
+	_light_levels.assign(count, static_cast<unsigned char>(MIN_LIGHT_LEVEL));
+	std::vector<unsigned char> opaque_state(count, 0u);
+	std::vector<int> queue;
 	queue.reserve(count / 4u + 64u);
 
 	const SkylightPropagator::Region full_region{
@@ -120,8 +119,8 @@ void SkylightGrid::recompute_dirty(const IsOpaqueFn &is_opaque) {
 		std::clamp(dmax.z + pad, _bounds.min_z(), _bounds.max_z())
 	};
 
-	std::vector<uint8_t> opaque_state(count, 0u);
-	std::vector<int32_t> queue;
+	std::vector<unsigned char> opaque_state(count, 0u);
+	std::vector<int> queue;
 	queue.reserve(1024u);
 
 	_propagator.propagate(
