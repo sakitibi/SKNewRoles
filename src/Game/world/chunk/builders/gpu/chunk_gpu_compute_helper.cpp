@@ -153,8 +153,8 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
                 chunk_origin.x,
                 chunk_origin.y,
                 chunk_origin.z,
-                static_cast<unsigned long long>(flat.total_blocks),
-                static_cast<unsigned long long>(occupancy_capacity)
+                static_cast<uint64_t>(flat.total_blocks),
+                static_cast<uint64_t>(occupancy_capacity)
             )
         );
         return false;
@@ -177,7 +177,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         &surface_skylight_grid,
         chunk_origin,
         chunk_size,
-        static_cast<unsigned char>(loaded_neighbor_mask & 0xFFu),
+        static_cast<uint8_t>(loaded_neighbor_mask & 0xFFu),
         include_collision
     );
     if (!assembled) {

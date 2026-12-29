@@ -46,7 +46,7 @@ bool ChunkFaceCullBufferSet::compute_limits(uint32_t total_blocks, Limits &out_l
         UtilityFunctions::push_warning(
             vformat(
                 "[ChunkFaceCullBufferSet] Buffer size exceeds safe limits for total_blocks=%d.",
-                static_cast<long long>(total_blocks)
+                static_cast<int64_t>(total_blocks)
             )
         );
         return false;

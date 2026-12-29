@@ -95,10 +95,10 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
         UtilityFunctions::push_warning(
             vformat(
                 "[ChunkFaceCullComputeRunner] Output counter exceeded capacity: v=%d/%d, i=%d/%d",
-                static_cast<long long>(out_counts[0]),
-                static_cast<long long>(limits.max_vertices),
-                static_cast<long long>(out_counts[1]),
-                static_cast<long long>(limits.max_indices)
+                static_cast<int64_t>(out_counts[0]),
+                static_cast<int64_t>(limits.max_vertices),
+                static_cast<int64_t>(out_counts[1]),
+                static_cast<int64_t>(limits.max_indices)
             )
         );
     }
