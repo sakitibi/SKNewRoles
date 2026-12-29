@@ -1,7 +1,7 @@
 #include "chunk_face_cull_dispatcher.h"
 #include "chunk_face_cull_mesh_unpacker.h"
 #include "chunk_face_cull_shader_loader.h"
-#include "chunk_gpu_buffer_packer.h"
+#include "../chunk_gpu_buffer_packer.h"
 
 #include <godot_cpp/classes/rd_shader_spirv.hpp>
 #include <godot_cpp/classes/rd_uniform.hpp>

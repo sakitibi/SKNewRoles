@@ -1,5 +1,5 @@
 #include "chunk_mesh_gpu_builder.h"
-#include "chunk_face_cull_dispatcher.h"
+#include "face_cull/chunk_face_cull_dispatcher.h"
 #include "chunk_occupancy_hash_builder.h"
 #include "chunk_skylight_context_builder.h"
 #include "flat_chunk_buffer.h"

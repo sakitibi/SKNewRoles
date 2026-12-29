@@ -1,5 +1,5 @@
 #include "chunk_gpu_compute_helper.h"
-#include "chunk_face_cull_dispatcher.h"
+#include "face_cull/chunk_face_cull_dispatcher.h"
 #include "chunk_skylight_context_builder.h"
 #include "flat_chunk_buffer.h"
 #include "gpu_chunk_skylight_builder.h"
@@ -18,8 +18,8 @@
 #include <cstdint>
 #include <limits>
 #include <mutex>
+#include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -30,7 +30,7 @@ namespace {
         const HashMap<String, Vector<Vector3>> &categorized_positions
     ) {
         std::unordered_map<std::string, std::vector<Vector3>> native;
-        native.reserve(categorized_positions.size());
+        native.reserve(static_cast<std::size_t>(categorized_positions.size()));
 
         for (const auto &entry : categorized_positions) {
             const Vector<Vector3> &src_vec = entry.value;
@@ -38,9 +38,12 @@ namespace {
                 continue;
             }
 
-            std::string b_id(entry.key.utf8().get_data());
+            const CharString utf8 = entry.key.utf8();
+            const char *raw_id = utf8.get_data();
+            std::string b_id(raw_id != nullptr ? raw_id : "");
+
             std::vector<Vector3> dst_vec;
-            dst_vec.reserve(src_vec.size());
+            dst_vec.reserve(static_cast<std::size_t>(src_vec.size()));
             for (int i = 0; i < src_vec.size(); ++i) {
                 dst_vec.push_back(src_vec[i]);
             }
@@ -50,10 +53,10 @@ namespace {
         return native;
     }
 
-    uint32_t hash_grid_pos(int32_t x, int32_t y, int32_t z) {
-        return static_cast<uint32_t>(x) * 73856093u ^
-               static_cast<uint32_t>(y) * 19349663u ^
-               static_cast<uint32_t>(z) * 83492791u;
+    uint32_t hash_grid_pos(int x, int y, int z) noexcept {
+        return (static_cast<uint32_t>(x) * 73856093u) ^
+               (static_cast<uint32_t>(y) * 19349663u) ^
+               (static_cast<uint32_t>(z) * 83492791u);
     }
 
     bool build_occupancy_hash(
@@ -79,44 +82,55 @@ namespace {
             capacity <<= 1u;
         }
 
-        if (capacity > static_cast<uint32_t>(std::numeric_limits<int32_t>::max() / 4)) {
+        if (capacity > static_cast<uint32_t>(std::numeric_limits<int>::max() / 4)) {
             return false;
         }
 
         PackedInt32Array cells;
-        cells.resize(static_cast<int32_t>(capacity * 4u));
+        cells.resize(static_cast<int>(capacity * 4u));
         cells.fill(0);
-        int32_t *cell_data = cells.ptrw();
+        int *cell_data = cells.ptrw();
 
-        auto insert_position = [&](int32_t x, int32_t y, int32_t z) {
+        auto insert_position = [&](int x, int y, int z) -> bool {
             uint32_t slot = hash_grid_pos(x, y, z) & (capacity - 1u);
+            uint32_t steps = 0u;
 
             while (cell_data[slot * 4u + 3u] != 0 &&
                    (cell_data[slot * 4u] != x ||
                     cell_data[slot * 4u + 1u] != y ||
                     cell_data[slot * 4u + 2u] != z)) {
                 slot = (slot + 1u) & (capacity - 1u);
+                ++steps;
+                if (steps >= capacity) {
+                    return false;
+                }
             }
 
             cell_data[slot * 4u] = x;
             cell_data[slot * 4u + 1u] = y;
             cell_data[slot * 4u + 2u] = z;
             cell_data[slot * 4u + 3u] = 1;
+            return true;
         };
 
         for (uint32_t i = 0; i < flat.total_blocks; ++i) {
-            insert_position(
-                flat.grid_coords_xyz[i * 3u],
-                flat.grid_coords_xyz[i * 3u + 1u],
-                flat.grid_coords_xyz[i * 3u + 2u]
-            );
+            if (!insert_position(
+                    flat.grid_coords_xyz[i * 3u],
+                    flat.grid_coords_xyz[i * 3u + 1u],
+                    flat.grid_coords_xyz[i * 3u + 2u]
+                )) {
+                return false;
+            }
         }
+
         for (const Vector3i &pos : neighbor_opaque_positions) {
-            insert_position(
-                pos.x - chunk_origin.x,
-                pos.y - chunk_origin.y,
-                pos.z - chunk_origin.z
-            );
+            if (!insert_position(
+                    pos.x - chunk_origin.x,
+                    pos.y - chunk_origin.y,
+                    pos.z - chunk_origin.z
+                )) {
+                return false;
+            }
         }
 
         out_hash = cells.to_byte_array();
@@ -166,7 +180,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
     const std::shared_ptr<std::mutex> &stair_mutex,
     const std::vector<Vector3i> &neighbor_opaque_positions,
-    unsigned int loaded_neighbor_mask,
+    uint32_t loaded_neighbor_mask,
     PureChunkData &out_result,
     bool include_collision
 ) {
@@ -234,9 +248,9 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     std::vector<Vector3> normals;
     std::vector<Vector2> uvs;
     std::vector<Color> colors;
-    std::vector<int> indices;
-    std::vector<unsigned int> type_ids;
-    std::vector<unsigned int> face_indices;
+    std::vector<int32_t> indices;
+    std::vector<uint32_t> type_ids;
+    std::vector<uint32_t> face_indices;
 
     if (!ChunkFaceCullDispatcher::dispatch(
             rd,
@@ -272,7 +286,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         &surface_skylight_grid,
         chunk_origin,
         chunk_size,
-        (loaded_neighbor_mask & 0xFFu),
+        static_cast<uint8_t>(loaded_neighbor_mask & 0xFFu),
         include_collision
     );
 }

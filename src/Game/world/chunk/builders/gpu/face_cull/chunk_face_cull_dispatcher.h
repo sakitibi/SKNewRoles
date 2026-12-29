@@ -1,6 +1,6 @@
 #pragma once
 
-#include "flat_chunk_buffer.h"
+#include "../flat_chunk_buffer.h"
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>

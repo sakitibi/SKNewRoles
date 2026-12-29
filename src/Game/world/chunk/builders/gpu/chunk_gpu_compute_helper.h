@@ -35,7 +35,7 @@ namespace godot {
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
                 const std::shared_ptr<std::mutex> &stair_mutex,
                 const std::vector<Vector3i> &neighbor_opaque_positions,
-                unsigned int loaded_neighbor_mask,
+                uint32_t loaded_neighbor_mask,
                 PureChunkData &out_result,
                 bool include_collision = true
             );
