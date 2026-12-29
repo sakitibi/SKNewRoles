@@ -1,10 +1,10 @@
 #pragma once
 
 #include "flat_chunk_buffer.h"
-#include <cstdint>
-#include <vector>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/vector3i.hpp>
+#include <cstdint>
+#include <vector>
 
 namespace godot {
     class ChunkOccupancyHashBuilder {
@@ -16,5 +16,5 @@ namespace godot {
                 PackedByteArray &out_hash,
                 uint32_t &out_capacity
             );
-        };
+    };
 }

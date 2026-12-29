@@ -1,143 +1,27 @@
 #include "chunk_gpu_compute_helper.h"
+#include "chunk_categorized_converter.h"
+#include "chunk_occupancy_hash_builder.h"
 #include "face_cull/chunk_face_cull_dispatcher.h"
-#include "chunk_skylight_context_builder.h"
+#include "skylight/chunk_skylight_context_builder.h"
 #include "flat_chunk_buffer.h"
-#include "gpu_chunk_skylight_builder.h"
+#include "skylight/gpu_chunk_skylight_builder.h"
 #include "gpu_chunk_surface_assembler.h"
-#include "../mesh/chunk_mesh_processor.h"
 #include "../../../cycle/skylight/skylight_grid.h"
 
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
-#include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
-#include <algorithm>
 #include <cstdint>
-#include <limits>
 #include <mutex>
 #include <string>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
 using namespace godot;
-
-namespace {
-    std::unordered_map<std::string, std::vector<Vector3>> to_native_categorized(
-        const HashMap<String, Vector<Vector3>> &categorized_positions
-    ) {
-        std::unordered_map<std::string, std::vector<Vector3>> native;
-        native.reserve(static_cast<std::size_t>(categorized_positions.size()));
-
-        for (const auto &entry : categorized_positions) {
-            const Vector<Vector3> &src_vec = entry.value;
-            if (src_vec.is_empty()) {
-                continue;
-            }
-
-            const CharString utf8 = entry.key.utf8();
-            const char *raw_id = utf8.get_data();
-            std::string b_id(raw_id != nullptr ? raw_id : "");
-
-            std::vector<Vector3> dst_vec;
-            dst_vec.reserve(static_cast<std::size_t>(src_vec.size()));
-            for (int i = 0; i < src_vec.size(); ++i) {
-                dst_vec.push_back(src_vec[i]);
-            }
-            native[std::move(b_id)] = std::move(dst_vec);
-        }
-
-        return native;
-    }
-
-    uint32_t hash_grid_pos(int x, int y, int z) noexcept {
-        return (static_cast<uint32_t>(x) * 73856093u) ^
-               (static_cast<uint32_t>(y) * 19349663u) ^
-               (static_cast<uint32_t>(z) * 83492791u);
-    }
-
-    bool build_occupancy_hash(
-        const FlatChunkBlockBuffer &flat,
-        const std::vector<Vector3i> &neighbor_opaque_positions,
-        const Vector3i &chunk_origin,
-        PackedByteArray &out_hash,
-        uint32_t &out_capacity
-    ) {
-        const uint64_t total_entries =
-            static_cast<uint64_t>(flat.total_blocks) + static_cast<uint64_t>(neighbor_opaque_positions.size());
-        if (flat.total_blocks == 0 ||
-            total_entries > static_cast<uint64_t>(std::numeric_limits<int32_t>::max() / 8)) {
-            return false;
-        }
-
-        uint32_t capacity = 1u;
-        const uint64_t required_capacity = total_entries * 2u;
-        while (static_cast<uint64_t>(capacity) < required_capacity) {
-            if (capacity > (std::numeric_limits<uint32_t>::max() >> 1u)) {
-                return false;
-            }
-            capacity <<= 1u;
-        }
-
-        if (capacity > static_cast<uint32_t>(std::numeric_limits<int>::max() / 4)) {
-            return false;
-        }
-
-        PackedInt32Array cells;
-        cells.resize(static_cast<int>(capacity * 4u));
-        cells.fill(0);
-        int *cell_data = cells.ptrw();
-
-        auto insert_position = [&](int x, int y, int z) -> bool {
-            uint32_t slot = hash_grid_pos(x, y, z) & (capacity - 1u);
-            uint32_t steps = 0u;
-
-            while (cell_data[slot * 4u + 3u] != 0 &&
-                   (cell_data[slot * 4u] != x ||
-                    cell_data[slot * 4u + 1u] != y ||
-                    cell_data[slot * 4u + 2u] != z)) {
-                slot = (slot + 1u) & (capacity - 1u);
-                ++steps;
-                if (steps >= capacity) {
-                    return false;
-                }
-            }
-
-            cell_data[slot * 4u] = x;
-            cell_data[slot * 4u + 1u] = y;
-            cell_data[slot * 4u + 2u] = z;
-            cell_data[slot * 4u + 3u] = 1;
-            return true;
-        };
-
-        for (uint32_t i = 0; i < flat.total_blocks; ++i) {
-            if (!insert_position(
-                    flat.grid_coords_xyz[i * 3u],
-                    flat.grid_coords_xyz[i * 3u + 1u],
-                    flat.grid_coords_xyz[i * 3u + 2u]
-                )) {
-                return false;
-            }
-        }
-
-        for (const Vector3i &pos : neighbor_opaque_positions) {
-            if (!insert_position(
-                    pos.x - chunk_origin.x,
-                    pos.y - chunk_origin.y,
-                    pos.z - chunk_origin.z
-                )) {
-                return false;
-            }
-        }
-
-        out_hash = cells.to_byte_array();
-        out_capacity = capacity;
-        return !out_hash.is_empty();
-    }
-}
 
 bool ChunkGpuComputeHelper::is_gpu_compute_available() {
     static std::once_flag availability_check;
@@ -184,27 +68,24 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     PureChunkData &out_result,
     bool include_collision
 ) {
-    if (!rd || categorized_positions.is_empty() ||
-        ChunkSkylightContextBuilder::has_neighbor_stairs(
+    if (!rd || categorized_positions.is_empty()) {
+        return false;
+    }
+
+    std::unordered_map<std::string, std::vector<Vector3>> native_categorized =
+        ChunkCategorizedConverter::to_native(categorized_positions);
+    if (native_categorized.empty()) {
+        return false;
+    }
+
+    if (ChunkCategorizedConverter::has_unsupported_blocks(
             categorized_positions,
+            native_categorized,
             chunk_origin,
             world_stair_blocks,
             stair_mutex
         )) {
         return false;
-    }
-
-    std::unordered_map<std::string, std::vector<Vector3>> native_categorized =
-        to_native_categorized(categorized_positions);
-    if (native_categorized.empty()) {
-        return false;
-    }
-
-    for (const auto &entry : native_categorized) {
-        if (ChunkMeshProcessor::is_stair_id(entry.first) ||
-            ChunkMeshProcessor::is_dirt_path_id(entry.first)) {
-            return false;
-        }
     }
 
     FlatChunkBlockBuffer flat = FlatChunkBlockBuffer::build_from_categorized<Vector3iHash>(
@@ -217,7 +98,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
 
     PackedByteArray occupancy_hash;
     uint32_t occupancy_capacity = 0;
-    if (!build_occupancy_hash(
+    if (!ChunkOccupancyHashBuilder::build(
             flat, neighbor_opaque_positions, chunk_origin, occupancy_hash, occupancy_capacity)) {
         return false;
     }
@@ -248,9 +129,9 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     std::vector<Vector3> normals;
     std::vector<Vector2> uvs;
     std::vector<Color> colors;
-    std::vector<int32_t> indices;
-    std::vector<uint32_t> type_ids;
-    std::vector<uint32_t> face_indices;
+    std::vector<int> indices;
+    std::vector<unsigned int> type_ids;
+    std::vector<unsigned int> face_indices;
 
     if (!ChunkFaceCullDispatcher::dispatch(
             rd,
@@ -266,13 +147,23 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
             indices,
             type_ids,
             face_indices)) {
+        UtilityFunctions::push_warning(
+            vformat(
+                "[ChunkGpuComputeHelper] ChunkFaceCullDispatcher::dispatch failed at origin=(%d, %d, %d), blocks=%d, hash_cap=%d",
+                chunk_origin.x,
+                chunk_origin.y,
+                chunk_origin.z,
+                static_cast<unsigned long long>(flat.total_blocks),
+                static_cast<unsigned long long>(occupancy_capacity)
+            )
+        );
         return false;
     }
 
     SkylightGrid surface_skylight_grid =
         ChunkSkylightContextBuilder::build_surface_skylight_grid(flat, extra_opaque_positions, chunk_origin, 1);
 
-    return GpuChunkSurfaceAssembler::assemble_chunk_data(
+    const bool assembled = GpuChunkSurfaceAssembler::assemble_chunk_data(
         categorized_positions,
         flat,
         vertices,
@@ -286,7 +177,22 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         &surface_skylight_grid,
         chunk_origin,
         chunk_size,
-        static_cast<uint8_t>(loaded_neighbor_mask & 0xFFu),
+        static_cast<unsigned char>(loaded_neighbor_mask & 0xFFu),
         include_collision
     );
+    if (!assembled) {
+        UtilityFunctions::push_warning(
+            vformat(
+                "[ChunkGpuComputeHelper] GpuChunkSurfaceAssembler::assemble_chunk_data failed at origin=(%d, %d, %d), vertices=%d, indices=%d",
+                chunk_origin.x,
+                chunk_origin.y,
+                chunk_origin.z,
+                static_cast<int64_t>(vertices.size()),
+                static_cast<int64_t>(indices.size())
+            )
+        );
+        return false;
+    }
+
+    return true;
 }

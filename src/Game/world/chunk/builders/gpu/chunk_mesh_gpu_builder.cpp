@@ -1,9 +1,9 @@
 #include "chunk_mesh_gpu_builder.h"
 #include "face_cull/chunk_face_cull_dispatcher.h"
 #include "chunk_occupancy_hash_builder.h"
-#include "chunk_skylight_context_builder.h"
+#include "skylight/chunk_skylight_context_builder.h"
 #include "flat_chunk_buffer.h"
-#include "gpu_chunk_skylight_builder.h"
+#include "skylight/gpu_chunk_skylight_builder.h"
 #include "gpu_chunk_surface_assembler.h"
 #include "processing/native_block_classifier.h"
 

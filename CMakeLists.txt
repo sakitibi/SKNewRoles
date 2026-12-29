@@ -96,17 +96,20 @@ set(SOURCES
     src/Game/world/chunk/builders/surfaces/native_surface_layout.cpp
     src/Game/world/chunk/builders/surfaces/surface_quad_appender.cpp
     src/Game/world/chunk/builders/gpu/chunk_gpu_buffer_packer.cpp
+    src/Game/world/chunk/builders/gpu/chunk_categorized_converter.cpp
     src/Game/world/chunk/builders/gpu/chunk_gpu_compute_helper.cpp
     src/Game/world/chunk/builders/gpu/flat_chunk_buffer.cpp
-    src/Game/world/chunk/builders/gpu/chunk_skylight_context_builder.cpp
     src/Game/world/chunk/builders/gpu/chunk_mesh_gpu_builder.cpp
     src/Game/world/chunk/builders/gpu/chunk_occupancy_hash_builder.cpp
-    src/Game/world/chunk/builders/gpu/gpu_chunk_skylight_builder.cpp
     src/Game/world/chunk/builders/gpu/gpu_chunk_surface_assembler.cpp
+    src/Game/world/chunk/builders/gpu/face_cull/chunk_face_cull_buffer_set.cpp
+    src/Game/world/chunk/builders/gpu/face_cull/chunk_face_cull_compute_runner.cpp
     src/Game/world/chunk/builders/gpu/face_cull/chunk_face_cull_dispatcher.cpp
     src/Game/world/chunk/builders/gpu/face_cull/chunk_face_cull_mesh_unpacker.cpp
     src/Game/world/chunk/builders/gpu/face_cull/chunk_face_cull_shader_loader.cpp
     src/Game/world/chunk/builders/gpu/processing/native_block_classifier.cpp
+    src/Game/world/chunk/builders/gpu/skylight/gpu_chunk_skylight_builder.cpp
+    src/Game/world/chunk/builders/gpu/skylight/chunk_skylight_context_builder.cpp
     src/Game/world/nbt/mca_parser.cpp
     src/Game/world/nbt/nbt_types.cpp
     src/Game/world/nbt/nbt_reader.cpp

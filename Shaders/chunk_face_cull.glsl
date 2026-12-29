@@ -137,8 +137,14 @@ void main() {
     }
 
     ivec4 block_info = in_blocks.coords[idx];
+    if (block_info.w < 0) {
+        return;
+    }
     ivec3 base_pos = block_info.xyz;
     uint type_id = uint(block_info.w);
+    if (type_id >= uint(in_type_flags.flags.length())) {
+        return;
+    }
     uint b_flags = in_type_flags.flags[type_id];
 
     const uint FLAG_STAIR = 1u << 1;
@@ -146,8 +152,13 @@ void main() {
         return;
     }
 
-    float sky_light = clamp(in_skylight.values[idx], 0.0, 1.0);
+    float sky_light = (idx < uint(in_skylight.values.length()))
+        ? clamp(in_skylight.values[idx], 0.0, 1.0)
+        : 1.0;
     float base_shaded = mix(0.15, 1.0, sky_light);
+
+    uint max_vertices = pc.total_blocks * 24u;
+    uint max_indices = pc.total_blocks * 36u;
 
     for (int f = 0; f < 6; ++f) {
         ivec3 n_pos = base_pos + FACE_NORMALS[f];
@@ -157,6 +168,10 @@ void main() {
 
         uint v_base = atomicAdd(counters.vertex_count, 4u);
         uint i_base = atomicAdd(counters.index_count, 6u);
+
+        if (v_base + 4u > max_vertices || i_base + 6u > max_indices) {
+            continue;
+        }
 
         float shaded = clamp(base_shaded * FACE_SHADE[f], 0.0, 1.0);
         vec4 v_color = vec4(shaded, shaded, shaded, 1.0);

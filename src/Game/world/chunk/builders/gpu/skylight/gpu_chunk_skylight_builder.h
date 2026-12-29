@@ -1,6 +1,6 @@
 #pragma once
 
-#include "flat_chunk_buffer.h"
+#include "../flat_chunk_buffer.h"
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/vector3i.hpp>
 #include <vector>
