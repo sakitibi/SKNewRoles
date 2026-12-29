@@ -23,6 +23,8 @@ namespace godot {
                 const ChunkFaceCullBufferSet &buffers,
                 const ChunkFaceCullBufferSet::Limits &limits,
                 uint32_t total_blocks,
+                uint32_t type_flags_count,
+                uint32_t skylight_count,
                 uint32_t occupancy_capacity,
                 ReadbackResult &out_result
             );

@@ -5,8 +5,8 @@ layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
 layout(push_constant, std430) uniform PushConstants {
     uint total_blocks;
-    uint _pad0;
-    uint _pad1;
+    uint type_flags_count;
+    uint skylight_count;
     uint _pad2;
     uint occupancy_capacity;
     uint _pad3;
@@ -142,7 +142,7 @@ void main() {
     }
     ivec3 base_pos = block_info.xyz;
     uint type_id = uint(block_info.w);
-    if (type_id >= uint(in_type_flags.flags.length())) {
+    if (type_id >= pc.type_flags_count) {
         return;
     }
     uint b_flags = in_type_flags.flags[type_id];
@@ -152,7 +152,7 @@ void main() {
         return;
     }
 
-    float sky_light = (idx < uint(in_skylight.values.length()))
+    float sky_light = (idx < pc.skylight_count)
         ? clamp(in_skylight.values[idx], 0.0, 1.0)
         : 1.0;
     float base_shaded = mix(0.15, 1.0, sky_light);

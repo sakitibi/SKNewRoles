@@ -70,12 +70,17 @@ bool ChunkFaceCullDispatcher::dispatch(
     }
 
     ChunkFaceCullComputeRunner::ReadbackResult readback;
+    const uint32_t type_flags_count = static_cast<uint32_t>(flat.type_flags.size());
+    const uint32_t skylight_count = static_cast<uint32_t>(skylight_values.size());
+
     const bool run_ok = ChunkFaceCullComputeRunner::run_and_readback(
         rd,
         shader_res_path,
         buffers,
         limits,
         flat.total_blocks,
+        type_flags_count,
+        skylight_count,
         occupancy_capacity,
         readback
     );

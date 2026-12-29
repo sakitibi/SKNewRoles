@@ -12,8 +12,8 @@ using namespace godot;
 namespace {
     struct PushConstants {
         unsigned int total_blocks;
-        unsigned int pad0;
-        unsigned int pad1;
+        unsigned int type_flags_count;
+        unsigned int skylight_count;
         unsigned int pad2;
         unsigned int occupancy_capacity;
         unsigned int pad3;
@@ -35,6 +35,8 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
     const ChunkFaceCullBufferSet &buffers,
     const ChunkFaceCullBufferSet::Limits &limits,
     uint32_t total_blocks,
+    uint32_t type_flags_count,
+    uint32_t skylight_count,
     uint32_t occupancy_capacity,
     ReadbackResult &out_result
 ) {
@@ -69,7 +71,16 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
         return false;
     }
 
-    PushConstants push{total_blocks, 0u, 0u, 0u, occupancy_capacity, 0u, 0u, 0u};
+    PushConstants push{
+        total_blocks,
+        type_flags_count,
+        skylight_count,
+        0u,
+        occupancy_capacity,
+        0u,
+        0u,
+        0u
+    };
     PackedByteArray push_bytes;
     push_bytes.resize(sizeof(PushConstants));
     std::memcpy(push_bytes.ptrw(), &push, sizeof(PushConstants));
