@@ -3,6 +3,7 @@
 #include "../mesh/chunk_mesh_processor.h"
 
 #include <godot_cpp/variant/char_string.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 
 #include <utility>
 
@@ -40,20 +41,28 @@ bool ChunkCategorizedConverter::has_unsupported_blocks(
     const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
     const Vector3i &chunk_origin,
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
-    const std::shared_ptr<std::mutex> &stair_mutex
+    const std::shared_ptr<std::mutex> &stair_mutex,
+    String &out_reason
 ) {
+    out_reason = String();
+    if (world_stair_blocks && !stair_mutex) {
+        out_reason = "stair mutex is unavailable";
+        return true;
+    }
+
     if (ChunkSkylightContextBuilder::has_neighbor_stairs(
-            categorized_positions,
-            chunk_origin,
-            world_stair_blocks,
-            stair_mutex
-        )) {
+            categorized_positions, chunk_origin, world_stair_blocks, stair_mutex)) {
+        out_reason = "neighboring stair blocks are present";
         return true;
     }
 
     for (const auto &entry : native_categorized) {
-        if (ChunkMeshProcessor::is_stair_id(entry.first) ||
-            ChunkMeshProcessor::is_dirt_path_id(entry.first)) {
+        if (ChunkMeshProcessor::is_stair_id(entry.first)) {
+            out_reason = vformat("unsupported stair block id='%s'", String::utf8(entry.first.c_str()));
+            return true;
+        }
+        if (ChunkMeshProcessor::is_dirt_path_id(entry.first)) {
+            out_reason = vformat("unsupported dirt-path block id='%s'", String::utf8(entry.first.c_str()));
             return true;
         }
     }

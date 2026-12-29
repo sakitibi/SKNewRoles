@@ -112,6 +112,12 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
                 include_collision
             );
             memdelete(rd);
+        } else {
+            UtilityFunctions::push_warning(vformat(
+                "[ChunkMeshBuilder] Could not create a local RenderingDevice: coord=(%d, %d)",
+                chunk_origin.x,
+                chunk_origin.z
+            ));
         }
 
         const auto gpu_end_time = std::chrono::steady_clock::now();

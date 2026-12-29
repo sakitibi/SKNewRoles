@@ -24,7 +24,8 @@ namespace godot {
                 const std::unordered_map<std::string, std::vector<Vector3>> &native_categorized,
                 const Vector3i &chunk_origin,
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
-                const std::shared_ptr<std::mutex> &stair_mutex
+                const std::shared_ptr<std::mutex> &stair_mutex,
+                String &out_reason
             );
     };
 }

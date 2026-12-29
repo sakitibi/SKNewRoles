@@ -68,23 +68,40 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     PureChunkData &out_result,
     bool include_collision
 ) {
+    const auto log_failure = [&](const String &reason) {
+        UtilityFunctions::push_warning(
+            vformat(
+                "[ChunkGpuComputeHelper] GPU mesh attempt failed: %s, origin=(%d, %d, %d)",
+                reason,
+                chunk_origin.x,
+                chunk_origin.y,
+                chunk_origin.z
+            )
+        );
+    };
+
     if (!rd || categorized_positions.is_empty()) {
+        log_failure(!rd ? "RenderingDevice is null" : "chunk has no categorized blocks");
         return false;
     }
 
     std::unordered_map<std::string, std::vector<Vector3>> native_categorized =
         ChunkCategorizedConverter::to_native(categorized_positions);
     if (native_categorized.empty()) {
+        log_failure("native block conversion produced no blocks");
         return false;
     }
 
+    String unsupported_reason;
     if (ChunkCategorizedConverter::has_unsupported_blocks(
             categorized_positions,
             native_categorized,
             chunk_origin,
             world_stair_blocks,
-            stair_mutex
+            stair_mutex,
+            unsupported_reason
         )) {
+        log_failure(unsupported_reason);
         return false;
     }
 
@@ -93,6 +110,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         nullptr
     );
     if (flat.total_blocks == 0) {
+        log_failure("flattened block buffer is empty");
         return false;
     }
 
@@ -100,6 +118,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     uint32_t occupancy_capacity = 0;
     if (!ChunkOccupancyHashBuilder::build(
             flat, neighbor_opaque_positions, chunk_origin, occupancy_hash, occupancy_capacity)) {
+        log_failure("occupancy hash construction failed");
         return false;
     }
 
@@ -147,6 +166,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
             indices,
             type_ids,
             face_indices)) {
+        log_failure("GPU face-culling dispatch failed");
         UtilityFunctions::push_warning(
             vformat(
                 "[ChunkGpuComputeHelper] ChunkFaceCullDispatcher::dispatch failed at origin=(%d, %d, %d), blocks=%d, hash_cap=%d",
@@ -181,6 +201,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         include_collision
     );
     if (!assembled) {
+        log_failure("GPU surface assembly failed");
         UtilityFunctions::push_warning(
             vformat(
                 "[ChunkGpuComputeHelper] GpuChunkSurfaceAssembler::assemble_chunk_data failed at origin=(%d, %d, %d), vertices=%d, indices=%d",
