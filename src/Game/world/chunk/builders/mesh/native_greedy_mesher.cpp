@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace godot;
+
 namespace native_lighting {
     namespace {
         inline bool same_sample(const FaceCellSample &a, const FaceCellSample &b, float eps) {
