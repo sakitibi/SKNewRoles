@@ -76,13 +76,14 @@ void ChunkMeshWorkerRunner::worker_loop() {
 }
 
 void ChunkMeshWorkerRunner::process_job(ChunkBuildJob &job) {
-    MeshProcessTimer timer("[ChunkMeshWorkerRunner] process_job");
     PureChunkData result;
     if (job.native_categorized.empty()) {
         queue_.push_result(ChunkBuildResult{job.chunk_coord, std::move(result)});
         return;
     }
+    MeshProcessTimer timer("[ChunkMeshWorkerRunner] process_job");
 
+    MeshProcessTimer block_index_timer("[ChunkMeshWorkerRunner] block indexing");
     std::size_t total_blocks = 0;
     for (const auto &pair : job.native_categorized) {
         total_blocks += pair.second.size();
@@ -176,6 +177,7 @@ void ChunkMeshWorkerRunner::process_job(ChunkBuildJob &job) {
     std::sort(tasks.begin(), tasks.end(), [](const SurfaceTaskItem &a, const SurfaceTaskItem &b) {
         return a.positions->size() > b.positions->size();
     });
+    block_index_timer.finish();
 
     SkylightGrid skylight_grid;
     if (has_any_block) {
@@ -186,6 +188,7 @@ void ChunkMeshWorkerRunner::process_job(ChunkBuildJob &job) {
         );
     }
 
+    MeshProcessTimer skylight_timer("[ChunkMeshWorkerRunner] skylight recompute");
     skylight_grid.recompute([&cell_flags](const Vector3i &pos) -> bool {
         const native_lighting::NativeGridPos npos{pos.x, pos.y, pos.z};
         const auto it = cell_flags.find(npos);
@@ -194,10 +197,12 @@ void ChunkMeshWorkerRunner::process_job(ChunkBuildJob &job) {
         }
         return native_mesh::NativeBlockClassifier::is_flags_opaque(it->second);
     });
+    skylight_timer.finish();
 
     const SkylightGrid *grid_ptr = &skylight_grid;
     const HashMap<String, String> &registry_map = BlockRegistry::get_block_scene_map();
     std::vector<std::vector<PureSurfaceData>> task_outputs(tasks.size());
+    MeshProcessTimer surface_timer("[ChunkMeshWorkerRunner] surface generation");
 
     auto run_range = [&](std::size_t begin_idx, std::size_t end_idx) {
         for (std::size_t t = begin_idx; t < end_idx; ++t) {
@@ -243,6 +248,7 @@ void ChunkMeshWorkerRunner::process_job(ChunkBuildJob &job) {
             result.block_surfaces.emplace(*tasks[t].block_id, std::move(task_outputs[t]));
         }
     }
+    surface_timer.finish();
 
     queue_.push_result(ChunkBuildResult{job.chunk_coord, std::move(result)});
 }

@@ -182,15 +182,10 @@ void ChunkLoader::async_load_collision_worker(void *p_userdata) {
 }
 
 void ChunkLoader::async_build_mesh_worker(void *p_userdata) {
-    auto start_time = std::chrono::high_resolution_clock::now();
     ChunkLoadData *data = static_cast<ChunkLoadData *>(p_userdata);
     if (!data) return;
 
     build_chunk_mesh_cpu(data);
-
-    auto end_time = std::chrono::high_resolution_clock::now();
-    auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-    UtilityFunctions::print(vformat("Chunk mesh preparation time: %d ms", (int)duration_ms));
 }
 
 Node3D *ChunkLoader::create_collision_chunk_node(

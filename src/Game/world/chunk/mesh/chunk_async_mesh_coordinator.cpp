@@ -1,5 +1,4 @@
 #include "chunk_async_mesh_coordinator.h"
-#include "mesh_process_timer.h"
 #include <cstdint>
 #include <godot_cpp/classes/worker_thread_pool.hpp>
 #include <godot_cpp/variant/callable.hpp>
@@ -17,7 +16,6 @@ void ChunkAsyncMeshCoordinator::request_rebuild(
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
     const std::shared_ptr<std::mutex> &stair_mutex
 ) {
-    MeshProcessTimer timer("[ChunkAsyncMeshCoordinator] request_rebuild");
     if (owner_node == nullptr || !owner_node->is_inside_tree() || worker_method_name == nullptr) {
         return;
     }
@@ -59,7 +57,6 @@ void ChunkAsyncMeshCoordinator::run_background_build(
     const char *done_method_name,
     Variant p_userdata
 ) {
-    MeshProcessTimer timer("[ChunkAsyncMeshCoordinator] run_background_build");
     const uint64_t ptr_val = p_userdata;
     ChunkMeshRebuildTaskData *task_data = reinterpret_cast<ChunkMeshRebuildTaskData *>(ptr_val);
     if (task_data == nullptr) {
@@ -79,7 +76,6 @@ void ChunkAsyncMeshCoordinator::apply_completed_build(
     HashMap<Vector2i, Node3D *> &loaded_chunks,
     Variant p_userdata
 ) {
-    MeshProcessTimer timer("[ChunkAsyncMeshCoordinator] apply_completed_build");
     const uint64_t ptr_val = p_userdata;
     ChunkMeshRebuildTaskData *task_data = reinterpret_cast<ChunkMeshRebuildTaskData *>(ptr_val);
     if (task_data == nullptr) {

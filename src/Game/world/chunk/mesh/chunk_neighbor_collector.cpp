@@ -15,13 +15,13 @@ std::vector<Vector3i> ChunkNeighborCollector::collect_adjacent_opaque_positions(
 	const Vector2i &chunk_coord,
 	uint8_t &loaded_neighbor_mask
 ) {
-    MeshProcessTimer timer("[ChunkNeighborCollector] collect_adjacent_opaque_positions");
 	std::vector<Vector3i> positions;
 	loaded_neighbor_mask = 0u;
 	const int size = static_cast<int>(std::floor(chunk_size));
 	if (size <= 0) {
 		return positions;
 	}
+	MeshProcessTimer timer("[ChunkNeighborCollector] adjacent block collection");
 
 	for (const KeyValue<Vector2i, HashMap<String, Vector<Vector3>>> &chunk : chunk_block_data_map) {
 		const Vector2i delta = chunk.key - chunk_coord;

@@ -1,5 +1,4 @@
 #include "surface_quad_appender.h"
-#include "../../mesh/mesh_process_timer.h"
 
 using namespace godot;
 
@@ -31,7 +30,6 @@ void SurfaceQuadAppender::append_quad(
     const Color colors[4],
     size_t estimated_faces
 ) {
-    MeshProcessTimer timer("[SurfaceQuadAppender] append_quad");
     Ref<Material> face_mat = resolve_face_material(mesh_data, face_index);
     if (face_mat.is_null()) {
         face_mat = BlockMeshCache::get_default_material();

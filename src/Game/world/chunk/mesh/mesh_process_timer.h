@@ -10,11 +10,19 @@ namespace godot {
                 : operation_(operation), start_(std::chrono::steady_clock::now()) {}
 
             ~MeshProcessTimer() {
+                finish();
+            }
+
+            void finish() {
+                if (finished_) {
+                    return;
+                }
+                finished_ = true;
                 const auto duration_us = std::chrono::duration_cast<std::chrono::microseconds>(
                     std::chrono::steady_clock::now() - start_
                 ).count();
                 UtilityFunctions::print(vformat(
-                    "[MeshTiming] %s: %d us",
+                    "[MeshTiming] %s total: %d us",
                     operation_,
                     static_cast<int>(duration_us)
                 ));
@@ -23,5 +31,6 @@ namespace godot {
     private:
         const char *operation_;
         std::chrono::steady_clock::time_point start_;
+        bool finished_ = false;
     };
 }

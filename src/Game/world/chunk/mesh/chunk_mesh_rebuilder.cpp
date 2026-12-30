@@ -1,7 +1,6 @@
 #include "chunk_mesh_rebuilder.h"
 #include "chunk_neighbor_collector.h"
 #include "../builders/chunk_node_applier.h"
-#include "mesh_process_timer.h"
 #include <cmath>
 
 using namespace godot;
@@ -14,7 +13,6 @@ void ChunkMeshRebuilder::rebuild_chunk_mesh(
 	const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
 	const std::shared_ptr<std::mutex> &stair_mutex
 ) {
-    MeshProcessTimer timer("[ChunkMeshRebuilder] rebuild_chunk_mesh");
 	if (!loaded_chunks.has(chunk_coord) || !chunk_block_data_map.has(chunk_coord)) {
 		return;
 	}
@@ -80,7 +78,6 @@ ChunkMeshRebuildTaskData *ChunkMeshRebuilder::create_task_data(
 	const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
 	const std::shared_ptr<std::mutex> &stair_mutex
 ) {
-	MeshProcessTimer timer("[ChunkMeshRebuilder] create_task_data");
 	if (!loaded_chunks.has(chunk_coord) || !chunk_block_data_map.has(chunk_coord)) {
 		return nullptr;
 	}
@@ -112,7 +109,6 @@ ChunkMeshRebuildTaskData *ChunkMeshRebuilder::create_task_data(
 }
 
 void ChunkMeshRebuilder::build_mesh_data_background(ChunkMeshRebuildTaskData *task_data) {
-    MeshProcessTimer timer("[ChunkMeshRebuilder] build_mesh_data_background");
 	if (!task_data) {
 		return;
 	}
@@ -133,7 +129,6 @@ void ChunkMeshRebuilder::apply_rebuilt_mesh_to_scene(
 	HashMap<Vector2i, Node3D *> &loaded_chunks,
 	ChunkMeshRebuildTaskData *task_data
 ) {
-	MeshProcessTimer timer("[ChunkMeshRebuilder] apply_rebuilt_mesh_to_scene");
 	if (!task_data) {
 		return;
 	}

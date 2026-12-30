@@ -7,9 +7,6 @@
 
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
-#include <godot_cpp/variant/utility_functions.hpp>
-
-#include <chrono>
 
 using namespace godot;
 
@@ -42,7 +39,6 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
     const std::vector<Vector3i> &neighbor_opaque_positions,
     uint8_t loaded_neighbor_mask
 ) {
-    MeshProcessTimer timer("[ChunkMeshProcessor] process_chunk_impl");
     PureChunkData result;
     if (native_categorized.empty()) {
         return result;
@@ -58,7 +54,7 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
     }
 
     if (gpu_compatible) {
-        const auto gpu_start_time = std::chrono::steady_clock::now();
+        MeshProcessTimer gpu_timer("[ChunkMeshProcessor] GPU compute attempt");
         RenderingServer *rs = RenderingServer::get_singleton();
         RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
         if (rd) {
@@ -74,26 +70,12 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
             );
             memdelete(rd);
 
-            const auto gpu_end_time = std::chrono::steady_clock::now();
-            const auto gpu_duration_ms =
-                std::chrono::duration_cast<std::chrono::milliseconds>(gpu_end_time - gpu_start_time).count();
             if (gpu_succeeded) {
-                UtilityFunctions::print(vformat(
-                    "[ChunkMeshProcessor] GPU mesh generation completed in %d ms.",
-                    static_cast<int>(gpu_duration_ms)
-                ));
                 return result;
             }
-
-            UtilityFunctions::print(vformat(
-                "[ChunkMeshProcessor] GPU mesh generation failed after %d ms; falling back to CPU.",
-                static_cast<int>(gpu_duration_ms)
-            ));
         }
     }
 
-    const auto start_time = std::chrono::steady_clock::now();
-	UtilityFunctions::print("[ChunkMeshProcessor] mesh generate using CPU.");
 	result = ChunkMeshCpuBuilder::build<ExtraHashT>(
 		native_categorized,
 		extra_stair_blocks,
@@ -102,14 +84,6 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
 		neighbor_opaque_positions,
 		loaded_neighbor_mask
 	);
-
-	const auto end_time = std::chrono::steady_clock::now();
-	const auto duration_ms =
-		std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-	UtilityFunctions::print(vformat(
-		"[ChunkMeshProcessor] Process Chunk CPU time: %d ms",
-		static_cast<int>(duration_ms)
-	));
 
     return result;
 }

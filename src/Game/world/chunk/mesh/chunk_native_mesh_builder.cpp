@@ -1,7 +1,6 @@
 #include "chunk_native_mesh_builder.h"
 #include "../builders/mesh/chunk_mesh_builder_new.h"
 #include "mesh_process_timer.h"
-#include <chrono>
 
 using namespace godot;
 
@@ -11,12 +10,12 @@ StairCoordSet ChunkNativeMeshBuilder::collect_local_neighbor_stairs(
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
     const std::shared_ptr<std::mutex> &stair_mutex
 ) {
-    MeshProcessTimer collect_timer("[ChunkNativeMeshBuilder] collect_local_neighbor_stairs");
     StairCoordSet local_neighbor_stairs;
     if (!world_stair_blocks || !stair_mutex) {
         return local_neighbor_stairs;
     }
 
+    MeshProcessTimer timer("[ChunkNativeMeshBuilder] neighbor stair collection");
     const int min_x = chunk_origin.x - 1;
     const int max_x = chunk_origin.x + chunk_size;
     const int min_z = chunk_origin.z - 1;
@@ -46,12 +45,8 @@ PureChunkData ChunkNativeMeshBuilder::build_chunk_data_native(
     const std::shared_ptr<std::mutex> &stair_mutex,
     const std::vector<Vector3i> &neighbor_opaque_positions,
     uint8_t loaded_neighbor_mask,
-    bool include_collision,
-    int64_t *out_duration_ms
+    bool include_collision
 ) {
-    MeshProcessTimer total_timer("[ChunkNativeMeshBuilder] build_chunk_data_native");
-    const auto start_time = std::chrono::steady_clock::now();
-
     StairCoordSet local_neighbor_stairs = collect_local_neighbor_stairs(
         chunk_origin,
         chunk_size,
@@ -68,11 +63,5 @@ PureChunkData ChunkNativeMeshBuilder::build_chunk_data_native(
         loaded_neighbor_mask,
         include_collision
     );
-
-    if (out_duration_ms != nullptr) {
-        const auto end_time = std::chrono::steady_clock::now();
-        *out_duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-    }
-
     return result;
 }

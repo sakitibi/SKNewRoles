@@ -9,10 +9,8 @@
 
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/string.hpp>
-#include <godot_cpp/variant/utility_functions.hpp>
 
 #include <algorithm>
-#include <chrono>
 #include <thread>
 
 using namespace godot;
@@ -31,14 +29,12 @@ PureChunkData ChunkMeshCpuBuilder::build(
     const std::vector<Vector3i> &neighbor_opaque_positions,
     uint8_t loaded_neighbor_mask
 ) {
-    MeshProcessTimer timer("[ChunkMeshCpuBuilder] build");
-    const auto start_time = std::chrono::steady_clock::now();
-
     PureChunkData result;
     if (native_categorized.empty()) {
         return result;
     }
 
+    MeshProcessTimer block_index_timer("[ChunkMeshCpuBuilder] block indexing");
     std::size_t total_blocks = 0;
     for (const auto &pair : native_categorized) {
         total_blocks += pair.second.size();
@@ -136,6 +132,7 @@ PureChunkData ChunkMeshCpuBuilder::build(
     std::sort(tasks.begin(), tasks.end(), [](const BlockTask &a, const BlockTask &b) {
         return a.positions->size() > b.positions->size();
     });
+    block_index_timer.finish();
 
     SkylightGrid skylight_grid;
     if (has_any_block) {
@@ -146,7 +143,7 @@ PureChunkData ChunkMeshCpuBuilder::build(
         );
     }
 
-    const auto lighting_start = std::chrono::steady_clock::now();
+    MeshProcessTimer skylight_timer("[ChunkMeshCpuBuilder] skylight recompute");
     skylight_grid.recompute([&cell_flags](const Vector3i &pos) -> bool {
         const native_lighting::NativeGridPos npos{pos.x, pos.y, pos.z};
         const auto it = cell_flags.find(npos);
@@ -155,12 +152,12 @@ PureChunkData ChunkMeshCpuBuilder::build(
         }
         return native_mesh::NativeBlockClassifier::is_flags_opaque(it->second);
     });
-    const auto lighting_end = std::chrono::steady_clock::now();
+    skylight_timer.finish();
 
     const SkylightGrid *grid_ptr = &skylight_grid;
     const HashMap<String, String> &registry_map = BlockRegistry::get_block_scene_map();
     std::vector<std::vector<PureSurfaceData>> task_outputs(tasks.size());
-    const auto surfaces_start = std::chrono::steady_clock::now();
+    MeshProcessTimer surface_timer("[ChunkMeshCpuBuilder] surface generation");
 
     auto run_task_range = [&](std::size_t begin_idx, std::size_t end_idx) {
         for (std::size_t t = begin_idx; t < end_idx; ++t) {
@@ -209,18 +206,7 @@ PureChunkData ChunkMeshCpuBuilder::build(
             result.block_surfaces.emplace(*tasks[t].block_id, std::move(task_outputs[t]));
         }
     }
-
-    const auto end_time = std::chrono::steady_clock::now();
-    const auto duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
-    const auto lighting_ms = std::chrono::duration_cast<std::chrono::milliseconds>(lighting_end - lighting_start).count();
-    const auto surfaces_ms = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - surfaces_start).count();
-
-    UtilityFunctions::print(vformat(
-        "Chunk build new time (CPU Parallel): %d ms (lighting: %d ms, surfaces: %d ms)",
-        static_cast<int>(duration_ms),
-        static_cast<int>(lighting_ms),
-        static_cast<int>(surfaces_ms)
-    ));
+    surface_timer.finish();
 
     return result;
 }

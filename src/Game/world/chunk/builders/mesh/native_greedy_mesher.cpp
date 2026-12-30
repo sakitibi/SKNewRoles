@@ -1,5 +1,4 @@
 #include "native_greedy_mesher.h"
-#include "../../mesh/mesh_process_timer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -40,7 +39,6 @@ namespace native_lighting {
         const NativeVec3 &axis_v,
         float brightness_epsilon
     ) {
-        MeshProcessTimer timer("[NativeGreedyMesher] build_greedy_quads_for_face");
         std::vector<MergedFaceQuad> out;
         const int nu = u_end - u_start + 1;
         const int nv = v_end - v_start + 1;

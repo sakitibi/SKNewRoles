@@ -3,7 +3,6 @@
 #include "surfaces/native_surface_layout.h"
 #include "mesh/native_greedy_mesher.h"
 #include "../../cube_mesh_utils.h"
-#include "../mesh/mesh_process_timer.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -99,7 +98,6 @@ void GreedySliceCollector::emit_surfaces(
     int chunk_size,
     uint8_t loaded_neighbor_mask
 ) {
-    MeshProcessTimer timer("[GreedySliceCollector] emit_surfaces");
     Vector<CubeFaceData> cube_faces = CubeMeshUtils::get_cube_faces(height);
 
     std::map<SliceKey, SliceBucket> buckets;

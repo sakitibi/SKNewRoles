@@ -1,7 +1,6 @@
 #include "chunk_collision_builder.h"
 #include "block_collision_shape.h"
-#include <godot_cpp/variant/utility_functions.hpp>
-#include <chrono>
+#include "../mesh/mesh_process_timer.h"
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -40,11 +39,7 @@ namespace {
 PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
     const HashMap<String, Vector<Vector3>> &categorized_positions
 ) {
-    using Clock =  std::chrono::high_resolution_clock;
-    using Ms = std::chrono::milliseconds;
-
-    const auto total_start = Clock::now();
-
+    MeshProcessTimer timer("[ChunkCollisionBuilder] collision face generation");
     struct PlacedBlock {
         Vector3 pos;
         int gx;
@@ -53,8 +48,6 @@ PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
         BlockShapeKind shape;
         bool full_occluder;
     };
-
-    const auto step1_start = Clock::now();
 
     size_t total_positions_count = 0;
     for (const auto &E : categorized_positions) {
@@ -91,10 +84,6 @@ PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
         }
     }
 
-    const auto step1_end = Clock::now();
-
-    const auto step2_start = Clock::now();
-
     std::vector<size_t> visible_indices;
     visible_indices.reserve(all_blocks.size());
 
@@ -123,10 +112,6 @@ PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
         }
     }
 
-    const auto step2_end = Clock::now();
-
-    const auto step3_start = Clock::now();
-
     std::vector<Vector3> native_collision_faces;
     native_collision_faces.reserve(visible_indices.size() * 36);
 
@@ -149,23 +134,6 @@ PackedVector3Array ChunkCollisionBuilder::build_collision_faces(
             native_collision_faces.size() * sizeof(Vector3)
         );
     }
-
-    const auto step3_end = Clock::now();
-
-    const auto total_ms = std::chrono::duration_cast<Ms>(step3_end - total_start).count();
-    const auto build_ms = std::chrono::duration_cast<Ms>(step1_end - step1_start).count();
-    const auto cull_ms = std::chrono::duration_cast<Ms>(step2_end - step2_start).count();
-    const auto faces_ms = std::chrono::duration_cast<Ms>(step3_end - step3_start).count();
-
-    UtilityFunctions::print(vformat(
-        "[ChunkCollisionBuilder] build_collision_faces time: %d ms (all_blocks: %d ms, 6dir_cull: %d ms, faces_write: %d ms, blocks: %d, vertices: %d)",
-        static_cast<int>(total_ms),
-        static_cast<int>(build_ms),
-        static_cast<int>(cull_ms),
-        static_cast<int>(faces_ms),
-        static_cast<int>(all_blocks.size()),
-        static_cast<int>(native_collision_faces.size())
-    ));
 
     return collision_faces;
 }

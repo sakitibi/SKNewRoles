@@ -32,8 +32,7 @@ namespace godot {
                 const std::shared_ptr<std::mutex> &stair_mutex,
                 const std::vector<Vector3i> &neighbor_opaque_positions = {},
                 uint8_t loaded_neighbor_mask = 0u,
-                bool include_collision = true,
-                int64_t *out_duration_ms = nullptr
+                bool include_collision = true
             );
     };
 }
