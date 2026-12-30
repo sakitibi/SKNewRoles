@@ -6,6 +6,7 @@
 #include "flat_chunk_buffer.h"
 #include "skylight/gpu_chunk_skylight_builder.h"
 #include "gpu_chunk_surface_assembler.h"
+#include "gpu_mesh_build_mutex.h"
 #include "../../../cycle/skylight/skylight_grid.h"
 #include "../../mesh/mesh_process_timer.h"
 
@@ -85,6 +86,10 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         log_failure(!rd ? "RenderingDevice is null" : "chunk has no categorized blocks");
         return false;
     }
+
+    MeshProcessTimer gpu_slot_wait_timer("[ChunkGpuComputeHelper] GPU mesh slot wait");
+    std::lock_guard<std::mutex> gpu_mesh_lock(get_gpu_mesh_build_mutex());
+    gpu_slot_wait_timer.finish();
 
     MeshProcessTimer conversion_timer("[ChunkGpuComputeHelper] block conversion and validation");
     std::unordered_map<std::string, std::vector<Vector3>> native_categorized =
