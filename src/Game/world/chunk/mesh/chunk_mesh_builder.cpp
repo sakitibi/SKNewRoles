@@ -120,7 +120,11 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
     if (ChunkGpuComputeHelper::is_gpu_compute_available()) {
         MeshProcessTimer gpu_timer("[ChunkMeshBuilder] GPU compute attempt");
         RenderingServer *rs = RenderingServer::get_singleton();
-        RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
+        RenderingDevice *rd = nullptr;
+        {
+            MeshProcessTimer device_create_timer("[ChunkMeshBuilder] RenderingDevice creation");
+            rd = rs ? rs->create_local_rendering_device() : nullptr;
+        }
         bool ok = false;
         PureChunkData gpu_result;
         if (rd != nullptr) {
@@ -136,7 +140,10 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
                 gpu_result,
                 include_collision
             );
-            memdelete(rd);
+            {
+                MeshProcessTimer device_destroy_timer("[ChunkMeshBuilder] RenderingDevice destruction");
+                memdelete(rd);
+            }
         } else {
             UtilityFunctions::push_warning(vformat(
                 "[ChunkMeshBuilder] Could not create a local RenderingDevice: coord=(%d, %d)",

@@ -3,6 +3,7 @@
 #include "chunk_face_cull_compute_runner.h"
 #include "chunk_face_cull_mesh_unpacker.h"
 #include "chunk_face_cull_shader_loader.h"
+#include "../../../mesh/mesh_process_timer.h"
 
 #include <godot_cpp/classes/rd_shader_spirv.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -46,6 +47,7 @@ bool ChunkFaceCullDispatcher::dispatch(
         return false;
     }
 
+    MeshProcessTimer resource_timer("[ChunkFaceCullDispatcher] shader and storage buffer setup");
     Ref<RDShaderSPIRV> spirv = ChunkFaceCullShaderLoader::load_spirv(rd, shader_res_path);
     if (spirv.is_null()) {
         UtilityFunctions::push_warning(
@@ -68,6 +70,7 @@ bool ChunkFaceCullDispatcher::dispatch(
         rd->free_rid(shader);
         return false;
     }
+    resource_timer.finish();
 
     ChunkFaceCullComputeRunner::ReadbackResult readback;
     const uint32_t type_flags_count = static_cast<uint32_t>(flat.type_flags.size());
@@ -96,6 +99,7 @@ bool ChunkFaceCullDispatcher::dispatch(
         return true;
     }
 
+    MeshProcessTimer unpack_timer("[ChunkFaceCullDispatcher] GPU mesh unpacking");
     return ChunkFaceCullMeshUnpacker::unpack(
         readback.vertex_bytes,
         readback.index_bytes,

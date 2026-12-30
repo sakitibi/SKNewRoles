@@ -7,6 +7,7 @@
 #include "skylight/gpu_chunk_skylight_builder.h"
 #include "gpu_chunk_surface_assembler.h"
 #include "../../../cycle/skylight/skylight_grid.h"
+#include "../../mesh/mesh_process_timer.h"
 
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
@@ -85,6 +86,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         return false;
     }
 
+    MeshProcessTimer conversion_timer("[ChunkGpuComputeHelper] block conversion and validation");
     std::unordered_map<std::string, std::vector<Vector3>> native_categorized =
         ChunkCategorizedConverter::to_native(categorized_positions);
     if (native_categorized.empty()) {
@@ -104,7 +106,9 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         log_failure(unsupported_reason);
         return false;
     }
+    conversion_timer.finish();
 
+    MeshProcessTimer occupancy_timer("[ChunkGpuComputeHelper] flattening and occupancy hash");
     FlatChunkBlockBuffer flat = FlatChunkBlockBuffer::build_from_categorized<Vector3iHash>(
         native_categorized,
         nullptr
@@ -121,7 +125,9 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         log_failure("occupancy hash construction failed");
         return false;
     }
+    occupancy_timer.finish();
 
+    MeshProcessTimer skylight_timer("[ChunkGpuComputeHelper] skylight preparation");
     const int effective_chunk_size = (chunk_size > 0) ? chunk_size : 16;
     std::vector<Vector3i> extra_opaque_positions =
         ChunkSkylightContextBuilder::collect_extra_opaque_positions(
@@ -143,6 +149,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         extra_opaque_positions,
         chunk_origin
     );
+    skylight_timer.finish();
 
     std::vector<Vector3> vertices;
     std::vector<Vector3> normals;
@@ -152,6 +159,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     std::vector<unsigned int> type_ids;
     std::vector<unsigned int> face_indices;
 
+    MeshProcessTimer face_cull_timer("[ChunkGpuComputeHelper] GPU face culling");
     if (!ChunkFaceCullDispatcher::dispatch(
             rd,
             "res://Shaders/chunk_face_cull.glsl",
@@ -179,7 +187,9 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         );
         return false;
     }
+    face_cull_timer.finish();
 
+    MeshProcessTimer assembly_timer("[ChunkGpuComputeHelper] surface and collision assembly");
     SkylightGrid surface_skylight_grid =
         ChunkSkylightContextBuilder::build_surface_skylight_grid(flat, extra_opaque_positions, chunk_origin, 1);
 
@@ -214,6 +224,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         );
         return false;
     }
+    assembly_timer.finish();
 
     return true;
 }

@@ -1,5 +1,6 @@
 #include "chunk_face_cull_compute_runner.h"
 #include "chunk_face_cull_shader_loader.h"
+#include "../../../mesh/mesh_process_timer.h"
 
 #include <godot_cpp/classes/rd_shader_spirv.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -46,6 +47,7 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
         return false;
     }
 
+    MeshProcessTimer pipeline_timer("[ChunkFaceCullComputeRunner] shader and pipeline setup");
     Ref<RDShaderSPIRV> spirv = ChunkFaceCullShaderLoader::load_spirv(rd, shader_res_path);
     if (spirv.is_null()) {
         UtilityFunctions::push_warning(
@@ -70,6 +72,7 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
         free_if_valid(rd, shader);
         return false;
     }
+    pipeline_timer.finish();
 
     PushConstants push{
         total_blocks,
@@ -86,6 +89,7 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
     std::memcpy(push_bytes.ptrw(), &push, sizeof(PushConstants));
 
     const unsigned int groups_x = (total_blocks + 63u) / 64u;
+    MeshProcessTimer dispatch_timer("[ChunkFaceCullComputeRunner] dispatch and submit");
     long long compute_list = rd->compute_list_begin();
     rd->compute_list_bind_compute_pipeline(compute_list, pipeline);
     rd->compute_list_bind_uniform_set(compute_list, buffers.uniform_set, 0);
@@ -94,8 +98,13 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
     rd->compute_list_end();
 
     rd->submit();
-    rd->sync();
+    dispatch_timer.finish();
 
+    MeshProcessTimer sync_timer("[ChunkFaceCullComputeRunner] GPU sync");
+    rd->sync();
+    sync_timer.finish();
+
+    MeshProcessTimer readback_timer("[ChunkFaceCullComputeRunner] GPU buffer readback");
     PackedByteArray out_counter_bytes = rd->buffer_get_data(buffers.buf_counters);
     unsigned int out_counts[2] = {0u, 0u};
     if (out_counter_bytes.size() >= static_cast<int>(sizeof(out_counts))) {
@@ -126,6 +135,7 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
         out_result.vertex_bytes = rd->buffer_get_data(buffers.buf_vertices, 0, v_bytes_len);
         out_result.index_bytes = rd->buffer_get_data(buffers.buf_indices, 0, i_bytes_len);
     }
+    readback_timer.finish();
 
     free_if_valid(rd, pipeline);
     free_if_valid(rd, shader);
