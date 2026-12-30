@@ -58,6 +58,10 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_cpu(
     uint8_t loaded_neighbor_mask,
     bool include_collision
 ) {
+    if (chunk_size <= 0 || categorized_positions.is_empty()) {
+        return PureChunkData{};
+    }
+
     int64_t duration_ms = 0;
     PureChunkData result = ChunkNativeMeshBuilder::build_chunk_data_native(
         categorized_positions,
@@ -91,14 +95,22 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
     uint8_t loaded_neighbor_mask,
     bool include_collision
 ) {
+    if (chunk_size <= 0 || categorized_positions.is_empty()) {
+        return PureChunkData{};
+    }
+
     const int total_blocks = get_total_block_count(categorized_positions);
+    if (total_blocks <= 0) {
+        return PureChunkData{};
+    }
+
     const auto gpu_start_time = std::chrono::steady_clock::now();
     if (ChunkGpuComputeHelper::is_gpu_compute_available()) {
         RenderingServer *rs = RenderingServer::get_singleton();
         RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
         bool ok = false;
         PureChunkData gpu_result;
-        if (rd) {
+        if (rd != nullptr) {
             ok = ChunkGpuComputeHelper::try_build_chunk_data_gpu(
                 rd,
                 categorized_positions,
@@ -156,5 +168,8 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
 }
 
 void ChunkMeshBuilder::apply_chunk_data_to_node(Node3D *parent_node, const PureChunkData &built_data) {
+    if (parent_node == nullptr) {
+        return;
+    }
     ChunkNodeApplier::apply_chunk_data_to_node(parent_node, built_data);
 }

@@ -93,6 +93,7 @@ void ChunkManager::_bind_methods() {
 ChunkManager::ChunkManager() {}
 
 ChunkManager::~ChunkManager() {
+    mesh_worker_runner_.stop();
     loaded_chunks.clear();
     chunk_block_data_map.clear();
     chunk_biome_data_map.clear();
@@ -100,6 +101,7 @@ ChunkManager::~ChunkManager() {
 }
 
 void ChunkManager::_exit_tree() {
+    mesh_worker_runner_.stop();
     indoor_light_controller = nullptr;
     loaded_chunks.clear();
     chunk_block_data_map.clear();
@@ -196,6 +198,7 @@ Node3D *ChunkManager::find_local_player() {
 void ChunkManager::_ready() {
     if (Engine::get_singleton()->is_editor_hint()) return;
 
+    mesh_worker_runner_.start();
     set_process(true);
     _sync_indoor_light_controller();
 
@@ -243,11 +246,27 @@ void ChunkManager::_on_adjacent_mesh_rebuilt(Variant p_userdata) {
     ChunkAsyncMeshCoordinator::apply_completed_build(this, loaded_chunks, p_userdata);
 }
 
+void ChunkManager::_drain_worker_mesh_results() {
+    mesh_build_queue_.drain_results(drained_worker_results_, 4);
+    for (const ChunkBuildResult &item : drained_worker_results_) {
+        const Vector2i chunk_coord_2d(item.chunk_coord.x, item.chunk_coord.z);
+        if (!loaded_chunks.has(chunk_coord_2d)) {
+            continue;
+        }
+        Node3D *chunk_node = loaded_chunks[chunk_coord_2d];
+        if (chunk_node != nullptr) {
+            ChunkMeshBuilder::apply_chunk_data_to_node(chunk_node, item.data);
+        }
+    }
+}
+
 void ChunkManager::_process(double delta) {
     if (Engine::get_singleton()->is_editor_hint()) return;
 
     constexpr float CHUNK_UPDATE_INTERVAL = 0.1f;
     chunk_update_timer += static_cast<float>(delta);
+
+    _drain_worker_mesh_results();
 
     std::vector<Vector2i> processed_coords;
     queue_processor.process_queue(

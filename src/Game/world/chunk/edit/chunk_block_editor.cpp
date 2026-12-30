@@ -1,8 +1,42 @@
 #include "chunk_block_editor.h"
 #include "chunk_stair_sync.h"
 #include <cmath>
+#include <vector>
 
 using namespace godot;
+
+namespace {
+    void schedule_or_rebuild_chunk(
+        const Vector2i &coord,
+        HashMap<Vector2i, Node3D*> &loaded_chunks,
+        HashMap<Vector2i, HashMap<String, Vector<Vector3>>> &chunk_block_data_map,
+        float chunk_size,
+        const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
+        const std::shared_ptr<std::mutex> &stair_mutex,
+        const ChunkBlockEditor::RebuildRequestCallback &on_request_async_rebuild,
+        std::vector<Vector2i> &scheduled_coords
+    ) {
+        for (const Vector2i &existing : scheduled_coords) {
+            if (existing == coord) {
+                return;
+            }
+        }
+        scheduled_coords.push_back(coord);
+
+        if (on_request_async_rebuild) {
+            on_request_async_rebuild(coord);
+        } else {
+            ChunkBlockEditor::rebuild_chunk_mesh(
+                loaded_chunks,
+                chunk_block_data_map,
+                chunk_size,
+                coord,
+                world_stair_blocks,
+                stair_mutex
+            );
+        }
+    }
+}
 
 ChunkBlockEditor::ChunkBlockEditor() {}
 ChunkBlockEditor::~ChunkBlockEditor() {}
@@ -17,20 +51,27 @@ void ChunkBlockEditor::add_block_at_world_pos(
     const Vector3 &world_pos,
     const String &block_type,
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
-    const std::shared_ptr<std::mutex> &stair_mutex
+    const std::shared_ptr<std::mutex> &stair_mutex,
+    const RebuildRequestCallback &on_request_async_rebuild
 ) {
-    int gx = Math::floor(world_pos.x);
-    int gy = Math::floor(world_pos.y);
-    int gz = Math::floor(world_pos.z);
+    const float effective_size = (chunk_size > 0.0f) ? chunk_size : 16.0f;
+    const int chunk_int = static_cast<int>(std::floor(effective_size));
+    if (chunk_int <= 0) {
+        return;
+    }
 
-    int chunk_x = static_cast<int>(std::floor((float)gx / chunk_size));
-    int chunk_z = static_cast<int>(std::floor((float)gz / chunk_size));
-    Vector2i target_coord(chunk_x, chunk_z);
+    const int gx = static_cast<int>(std::floor(world_pos.x));
+    const int gy = static_cast<int>(std::floor(world_pos.y));
+    const int gz = static_cast<int>(std::floor(world_pos.z));
 
-    Vector3 local_block_pos(
-        gx - (chunk_x * chunk_size) + 0.5f,
-        gy + 0.5f,
-        gz - (chunk_z * chunk_size) + 0.5f
+    const int chunk_x = static_cast<int>(std::floor(static_cast<float>(gx) / effective_size));
+    const int chunk_z = static_cast<int>(std::floor(static_cast<float>(gz) / effective_size));
+    const Vector2i target_coord(chunk_x, chunk_z);
+
+    const Vector3 local_block_pos(
+        static_cast<float>(gx - chunk_x * chunk_int) + 0.5f,
+        static_cast<float>(gy) + 0.5f,
+        static_cast<float>(gz - chunk_z * chunk_int) + 0.5f
     );
 
     if (!chunk_block_data_map.has(target_coord)) {
@@ -42,36 +83,76 @@ void ChunkBlockEditor::add_block_at_world_pos(
     if (ChunkStairSync::is_stair_block_name(block_type)) {
         ChunkStairSync::sync_chunk_stairs_to_world(
             target_coord,
-            chunk_size,
+            effective_size,
             chunk_block_data_map[target_coord],
             world_stair_blocks,
             stair_mutex
         );
     }
 
-    rebuild_chunk_mesh(
+    std::vector<Vector2i> scheduled_coords;
+    scheduled_coords.reserve(3);
+
+    schedule_or_rebuild_chunk(
+        target_coord,
         loaded_chunks,
         chunk_block_data_map,
-        chunk_size,
-        target_coord,
+        effective_size,
         world_stair_blocks,
-        stair_mutex
+        stair_mutex,
+        on_request_async_rebuild,
+        scheduled_coords
     );
 
-    int local_x = gx - (chunk_x * static_cast<int>(chunk_size));
-    int local_z = gz - (chunk_z * static_cast<int>(chunk_size));
-    int chunk_int = static_cast<int>(chunk_size);
+    const int local_x = gx - (chunk_x * chunk_int);
+    const int local_z = gz - (chunk_z * chunk_int);
 
     if (local_x == 0) {
-        rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, Vector2i(chunk_x - 1, chunk_z), world_stair_blocks, stair_mutex);
+        schedule_or_rebuild_chunk(
+            Vector2i(chunk_x - 1, chunk_z),
+            loaded_chunks,
+            chunk_block_data_map,
+            effective_size,
+            world_stair_blocks,
+            stair_mutex,
+            on_request_async_rebuild,
+            scheduled_coords
+        );
     } else if (local_x == chunk_int - 1) {
-        rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, Vector2i(chunk_x + 1, chunk_z), world_stair_blocks, stair_mutex);
+        schedule_or_rebuild_chunk(
+            Vector2i(chunk_x + 1, chunk_z),
+            loaded_chunks,
+            chunk_block_data_map,
+            effective_size,
+            world_stair_blocks,
+            stair_mutex,
+            on_request_async_rebuild,
+            scheduled_coords
+        );
     }
 
     if (local_z == 0) {
-        rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, Vector2i(chunk_x, chunk_z - 1), world_stair_blocks, stair_mutex);
+        schedule_or_rebuild_chunk(
+            Vector2i(chunk_x, chunk_z - 1),
+            loaded_chunks,
+            chunk_block_data_map,
+            effective_size,
+            world_stair_blocks,
+            stair_mutex,
+            on_request_async_rebuild,
+            scheduled_coords
+        );
     } else if (local_z == chunk_int - 1) {
-        rebuild_chunk_mesh(loaded_chunks, chunk_block_data_map, chunk_size, Vector2i(chunk_x, chunk_z + 1), world_stair_blocks, stair_mutex);
+        schedule_or_rebuild_chunk(
+            Vector2i(chunk_x, chunk_z + 1),
+            loaded_chunks,
+            chunk_block_data_map,
+            effective_size,
+            world_stair_blocks,
+            stair_mutex,
+            on_request_async_rebuild,
+            scheduled_coords
+        );
     }
 }
 

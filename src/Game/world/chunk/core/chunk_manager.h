@@ -13,13 +13,15 @@
 #include <mutex>
 #include <vector>
 
-#include "chunk_queue_processor.h"
+#include "../queue/chunk_queue_processor.h"
 #include "../lighting/chunk_light_sync.h"
 #include "../mesh/chunk_async_mesh_coordinator.h"
 #include "../query/chunk_block_query.h"
 #include "../edit/chunk_override_store.h"
 #include "../loader/chunk_loader.h"
 #include "../loader/chunk_async_load_pipeline.h"
+#include "../queue/chunk_build_queue.h"
+#include "../builders/mesh/chunk_mesh_worker_runner.h"
 
 namespace godot {
     class ChunkManager : public Node3D {
@@ -53,6 +55,10 @@ namespace godot {
             HashMap<Vector2i, HashMap<Vector3, String>> chunk_biome_data_map;
 
             ChunkQueueProcessor queue_processor;
+            ChunkBuildQueue mesh_build_queue_;
+            ChunkMeshWorkerRunner mesh_worker_runner_{mesh_build_queue_};
+            std::vector<ChunkBuildResult> drained_worker_results_;
+
             String region_folder_path = "user://game_asset/regions/";
             std::shared_ptr<SharedWorldStairSet> world_stair_blocks =
                 std::make_shared<SharedWorldStairSet>();
@@ -72,6 +78,7 @@ namespace godot {
             void _flush_indoor_skylight(bool force_full_rebuild = false);
             void _request_async_mesh_rebuild(const Vector2i &coord);
             void _apply_persistent_overrides_to_chunk(const Vector2i &coord);
+            void _drain_worker_mesh_results();
 
         protected:
             static void _bind_methods();
@@ -96,6 +103,7 @@ namespace godot {
 
             void verity_initial_collisions();
 
+            ChunkBuildQueue &get_mesh_build_queue() { return mesh_build_queue_; }
             HashMap<Vector2i, Node3D *> &get_loaded_chunks() { return loaded_chunks; }
             HashMap<Vector2i, int64_t> &get_pending_tasks() { return pending_tasks; }
             uint32_t get_max_pending_chunk_tasks() const { return max_pending_chunk_tasks; }

@@ -16,7 +16,12 @@ void ChunkAsyncMeshCoordinator::request_rebuild(
     const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
     const std::shared_ptr<std::mutex> &stair_mutex
 ) {
-    if (owner_node == nullptr) {
+    if (owner_node == nullptr || !owner_node->is_inside_tree() || worker_method_name == nullptr) {
+        return;
+    }
+
+    WorkerThreadPool *wtp = WorkerThreadPool::get_singleton();
+    if (wtp == nullptr) {
         return;
     }
 
@@ -33,7 +38,7 @@ void ChunkAsyncMeshCoordinator::request_rebuild(
     }
 
     const uint64_t ptr_val = reinterpret_cast<uint64_t>(task_data);
-    const int64_t task_id = WorkerThreadPool::get_singleton()->add_task(
+    const int64_t task_id = wtp->add_task(
         Callable(owner_node, worker_method_name).bind(ptr_val),
         false
     );
@@ -59,8 +64,10 @@ void ChunkAsyncMeshCoordinator::run_background_build(
     }
 
     ChunkBlockEditor::build_mesh_data_background(task_data);
-    if (owner_node != nullptr) {
+    if (owner_node != nullptr && owner_node->is_inside_tree() && done_method_name != nullptr) {
         owner_node->call_deferred(done_method_name, ptr_val);
+    } else {
+        delete task_data;
     }
 }
 

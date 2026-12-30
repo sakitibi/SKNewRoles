@@ -7,6 +7,7 @@
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include "../mesh/chunk_mesh_rebuilder.h"
+#include <functional>
 #include <memory>
 #include <mutex>
 
@@ -18,6 +19,8 @@ namespace godot {
             static void _bind_methods();
 
         public:
+            using RebuildRequestCallback = std::function<void(const Vector2i &)>;
+
             ChunkBlockEditor();
             ~ChunkBlockEditor();
 
@@ -28,7 +31,8 @@ namespace godot {
                 const Vector3 &world_pos,
                 const String &block_type,
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks = nullptr,
-                const std::shared_ptr<std::mutex> &stair_mutex = nullptr
+                const std::shared_ptr<std::mutex> &stair_mutex = nullptr,
+                const RebuildRequestCallback &on_request_async_rebuild = nullptr
             );
 
             static void rebuild_chunk_mesh(

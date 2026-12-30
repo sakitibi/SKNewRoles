@@ -2,7 +2,7 @@
 
 #include "chunk_loader.h"
 #include "chunk_loader_types.h"
-#include "../core/chunk_queue_processor.h"
+#include "../queue/chunk_queue_processor.h"
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
