@@ -2,6 +2,7 @@
 #include "stair_mesh_builder.h"
 #include "../surfaces/surface_quad_appender.h"
 #include "../surfaces/native_surface_layout.h"
+#include "../../mesh/mesh_process_timer.h"
 
 using namespace godot;
 
@@ -43,6 +44,7 @@ void StairSurfaceEmitter::emit_surfaces(
     int chunk_size,
     uint8_t loaded_neighbor_mask
 ) {
+    MeshProcessTimer timer("[StairSurfaceEmitter] emit_surfaces");
     if (positions.empty()) {
         return;
     }

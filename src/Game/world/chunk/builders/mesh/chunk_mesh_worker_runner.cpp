@@ -5,6 +5,7 @@
 #include "../surfaces/native_surface_layout.h"
 #include "../../../cycle/skylight/skylight_grid.h"
 #include "../../../../../Blocks/block_registry.h"
+#include "../../mesh/mesh_process_timer.h"
 
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -75,6 +76,7 @@ void ChunkMeshWorkerRunner::worker_loop() {
 }
 
 void ChunkMeshWorkerRunner::process_job(ChunkBuildJob &job) {
+    MeshProcessTimer timer("[ChunkMeshWorkerRunner] process_job");
     PureChunkData result;
     if (job.native_categorized.empty()) {
         queue_.push_result(ChunkBuildResult{job.chunk_coord, std::move(result)});

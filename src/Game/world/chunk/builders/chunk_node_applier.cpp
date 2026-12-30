@@ -1,4 +1,6 @@
 #include "chunk_node_applier.h"
+#include "../mesh/mesh_process_timer.h"
+#include <chrono>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/static_body3d.hpp>
 #include <godot_cpp/classes/collision_shape3d.hpp>
@@ -14,6 +16,7 @@ using namespace godot;
 
 void ChunkNodeApplier::apply_chunk_data_to_node(Node3D *parent_node, const PureChunkData &built_data) {
     if (!parent_node) return;
+    MeshProcessTimer timer("[ChunkNodeApplier] apply_chunk_data_to_node");
 
     apply_collision_data_to_node(parent_node, built_data.collision_faces);
     apply_mesh_data_to_node(parent_node, built_data);
@@ -21,6 +24,7 @@ void ChunkNodeApplier::apply_chunk_data_to_node(Node3D *parent_node, const PureC
 
 void ChunkNodeApplier::apply_collision_data_to_node(Node3D *parent_node, const PackedVector3Array &collision_faces) {
     if (!parent_node || collision_faces.is_empty()) return;
+    MeshProcessTimer timer("[ChunkNodeApplier] apply_collision_data_to_node");
 
     StaticBody3D *static_body = memnew(StaticBody3D);
     static_body->set_name("ChunkStaticBody");
@@ -38,6 +42,7 @@ void ChunkNodeApplier::apply_collision_data_to_node(Node3D *parent_node, const P
 
 void ChunkNodeApplier::apply_mesh_data_to_node(Node3D *parent_node, const PureChunkData &built_data) {
     if (!parent_node) return;
+    MeshProcessTimer timer("[ChunkNodeApplier] apply_mesh_data_to_node");
     std::unordered_map<Material*, PureSurfaceData> merged_surfaces;
 
     for (const auto &block_pair : built_data.block_surfaces) {

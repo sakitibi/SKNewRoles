@@ -6,6 +6,7 @@
 #include "native_surface_layout.h"
 #include "../../collision/block_collision_shape.h"
 #include "../../../../../Blocks/block_mesh_cache.h"
+#include "../../mesh/mesh_process_timer.h"
 
 using namespace godot;
 
@@ -42,6 +43,7 @@ std::vector<PureSurfaceData> BlockSurfaceEmitter::build_block_surfaces(
     int chunk_size,
     uint8_t loaded_neighbor_mask
 ) {
+    MeshProcessTimer timer("[BlockSurfaceEmitter] build_block_surfaces");
     std::vector<PureSurfaceData> surfaces_list;
     if (positions.empty()) {
         return surfaces_list;

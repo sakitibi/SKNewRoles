@@ -1,11 +1,16 @@
 #include "chunk_block_editor.h"
 #include "chunk_stair_sync.h"
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
 using namespace godot;
 
 namespace {
+    bool is_valid_world_pos(const Vector3 &pos) {
+        return std::isfinite(pos.x) && std::isfinite(pos.y) && std::isfinite(pos.z);
+    }
+
     void schedule_or_rebuild_chunk(
         const Vector2i &coord,
         HashMap<Vector2i, Node3D*> &loaded_chunks,
@@ -16,10 +21,8 @@ namespace {
         const ChunkBlockEditor::RebuildRequestCallback &on_request_async_rebuild,
         std::vector<Vector2i> &scheduled_coords
     ) {
-        for (const Vector2i &existing : scheduled_coords) {
-            if (existing == coord) {
-                return;
-            }
+        if (std::find(scheduled_coords.begin(), scheduled_coords.end(), coord) != scheduled_coords.end()) {
+            return;
         }
         scheduled_coords.push_back(coord);
 
@@ -54,7 +57,11 @@ void ChunkBlockEditor::add_block_at_world_pos(
     const std::shared_ptr<std::mutex> &stair_mutex,
     const RebuildRequestCallback &on_request_async_rebuild
 ) {
-    const float effective_size = (chunk_size > 0.0f) ? chunk_size : 16.0f;
+    if (!is_valid_world_pos(world_pos)) {
+        return;
+    }
+
+    const float effective_size = (std::isfinite(chunk_size) && chunk_size > 0.0f) ? chunk_size : 16.0f;
     const int chunk_int = static_cast<int>(std::floor(effective_size));
     if (chunk_int <= 0) {
         return;

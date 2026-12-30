@@ -3,6 +3,7 @@
 #include "../chunk_mesh_cpu_builder.h"
 #include "../gpu/chunk_mesh_gpu_builder.h"
 #include "../stairs/stair_coord_hash.h"
+#include "../../mesh/mesh_process_timer.h"
 
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
@@ -41,6 +42,7 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
     const std::vector<Vector3i> &neighbor_opaque_positions,
     uint8_t loaded_neighbor_mask
 ) {
+    MeshProcessTimer timer("[ChunkMeshProcessor] process_chunk_impl");
     PureChunkData result;
     if (native_categorized.empty()) {
         return result;

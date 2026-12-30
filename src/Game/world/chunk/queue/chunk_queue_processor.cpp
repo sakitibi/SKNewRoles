@@ -1,5 +1,6 @@
 #include "chunk_queue_processor.h"
 #include "../loader/chunk_loader.h"
+#include "../mesh/mesh_process_timer.h"
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <utility>
 #include <vector>
@@ -38,6 +39,7 @@ void ChunkQueueProcessor::process_queue(
 	HashMap<Vector2i, int64_t> &pending_tasks,
 	std::vector<Vector2i> *out_processed_coords
 ) {
+    MeshProcessTimer timer("[ChunkQueueProcessor] process_queue");
 	if (!parent_node) return;
 	(void)chunk_size;
 

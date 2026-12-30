@@ -5,6 +5,7 @@
 #include "surfaces/native_surface_layout.h"
 #include "../../cycle/skylight/skylight_grid.h"
 #include "../../../../Blocks/block_registry.h"
+#include "../mesh/mesh_process_timer.h"
 
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -30,6 +31,7 @@ PureChunkData ChunkMeshCpuBuilder::build(
     const std::vector<Vector3i> &neighbor_opaque_positions,
     uint8_t loaded_neighbor_mask
 ) {
+    MeshProcessTimer timer("[ChunkMeshCpuBuilder] build");
     const auto start_time = std::chrono::steady_clock::now();
 
     PureChunkData result;

@@ -1,6 +1,7 @@
 #include "chunk_neighbor_collector.h"
 #include "../builders/mesh/chunk_mesh_processor.h"
 #include "chunk_mesh_builder.h"
+#include "mesh_process_timer.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -14,6 +15,7 @@ std::vector<Vector3i> ChunkNeighborCollector::collect_adjacent_opaque_positions(
 	const Vector2i &chunk_coord,
 	uint8_t &loaded_neighbor_mask
 ) {
+    MeshProcessTimer timer("[ChunkNeighborCollector] collect_adjacent_opaque_positions");
 	std::vector<Vector3i> positions;
 	loaded_neighbor_mask = 0u;
 	const int size = static_cast<int>(std::floor(chunk_size));
