@@ -19,16 +19,6 @@ using namespace godot;
 namespace {
     using NativePositionSet =
         std::unordered_set<native_lighting::NativeGridPos, native_lighting::NativeGridPosHash>;
-
-    template <typename HashT>
-    NativePositionSet to_native_position_set(const std::unordered_set<Vector3i, HashT> &positions) {
-        NativePositionSet native_positions;
-        native_positions.reserve(positions.size());
-        for (const Vector3i &position : positions) {
-            native_positions.emplace(position.x, position.y, position.z);
-        }
-        return native_positions;
-    }
 }
 
 template <typename ExtraHashT>
@@ -52,13 +42,22 @@ PureChunkData ChunkMeshCpuBuilder::build(
         total_blocks += pair.second.size();
     }
 
-    std::unordered_map<Vector3i, uint8_t, Vector3iHash> cell_flags;
-    cell_flags.reserve(total_blocks + neighbor_opaque_positions.size());
+    const std::size_t extra_stair_count =
+        (extra_stair_blocks != nullptr) ? extra_stair_blocks->size() : 0;
+    const std::size_t estimated_cells =
+        total_blocks + neighbor_opaque_positions.size() + extra_stair_count;
 
-    std::unordered_set<Vector3i, Vector3iHash> occupied_blocks;
-    std::unordered_set<Vector3i, Vector3iHash> dirt_path_blocks;
-    std::unordered_set<Vector3i, Vector3iHash> stair_blocks;
-    occupied_blocks.reserve(total_blocks + neighbor_opaque_positions.size());
+    std::unordered_map<native_lighting::NativeGridPos, uint8_t, native_lighting::NativeGridPosHash> cell_flags;
+    cell_flags.reserve(estimated_cells);
+
+    NativePositionSet native_occupied_blocks;
+    native_occupied_blocks.reserve(estimated_cells);
+
+    NativePositionSet native_dirt_path_blocks;
+    NativePositionSet native_stair_blocks;
+    if (extra_stair_count > 0) {
+        native_stair_blocks.reserve(extra_stair_count);
+    }
 
     std::vector<BlockTask> tasks;
     tasks.reserve(native_categorized.size());
@@ -68,64 +67,68 @@ PureChunkData ChunkMeshCpuBuilder::build(
     int min_z = 0, max_z = 15;
     bool has_any_block = false;
 
-    auto update_bounds = [&](const Vector3i &p) {
+    auto update_bounds = [&](int x, int y, int z) {
         if (!has_any_block) {
-            min_x = max_x = p.x;
-            min_y = max_y = p.y;
-            min_z = max_z = p.z;
+            min_x = max_x = x;
+            min_y = max_y = y;
+            min_z = max_z = z;
             has_any_block = true;
         } else {
-            if (p.x < min_x) min_x = p.x;
-            if (p.x > max_x) max_x = p.x;
-            if (p.y < min_y) min_y = p.y;
-            if (p.y > max_y) max_y = p.y;
-            if (p.z < min_z) min_z = p.z;
-            if (p.z > max_z) max_z = p.z;
+            if (x < min_x) min_x = x;
+            if (x > max_x) max_x = x;
+            if (y < min_y) min_y = y;
+            if (y > max_y) max_y = y;
+            if (z < min_z) min_z = z;
+            if (z > max_z) max_z = z;
         }
     };
 
     for (const auto &pair : native_categorized) {
-        const uint8_t type_flag = native_mesh::NativeBlockClassifier::classify_block_flags(pair.first);
-        for (const Vector3 &pos : pair.second) {
-            Vector3i grid_pos(
-                native_mesh::NativeBlockClassifier::round_float_to_i32(pos.x),
-                native_mesh::NativeBlockClassifier::round_float_to_i32(pos.y),
-                native_mesh::NativeBlockClassifier::round_float_to_i32(pos.z)
-            );
-            grid_pos.x += chunk_origin.x;
-            grid_pos.z += chunk_origin.z;
+        if (pair.second.empty()) {
+            continue;
+        }
 
-            cell_flags[grid_pos] |= type_flag;
-            occupied_blocks.insert(grid_pos);
-            if (type_flag & native_mesh::CELL_DIRT_PATH) {
-                dirt_path_blocks.insert(grid_pos);
+        const uint8_t type_flag = native_mesh::NativeBlockClassifier::classify_block_flags(pair.first);
+        const bool is_dirt_path = (type_flag & native_mesh::CELL_DIRT_PATH) != 0;
+        const bool is_stair = (type_flag & native_mesh::CELL_STAIR) != 0;
+
+        for (const Vector3 &pos : pair.second) {
+            const int gx = native_mesh::NativeBlockClassifier::round_float_to_i32(pos.x) + chunk_origin.x;
+            const int gy = native_mesh::NativeBlockClassifier::round_float_to_i32(pos.y);
+            const int gz = native_mesh::NativeBlockClassifier::round_float_to_i32(pos.z) + chunk_origin.z;
+
+            native_lighting::NativeGridPos npos{gx, gy, gz};
+            cell_flags[npos] |= type_flag;
+            native_occupied_blocks.insert(npos);
+            if (is_dirt_path) {
+                native_dirt_path_blocks.insert(npos);
             }
-            if (type_flag & native_mesh::CELL_STAIR) {
-                stair_blocks.insert(grid_pos);
+            if (is_stair) {
+                native_stair_blocks.insert(npos);
             }
-            update_bounds(grid_pos);
+            update_bounds(gx, gy, gz);
         }
         tasks.push_back(BlockTask{&pair.first, &pair.second});
     }
 
     if (extra_stair_blocks != nullptr && !extra_stair_blocks->empty()) {
-        stair_blocks.reserve(stair_blocks.size() + extra_stair_blocks->size());
         for (const Vector3i &extra_pos : *extra_stair_blocks) {
-            const Vector3i p(
-                chunk_origin.x + extra_pos.x,
-                chunk_origin.y + extra_pos.y,
-                chunk_origin.z + extra_pos.z
-            );
-            cell_flags[p] |= native_mesh::CELL_STAIR;
-            stair_blocks.insert(p);
-            update_bounds(p);
+            const int px = chunk_origin.x + extra_pos.x;
+            const int py = chunk_origin.y + extra_pos.y;
+            const int pz = chunk_origin.z + extra_pos.z;
+
+            native_lighting::NativeGridPos npos{px, py, pz};
+            cell_flags[npos] |= native_mesh::CELL_STAIR;
+            native_stair_blocks.insert(npos);
+            update_bounds(px, py, pz);
         }
     }
 
     for (const Vector3i &pos : neighbor_opaque_positions) {
-        cell_flags[pos] |= native_mesh::CELL_OCCUPIED;
-        occupied_blocks.insert(pos);
-        update_bounds(pos);
+        native_lighting::NativeGridPos npos{pos.x, pos.y, pos.z};
+        cell_flags[npos] |= native_mesh::CELL_OCCUPIED;
+        native_occupied_blocks.insert(npos);
+        update_bounds(pos.x, pos.y, pos.z);
     }
 
     std::sort(tasks.begin(), tasks.end(), [](const BlockTask &a, const BlockTask &b) {
@@ -143,7 +146,8 @@ PureChunkData ChunkMeshCpuBuilder::build(
 
     const auto lighting_start = std::chrono::steady_clock::now();
     skylight_grid.recompute([&cell_flags](const Vector3i &pos) -> bool {
-        const auto it = cell_flags.find(pos);
+        const native_lighting::NativeGridPos npos{pos.x, pos.y, pos.z};
+        const auto it = cell_flags.find(npos);
         if (it == cell_flags.end()) {
             return false;
         }
@@ -153,9 +157,6 @@ PureChunkData ChunkMeshCpuBuilder::build(
 
     const SkylightGrid *grid_ptr = &skylight_grid;
     const HashMap<String, String> &registry_map = BlockRegistry::get_block_scene_map();
-    const NativePositionSet native_occupied_blocks = to_native_position_set(occupied_blocks);
-    const NativePositionSet native_dirt_path_blocks = to_native_position_set(dirt_path_blocks);
-    const NativePositionSet native_stair_blocks = to_native_position_set(stair_blocks);
     std::vector<std::vector<PureSurfaceData>> task_outputs(tasks.size());
     const auto surfaces_start = std::chrono::steady_clock::now();
 
@@ -176,7 +177,7 @@ PureChunkData ChunkMeshCpuBuilder::build(
         }
     };
 
-    constexpr std::size_t PARALLEL_BLOCK_THRESHOLD = 1024;
+    constexpr std::size_t PARALLEL_BLOCK_THRESHOLD = 4096;
     const uint32_t hardware_threads = std::thread::hardware_concurrency();
     const uint32_t num_threads = hardware_threads == 0 ? 4 : hardware_threads;
 

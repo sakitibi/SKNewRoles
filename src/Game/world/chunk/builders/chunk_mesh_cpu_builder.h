@@ -26,5 +26,5 @@ namespace godot {
                 const std::vector<Vector3i> &neighbor_opaque_positions,
                 uint8_t loaded_neighbor_mask
             );
-        };
+    };
 }
