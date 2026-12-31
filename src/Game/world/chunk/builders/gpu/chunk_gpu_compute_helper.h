@@ -18,6 +18,7 @@ namespace godot {
     class ChunkGpuComputeHelper {
         public:
             static bool is_gpu_compute_available();
+            static bool is_gpu_mesh_build_enabled();
 
             static bool try_parse_chunk_biomes_gpu(
                 RenderingDevice *rd,

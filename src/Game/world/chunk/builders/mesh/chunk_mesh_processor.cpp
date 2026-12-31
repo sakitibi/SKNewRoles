@@ -1,6 +1,7 @@
 #include "chunk_mesh_processor.h"
 #include "../gpu/processing/native_block_classifier.h"
 #include "../chunk_mesh_cpu_builder.h"
+#include "../gpu/chunk_gpu_compute_helper.h"
 #include "../gpu/chunk_mesh_gpu_builder.h"
 #include "../gpu/gpu_mesh_build_mutex.h"
 #include "../stairs/stair_coord_hash.h"
@@ -54,7 +55,7 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
         }
     }
 
-    if (gpu_compatible) {
+    if (gpu_compatible && ChunkGpuComputeHelper::is_gpu_mesh_build_enabled()) {
         MeshProcessTimer gpu_slot_wait_timer("[ChunkMeshProcessor] GPU mesh slot wait");
         std::lock_guard<std::mutex> gpu_mesh_lock(get_gpu_mesh_build_mutex());
         gpu_slot_wait_timer.finish();

@@ -122,14 +122,6 @@ bool ChunkMeshGpuBuilder::try_build(
         return false;
     }
 
-    SkylightGrid surface_skylight_grid =
-        ChunkSkylightContextBuilder::build_surface_skylight_grid(
-            flat_buffer,
-            extra_opaque_positions,
-            chunk_origin,
-            1
-        );
-
     return GpuChunkSurfaceAssembler::assemble_chunk_data(
         categorized_positions,
         flat_buffer,
@@ -141,7 +133,7 @@ bool ChunkMeshGpuBuilder::try_build(
         type_ids,
         face_indices,
         out_result,
-        &surface_skylight_grid,
+        nullptr,
         chunk_origin,
         chunk_size,
         loaded_neighbor_mask,
