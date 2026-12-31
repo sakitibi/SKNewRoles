@@ -9,78 +9,100 @@
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
+#include <unordered_map>
+
 using namespace godot;
 
 namespace {
-    ChunkFaceCullBufferSet *g_buffers = nullptr;
-    RID g_shader = RID();
-    RID g_pipeline = RID();
+    struct DeviceCullResources {
+        ChunkFaceCullBufferSet *buffers = nullptr;
+        RID shader = RID();
+        RID pipeline = RID();
+    };
 
-    void destroy_all_resources(RenderingDevice *rd) {
-        if (rd != nullptr) {
-            if (g_pipeline.is_valid()) {
-                rd->free_rid(g_pipeline);
-            }
-            if (g_buffers != nullptr) {
-                if (g_buffers->is_valid()) {
-                    g_buffers->destroy(rd);
-                }
-            }
-            if (g_shader.is_valid()) {
-                rd->free_rid(g_shader);
-            }
-        }
-        if (g_buffers != nullptr) {
-            memdelete(g_buffers);
-            g_buffers = nullptr;
-        }
-        g_pipeline = RID();
-        g_shader = RID();
+    std::unordered_map<RenderingDevice *, DeviceCullResources> &get_device_cache() {
+        static std::unordered_map<RenderingDevice *, DeviceCullResources> cache;
+        return cache;
     }
 
-    bool init_resources(
+    void destroy_device_resources(RenderingDevice *rd, DeviceCullResources &res) {
+        if (rd != nullptr) {
+            if (res.pipeline.is_valid()) {
+                rd->free_rid(res.pipeline);
+            }
+            if (res.buffers != nullptr) {
+                if (res.buffers->is_valid()) {
+                    res.buffers->destroy(rd);
+                }
+            }
+            if (res.shader.is_valid()) {
+                rd->free_rid(res.shader);
+            }
+        }
+        if (res.buffers != nullptr) {
+            memdelete(res.buffers);
+            res.buffers = nullptr;
+        }
+        res.pipeline = RID();
+        res.shader = RID();
+    }
+
+    bool ensure_pipeline_and_buffers(
         RenderingDevice *rd,
         const String &shader_res_path,
         const FlatChunkBlockBuffer &flat,
         const PackedByteArray &occupancy_hash,
         const PackedFloat32Array &skylight_values,
-        const ChunkFaceCullBufferSet::Limits &limits
+        const ChunkFaceCullBufferSet::Limits &limits,
+        DeviceCullResources &out_res
     ) {
-        destroy_all_resources(rd);
+        if (!out_res.shader.is_valid() || !out_res.pipeline.is_valid()) {
+            destroy_device_resources(rd, out_res);
 
-        Ref<RDShaderSPIRV> spirv = ChunkFaceCullShaderLoader::load_spirv(rd, shader_res_path);
-        if (spirv.is_null()) {
-            UtilityFunctions::push_warning(
-                vformat("[ChunkFaceCullDispatcher] Failed to load SPIR-V: %s", shader_res_path)
-            );
-            return false;
+            Ref<RDShaderSPIRV> spirv = ChunkFaceCullShaderLoader::load_spirv(rd, shader_res_path);
+            if (spirv.is_null()) {
+                UtilityFunctions::push_warning(
+                    vformat("[ChunkFaceCullDispatcher] Failed to load SPIR-V: %s", shader_res_path)
+                );
+                return false;
+            }
+
+            out_res.shader = rd->shader_create_from_spirv(spirv);
+            if (!out_res.shader.is_valid()) {
+                UtilityFunctions::push_warning(
+                    vformat("[ChunkFaceCullDispatcher] Failed to create shader from SPIR-V: %s", shader_res_path)
+                );
+                destroy_device_resources(rd, out_res);
+                return false;
+            }
+
+            out_res.pipeline = rd->compute_pipeline_create(out_res.shader);
+            if (!out_res.pipeline.is_valid()) {
+                UtilityFunctions::push_warning(
+                    "[ChunkFaceCullDispatcher] Failed to create compute pipeline."
+                );
+                destroy_device_resources(rd, out_res);
+                return false;
+            }
         }
 
-        g_shader = rd->shader_create_from_spirv(spirv);
-        if (!g_shader.is_valid()) {
-            UtilityFunctions::push_warning(
-                vformat("[ChunkFaceCullDispatcher] Failed to create shader from SPIR-V: %s", shader_res_path)
-            );
-            destroy_all_resources(rd);
-            return false;
+        if (out_res.buffers == nullptr) {
+            out_res.buffers = memnew(ChunkFaceCullBufferSet);
         }
 
-        g_buffers = memnew(ChunkFaceCullBufferSet);
-        const bool buffers_ok = g_buffers->build(rd, g_shader, flat, occupancy_hash, skylight_values, limits);
+        const bool buffers_ok = out_res.buffers->build(
+            rd,
+            out_res.shader,
+            flat,
+            occupancy_hash,
+            skylight_values,
+            limits
+        );
         if (!buffers_ok) {
             UtilityFunctions::push_warning(
                 "[ChunkFaceCullDispatcher] Failed to build GPU buffers."
             );
-            destroy_all_resources(rd);
-            return false;
-        }
-
-        g_pipeline = rd->compute_pipeline_create(g_shader);
-        if (!g_pipeline.is_valid()) {
-            UtilityFunctions::push_warning(
-                "[ChunkFaceCullDispatcher] Failed to create compute pipeline."
-            );
-            destroy_all_resources(rd);
+            destroy_device_resources(rd, out_res);
             return false;
         }
 
@@ -125,10 +147,9 @@ bool ChunkFaceCullDispatcher::dispatch(
         return false;
     }
 
-    if (g_buffers == nullptr || !g_buffers->is_valid() || !g_shader.is_valid() || !g_pipeline.is_valid()) {
-        if (!init_resources(rd, shader_res_path, flat, occupancy_hash, skylight_values, limits)) {
-            return false;
-        }
+    DeviceCullResources &res = get_device_cache()[rd];
+    if (!ensure_pipeline_and_buffers(rd, shader_res_path, flat, occupancy_hash, skylight_values, limits, res)) {
+        return false;
     }
 
     ChunkFaceCullComputeRunner::ReadbackResult readback;
@@ -138,13 +159,14 @@ bool ChunkFaceCullDispatcher::dispatch(
     const bool run_ok = ChunkFaceCullComputeRunner::run_and_readback(
         rd,
         shader_res_path,
-        *g_buffers,
+        *res.buffers,
         limits,
         flat.total_blocks,
         type_flags_count,
         skylight_count,
         occupancy_capacity,
-        readback
+        readback,
+        res.pipeline
     );
 
     if (!run_ok) {
@@ -171,10 +193,22 @@ bool ChunkFaceCullDispatcher::dispatch(
     );
 }
 
+void ChunkFaceCullDispatcher::cleanup_device(RenderingDevice *rd) {
+    if (rd == nullptr) {
+        return;
+    }
+    auto &cache = get_device_cache();
+    auto it = cache.find(rd);
+    if (it != cache.end()) {
+        destroy_device_resources(rd, it->second);
+        cache.erase(it);
+    }
+}
+
 void ChunkFaceCullDispatcher::cleanup() {
     RenderingServer *rs = RenderingServer::get_singleton();
     RenderingDevice *rd = (rs != nullptr) ? rs->get_rendering_device() : nullptr;
     if (rd != nullptr) {
-        destroy_all_resources(rd);
+        cleanup_device(rd);
     }
 }

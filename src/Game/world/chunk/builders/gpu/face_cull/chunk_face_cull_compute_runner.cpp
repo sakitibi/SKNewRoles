@@ -12,21 +12,21 @@ using namespace godot;
 
 namespace {
     struct PushConstants {
-        unsigned int total_blocks;
-        unsigned int type_flags_count;
-        unsigned int skylight_count;
-        unsigned int pad2;
-        unsigned int occupancy_capacity;
-        unsigned int pad3;
-        unsigned int pad4;
-        unsigned int pad5;
+        uint32_t total_blocks;
+        uint32_t type_flags_count;
+        uint32_t skylight_count;
+        uint32_t pad2;
+        uint32_t occupancy_capacity;
+        uint32_t pad3;
+        uint32_t pad4;
+        uint32_t pad5;
     };
 
     void free_if_valid(RenderingDevice *rd, RID &rid) {
-        if (rd && rid.is_valid()) {
+        if (rd != nullptr && rid.is_valid()) {
             rd->free_rid(rid);
-            rid = RID();
         }
+        rid = RID();
     }
 }
 
@@ -39,40 +39,47 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
     uint32_t type_flags_count,
     uint32_t skylight_count,
     uint32_t occupancy_capacity,
-    ReadbackResult &out_result
+    ReadbackResult &out_result,
+    const RID &cached_pipeline
 ) {
     out_result = ReadbackResult{};
 
-    if (!rd || !buffers.is_valid() || total_blocks == 0u) {
+    if (rd == nullptr || !buffers.is_valid() || total_blocks == 0u) {
         return false;
     }
 
-    MeshProcessTimer pipeline_timer("[ChunkFaceCullComputeRunner] shader and pipeline setup");
-    Ref<RDShaderSPIRV> spirv = ChunkFaceCullShaderLoader::load_spirv(rd, shader_res_path);
-    if (spirv.is_null()) {
-        UtilityFunctions::push_warning(
-            vformat("[ChunkFaceCullComputeRunner] Failed to load SPIR-V: %s", shader_res_path)
-        );
-        return false;
-    }
+    RID shader = RID();
+    RID pipeline = cached_pipeline;
+    const bool owns_pipeline = !pipeline.is_valid();
 
-    RID shader = rd->shader_create_from_spirv(spirv);
-    if (!shader.is_valid()) {
-        UtilityFunctions::push_warning(
-            vformat("[ChunkFaceCullComputeRunner] Failed to create shader from SPIR-V: %s", shader_res_path)
-        );
-        return false;
-    }
+    if (owns_pipeline) {
+        MeshProcessTimer pipeline_timer("[ChunkFaceCullComputeRunner] shader and pipeline setup");
+        Ref<RDShaderSPIRV> spirv = ChunkFaceCullShaderLoader::load_spirv(rd, shader_res_path);
+        if (spirv.is_null()) {
+            UtilityFunctions::push_warning(
+                vformat("[ChunkFaceCullComputeRunner] Failed to load SPIR-V: %s", shader_res_path)
+            );
+            return false;
+        }
 
-    RID pipeline = rd->compute_pipeline_create(shader);
-    if (!pipeline.is_valid()) {
-        UtilityFunctions::push_warning(
-            "[ChunkFaceCullComputeRunner] Failed to create compute pipeline."
-        );
-        free_if_valid(rd, shader);
-        return false;
+        shader = rd->shader_create_from_spirv(spirv);
+        if (!shader.is_valid()) {
+            UtilityFunctions::push_warning(
+                vformat("[ChunkFaceCullComputeRunner] Failed to create shader from SPIR-V: %s", shader_res_path)
+            );
+            return false;
+        }
+
+        pipeline = rd->compute_pipeline_create(shader);
+        if (!pipeline.is_valid()) {
+            UtilityFunctions::push_warning(
+                "[ChunkFaceCullComputeRunner] Failed to create compute pipeline."
+            );
+            free_if_valid(rd, shader);
+            return false;
+        }
+        pipeline_timer.finish();
     }
-    pipeline_timer.finish();
 
     PushConstants push{
         total_blocks,
@@ -85,15 +92,15 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
         0u
     };
     PackedByteArray push_bytes;
-    push_bytes.resize(sizeof(PushConstants));
+    push_bytes.resize(static_cast<int32_t>(sizeof(PushConstants)));
     std::memcpy(push_bytes.ptrw(), &push, sizeof(PushConstants));
 
-    const unsigned int groups_x = (total_blocks + 63u) / 64u;
+    const uint32_t groups_x = (total_blocks + 63u) / 64u;
     MeshProcessTimer dispatch_timer("[ChunkFaceCullComputeRunner] dispatch and submit");
-    long long compute_list = rd->compute_list_begin();
+    int64_t compute_list = rd->compute_list_begin();
     rd->compute_list_bind_compute_pipeline(compute_list, pipeline);
     rd->compute_list_bind_uniform_set(compute_list, buffers.uniform_set, 0);
-    rd->compute_list_set_push_constant(compute_list, push_bytes, static_cast<unsigned int>(push_bytes.size()));
+    rd->compute_list_set_push_constant(compute_list, push_bytes, static_cast<uint32_t>(push_bytes.size()));
     rd->compute_list_dispatch(compute_list, groups_x, 1u, 1u);
     rd->compute_list_end();
 
@@ -106,8 +113,8 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
 
     MeshProcessTimer readback_timer("[ChunkFaceCullComputeRunner] GPU buffer readback");
     PackedByteArray out_counter_bytes = rd->buffer_get_data(buffers.buf_counters);
-    unsigned int out_counts[2] = {0u, 0u};
-    if (out_counter_bytes.size() >= static_cast<int>(sizeof(out_counts))) {
+    uint32_t out_counts[2] = {0u, 0u};
+    if (out_counter_bytes.size() >= static_cast<int32_t>(sizeof(out_counts))) {
         std::memcpy(out_counts, out_counter_bytes.ptr(), sizeof(out_counts));
     }
 
@@ -130,14 +137,16 @@ bool ChunkFaceCullComputeRunner::run_and_readback(
     out_result.index_count = i_count;
 
     if (v_count > 0u && i_count > 0u) {
-        const unsigned int v_bytes_len = v_count * 16u * static_cast<unsigned int>(sizeof(float));
-        const unsigned int i_bytes_len = i_count * static_cast<unsigned int>(sizeof(unsigned int));
+        const uint32_t v_bytes_len = v_count * 16u * static_cast<uint32_t>(sizeof(float));
+        const uint32_t i_bytes_len = i_count * static_cast<uint32_t>(sizeof(uint32_t));
         out_result.vertex_bytes = rd->buffer_get_data(buffers.buf_vertices, 0, v_bytes_len);
         out_result.index_bytes = rd->buffer_get_data(buffers.buf_indices, 0, i_bytes_len);
     }
     readback_timer.finish();
 
-    free_if_valid(rd, pipeline);
-    free_if_valid(rd, shader);
+    if (owns_pipeline) {
+        free_if_valid(rd, pipeline);
+        free_if_valid(rd, shader);
+    }
     return true;
 }

@@ -15,6 +15,8 @@ namespace godot {
     class ChunkFaceCullDispatcher {
         private:
             static void cleanup();
+            static void cleanup_device(RenderingDevice *rd);
+
         public:
             static bool dispatch(
                 RenderingDevice *rd,

@@ -26,7 +26,8 @@ namespace godot {
                 uint32_t type_flags_count,
                 uint32_t skylight_count,
                 uint32_t occupancy_capacity,
-                ReadbackResult &out_result
+                ReadbackResult &out_result,
+                const RID &cached_pipeline = RID()
             );
     };
 }
