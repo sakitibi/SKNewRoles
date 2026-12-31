@@ -5,8 +5,8 @@
 #include "skylight/chunk_skylight_context_builder.h"
 #include "flat_chunk_buffer.h"
 #include "skylight/gpu_chunk_skylight_builder.h"
-#include "gpu_chunk_surface_assembler.h"
 #include "gpu_mesh_build_mutex.h"
+#include "gpu_chunk_surface_assembler.h"
 #include "../../../cycle/skylight/skylight_grid.h"
 #include "../../mesh/mesh_process_timer.h"
 

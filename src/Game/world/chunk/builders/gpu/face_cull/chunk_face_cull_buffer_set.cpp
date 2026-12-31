@@ -10,7 +10,7 @@
 using namespace godot;
 
 namespace {
-    Ref<RDUniform> make_storage_uniform(int binding, const RID &rid) {
+    Ref<RDUniform> make_storage_uniform(int32_t binding, const RID &rid) {
         Ref<RDUniform> u;
         u.instantiate();
         u->set_uniform_type(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER);
@@ -20,10 +20,10 @@ namespace {
     }
 
     void free_if_valid(RenderingDevice *rd, RID &rid) {
-        if (rd && rid.is_valid()) {
+        if (rd != nullptr && rid.is_valid()) {
             rd->free_rid(rid);
-            rid = RID();
         }
+        rid = RID();
     }
 }
 
@@ -37,12 +37,12 @@ bool ChunkFaceCullBufferSet::compute_limits(uint32_t total_blocks, Limits &out_l
     const uint64_t max_vertices_64 = max_faces_64 * 4u;
     const uint64_t max_indices_64 = max_faces_64 * 6u;
     const uint64_t v_buf_bytes_64 = max_vertices_64 * 16u * sizeof(float);
-    const uint64_t i_buf_bytes_64 = max_indices_64 * sizeof(unsigned int);
+    const uint64_t i_buf_bytes_64 = max_indices_64 * sizeof(uint32_t);
 
     if (max_vertices_64 > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()) ||
         max_indices_64 > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()) ||
-        v_buf_bytes_64 > static_cast<uint64_t>(std::numeric_limits<int>::max()) ||
-        i_buf_bytes_64 > static_cast<uint64_t>(std::numeric_limits<int>::max())) {
+        v_buf_bytes_64 > static_cast<uint64_t>(std::numeric_limits<int32_t>::max()) ||
+        i_buf_bytes_64 > static_cast<uint64_t>(std::numeric_limits<int32_t>::max())) {
         UtilityFunctions::push_warning(
             vformat(
                 "[ChunkFaceCullBufferSet] Buffer size exceeds safe limits for total_blocks=%d.",
@@ -68,7 +68,16 @@ bool ChunkFaceCullBufferSet::build(
     const Limits &limits
 ) {
     destroy(rd);
-    if (!rd || !shader.is_valid() || occupancy_hash.is_empty()) {
+    if (rd == nullptr || !shader.is_valid() || occupancy_hash.is_empty() || flat.total_blocks == 0u) {
+        return false;
+    }
+
+    if (flat.total_blocks > static_cast<uint32_t>(std::numeric_limits<int32_t>::max()) ||
+        limits.v_buf_bytes > static_cast<uint64_t>(std::numeric_limits<int32_t>::max()) ||
+        limits.i_buf_bytes > static_cast<uint64_t>(std::numeric_limits<int32_t>::max())) {
+        UtilityFunctions::push_warning(
+            "[ChunkFaceCullBufferSet] Block count or buffer size exceeds int32 limits."
+        );
         return false;
     }
 
@@ -83,22 +92,25 @@ bool ChunkFaceCullBufferSet::build(
     }
 
     PackedByteArray b2_bytes;
-    b2_bytes.resize(static_cast<int>(2 * sizeof(uint32_t)));
+    b2_bytes.resize(static_cast<int32_t>(2u * sizeof(uint32_t)));
     b2_bytes.fill(0);
 
     PackedByteArray b3_bytes;
-    b3_bytes.resize(static_cast<int>(limits.v_buf_bytes));
+    b3_bytes.resize(static_cast<int32_t>(limits.v_buf_bytes));
     b3_bytes.fill(0);
 
     PackedByteArray b4_bytes;
-    b4_bytes.resize(static_cast<int>(limits.i_buf_bytes));
+    b4_bytes.resize(static_cast<int32_t>(limits.i_buf_bytes));
     b4_bytes.fill(0);
 
+    const int32_t block_count_i32 = static_cast<int32_t>(flat.total_blocks);
+    const int64_t sky_size_64 = static_cast<int64_t>(skylight_values.size());
+
     PackedFloat32Array sky_arr;
-    sky_arr.resize(static_cast<int>(flat.total_blocks));
+    sky_arr.resize(block_count_i32);
     float *sky_ptr = sky_arr.ptrw();
-    for (unsigned int i = 0; i < flat.total_blocks; ++i) {
-        sky_ptr[i] = (static_cast<int>(i) < skylight_values.size()) ? skylight_values[static_cast<int>(i)] : 1.0f;
+    for (int32_t i = 0; i < block_count_i32; ++i) {
+        sky_ptr[i] = (static_cast<int64_t>(i) < sky_size_64) ? skylight_values[i] : 1.0f;
     }
     PackedByteArray b6_bytes = sky_arr.to_byte_array();
     if (b6_bytes.is_empty()) {
@@ -108,27 +120,13 @@ bool ChunkFaceCullBufferSet::build(
         return false;
     }
 
-    if (!buf_coords.is_valid()) {
-        buf_coords = rd->storage_buffer_create(static_cast<unsigned int>(b0_bytes.size()), b0_bytes);
-    }
-    if (!buf_flags.is_valid()) {
-        buf_flags = rd->storage_buffer_create(static_cast<unsigned int>(b1_bytes.size()), b1_bytes);
-    }
-    if (!buf_counters.is_valid()) {
-        buf_counters = rd->storage_buffer_create(static_cast<unsigned int>(b2_bytes.size()), b2_bytes);
-    }
-    if (!buf_vertices.is_valid()) {
-        buf_vertices = rd->storage_buffer_create(static_cast<unsigned int>(b3_bytes.size()), b3_bytes);
-    }
-    if (!buf_indices.is_valid()) {
-        buf_indices = rd->storage_buffer_create(static_cast<unsigned int>(b4_bytes.size()), b4_bytes);
-    }
-    if (!buf_occupancy.is_valid()) {
-        buf_occupancy = rd->storage_buffer_create(static_cast<unsigned int>(occupancy_hash.size()), occupancy_hash);
-    }
-    if (!buf_skylight.is_valid()) {
-        buf_skylight = rd->storage_buffer_create(static_cast<unsigned int>(b6_bytes.size()), b6_bytes);
-    }
+    buf_coords = rd->storage_buffer_create(static_cast<uint32_t>(b0_bytes.size()), b0_bytes);
+    buf_flags = rd->storage_buffer_create(static_cast<uint32_t>(b1_bytes.size()), b1_bytes);
+    buf_counters = rd->storage_buffer_create(static_cast<uint32_t>(b2_bytes.size()), b2_bytes);
+    buf_vertices = rd->storage_buffer_create(static_cast<uint32_t>(b3_bytes.size()), b3_bytes);
+    buf_indices = rd->storage_buffer_create(static_cast<uint32_t>(b4_bytes.size()), b4_bytes);
+    buf_occupancy = rd->storage_buffer_create(static_cast<uint32_t>(occupancy_hash.size()), occupancy_hash);
+    buf_skylight = rd->storage_buffer_create(static_cast<uint32_t>(b6_bytes.size()), b6_bytes);
 
     if (!buf_coords.is_valid() || !buf_flags.is_valid() || !buf_counters.is_valid() ||
         !buf_vertices.is_valid() || !buf_indices.is_valid() || !buf_occupancy.is_valid() ||
@@ -162,18 +160,6 @@ bool ChunkFaceCullBufferSet::build(
 }
 
 void ChunkFaceCullBufferSet::destroy(RenderingDevice *rd) {
-    if (!rd) {
-        uniform_set = RID();
-        buf_skylight = RID();
-        buf_occupancy = RID();
-        buf_indices = RID();
-        buf_vertices = RID();
-        buf_counters = RID();
-        buf_flags = RID();
-        buf_coords = RID();
-        return;
-    }
-
     free_if_valid(rd, uniform_set);
     free_if_valid(rd, buf_skylight);
     free_if_valid(rd, buf_occupancy);
