@@ -8,7 +8,6 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
-#include <godot_cpp/variant/vector3i.hpp>
 #include <cstdint>
 #include <vector>
 
@@ -30,8 +29,7 @@ namespace godot {
                 const Vector3i &chunk_origin,
                 int chunk_size,
                 uint8_t loaded_neighbor_mask,
-                bool include_collision = true,
-                const HashMap<String, String> &registry_map = {}
+                bool include_collision = true
             );
     };
 }
