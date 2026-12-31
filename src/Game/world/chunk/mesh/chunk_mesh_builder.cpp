@@ -117,8 +117,7 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
     }
 
     MeshProcessTimer timer("[ChunkMeshBuilder] build_chunk_data_async");
-    if (ChunkGpuComputeHelper::is_gpu_mesh_build_enabled() &&
-        ChunkGpuComputeHelper::is_gpu_compute_available()) {
+    if (ChunkGpuComputeHelper::is_gpu_compute_available()) {
         MeshProcessTimer gpu_timer("[ChunkMeshBuilder] GPU compute attempt");
         RenderingServer *rs = RenderingServer::get_singleton();
         RenderingDevice *rd = nullptr;
@@ -158,7 +157,7 @@ PureChunkData ChunkMeshBuilder::build_chunk_data_async(
         }
 
         UtilityFunctions::print(vformat(
-            "[ChunkMeshBuilder] GPU mesh path failed; falling back to CPU: coord=(%d, %d), blocks=%d",
+            "[ChunkMeshBuilder] GPU mesh path failed; retrying with CPU: coord=(%d, %d), blocks=%d",
             chunk_origin.x,
             chunk_origin.z,
             total_blocks

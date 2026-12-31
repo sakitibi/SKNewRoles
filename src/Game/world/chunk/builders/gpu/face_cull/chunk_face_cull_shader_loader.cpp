@@ -7,7 +7,6 @@
 #include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
-#include <mutex>
 
 using namespace godot;
 
@@ -17,15 +16,6 @@ Ref<RDShaderSPIRV> ChunkFaceCullShaderLoader::load_spirv(
 ) {
     if (!rd || shader_res_path.is_empty()) {
         return Ref<RDShaderSPIRV>();
-    }
-
-    static std::mutex cache_mutex;
-    static Ref<RDShaderSPIRV> cached_spirv;
-    static String cached_path;
-
-    std::lock_guard<std::mutex> lock(cache_mutex);
-    if (cached_spirv.is_valid() && cached_path == shader_res_path) {
-        return cached_spirv;
     }
 
     ResourceLoader *loader = ResourceLoader::get_singleton();
@@ -39,8 +29,6 @@ Ref<RDShaderSPIRV> ChunkFaceCullShaderLoader::load_spirv(
                 if (spirv.is_valid()) {
                     String err = spirv->get_stage_compile_error(RenderingDevice::SHADER_STAGE_COMPUTE);
                     if (err.is_empty()) {
-                        cached_spirv = spirv;
-                        cached_path = shader_res_path;
                         return spirv;
                     }
                     UtilityFunctions::printerr("Compute shader SPIR-V error: " + err);
@@ -77,7 +65,5 @@ Ref<RDShaderSPIRV> ChunkFaceCullShaderLoader::load_spirv(
         return Ref<RDShaderSPIRV>();
     }
 
-    cached_spirv = compiled;
-    cached_path = shader_res_path;
     return compiled;
 }

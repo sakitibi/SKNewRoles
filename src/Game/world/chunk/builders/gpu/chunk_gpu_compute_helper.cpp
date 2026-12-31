@@ -18,17 +18,12 @@
 #include <godot_cpp/variant/vector2.hpp>
 
 #include <cstdint>
-#include <atomic>
 #include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
 using namespace godot;
-
-namespace {
-    std::atomic<bool> gpu_mesh_build_enabled{true};
-}
 
 bool ChunkGpuComputeHelper::is_gpu_compute_available() {
     static std::once_flag availability_check;
@@ -46,10 +41,6 @@ bool ChunkGpuComputeHelper::is_gpu_compute_available() {
         }
     });
     return available;
-}
-
-bool ChunkGpuComputeHelper::is_gpu_mesh_build_enabled() {
-    return gpu_mesh_build_enabled.load();
 }
 
 bool ChunkGpuComputeHelper::try_parse_chunk_biomes_gpu(
@@ -99,9 +90,6 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     MeshProcessTimer gpu_slot_wait_timer("[ChunkGpuComputeHelper] GPU mesh slot wait");
     std::lock_guard<std::mutex> gpu_mesh_lock(get_gpu_mesh_build_mutex());
     gpu_slot_wait_timer.finish();
-    if (!is_gpu_mesh_build_enabled()) {
-        return false;
-    }
 
     MeshProcessTimer conversion_timer("[ChunkGpuComputeHelper] block conversion and validation");
     std::unordered_map<std::string, std::vector<Vector3>> native_categorized =
@@ -192,13 +180,6 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
             type_ids,
             face_indices)) {
         log_failure("GPU face-culling dispatch failed");
-        UtilityFunctions::print(vformat(
-            "[ChunkGpuComputeHelper] Disabling GPU mesh generation after face-culling failure at origin=(%d, %d, %d).",
-            chunk_origin.x,
-            chunk_origin.y,
-            chunk_origin.z
-        ));
-        gpu_mesh_build_enabled.store(false);
         UtilityFunctions::push_warning(
             vformat(
                 "[ChunkGpuComputeHelper] ChunkFaceCullDispatcher::dispatch failed at origin=(%d, %d, %d), blocks=%d, hash_cap=%d",
@@ -214,6 +195,8 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     face_cull_timer.finish();
 
     MeshProcessTimer assembly_timer("[ChunkGpuComputeHelper] surface and collision assembly");
+    SkylightGrid surface_skylight_grid =
+        ChunkSkylightContextBuilder::build_surface_skylight_grid(flat, extra_opaque_positions, chunk_origin, 1);
 
     const bool assembled = GpuChunkSurfaceAssembler::assemble_chunk_data(
         categorized_positions,
@@ -226,7 +209,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
         type_ids,
         face_indices,
         out_result,
-        nullptr,
+        &surface_skylight_grid,
         chunk_origin,
         chunk_size,
         static_cast<uint8_t>(loaded_neighbor_mask & 0xFFu),
@@ -234,13 +217,6 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     );
     if (!assembled) {
         log_failure("GPU surface assembly failed");
-        UtilityFunctions::print(vformat(
-            "[ChunkGpuComputeHelper] Disabling GPU mesh generation after surface-assembly failure at origin=(%d, %d, %d).",
-            chunk_origin.x,
-            chunk_origin.y,
-            chunk_origin.z
-        ));
-        gpu_mesh_build_enabled.store(false);
         UtilityFunctions::push_warning(
             vformat(
                 "[ChunkGpuComputeHelper] GpuChunkSurfaceAssembler::assemble_chunk_data failed at origin=(%d, %d, %d), vertices=%d, indices=%d",
