@@ -85,36 +85,14 @@ bool GpuChunkSurfaceAssembler::assemble_chunk_data(
     const Vector3i &chunk_origin,
     int chunk_size,
     uint8_t loaded_neighbor_mask,
-    bool include_collision
+    bool include_collision,
+    const HashMap<String, String> &registry_map
 ) {
-    if (vertices.empty() && indices.empty() && normals.empty() && uvs.empty() &&
-        colors.empty() && type_ids.empty() && face_indices.empty()) {
-        PureChunkData built;
-        if (include_collision) {
-            built.collision_faces = ChunkCollisionBuilder::build_collision_faces(categorized_positions);
-        }
-        out_result = std::move(built);
-        return true;
-    }
-
-    if (vertices.empty() || indices.empty() ||
-        vertices.size() != normals.size() ||
-        vertices.size() != uvs.size() ||
-        vertices.size() != colors.size() ||
-        vertices.size() != type_ids.size() ||
-        vertices.size() != face_indices.size() ||
-        indices.size() % 6 != 0) {
-        UtilityFunctions::printerr(vformat(
-            "[GpuChunkSurfaceAssembler] Invalid mesh buffer sizes: vertices=%d normals=%d uvs=%d colors=%d type_ids=%d face_indices=%d indices=%d",
-            static_cast<int64_t>(vertices.size()), static_cast<int64_t>(normals.size()),
-            static_cast<int64_t>(uvs.size()), static_cast<int64_t>(colors.size()),
-            static_cast<int64_t>(type_ids.size()), static_cast<int64_t>(face_indices.size()),
-            static_cast<int64_t>(indices.size())
-        ));
+    if (indices.size() % 6 != 0) {
+        UtilityFunctions::printerr("[GpuChunkSurfaceAssembler] Invalid index count.");
         return false;
     }
 
-    const HashMap<String, String> &registry_map = BlockRegistry::get_block_scene_map();
     std::vector<std::vector<Ref<Material>>> type_materials(flat.block_type_names.size());
     static constexpr uint32_t shader_to_material_face[6] = {4, 5, 0, 1, 2, 3};
 
