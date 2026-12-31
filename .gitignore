@@ -8,6 +8,7 @@ build
 *.app
 *.command
 *_log.txt
+*.py
 Resources/Blocks/*
 Resources/Items/*
 bin/libgodot_player_extension.dylib

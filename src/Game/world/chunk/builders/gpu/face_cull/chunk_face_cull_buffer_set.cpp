@@ -108,13 +108,27 @@ bool ChunkFaceCullBufferSet::build(
         return false;
     }
 
-    buf_coords = rd->storage_buffer_create(static_cast<unsigned int>(b0_bytes.size()), b0_bytes);
-    buf_flags = rd->storage_buffer_create(static_cast<unsigned int>(b1_bytes.size()), b1_bytes);
-    buf_counters = rd->storage_buffer_create(static_cast<unsigned int>(b2_bytes.size()), b2_bytes);
-    buf_vertices = rd->storage_buffer_create(static_cast<unsigned int>(b3_bytes.size()), b3_bytes);
-    buf_indices = rd->storage_buffer_create(static_cast<unsigned int>(b4_bytes.size()), b4_bytes);
-    buf_occupancy = rd->storage_buffer_create(static_cast<unsigned int>(occupancy_hash.size()), occupancy_hash);
-    buf_skylight = rd->storage_buffer_create(static_cast<unsigned int>(b6_bytes.size()), b6_bytes);
+    if (!buf_coords.is_valid()) {
+        buf_coords = rd->storage_buffer_create(static_cast<unsigned int>(b0_bytes.size()), b0_bytes);
+    }
+    if (!buf_flags.is_valid()) {
+        buf_flags = rd->storage_buffer_create(static_cast<unsigned int>(b1_bytes.size()), b1_bytes);
+    }
+    if (!buf_counters.is_valid()) {
+        buf_counters = rd->storage_buffer_create(static_cast<unsigned int>(b2_bytes.size()), b2_bytes);
+    }
+    if (!buf_vertices.is_valid()) {
+        buf_vertices = rd->storage_buffer_create(static_cast<unsigned int>(b3_bytes.size()), b3_bytes);
+    }
+    if (!buf_indices.is_valid()) {
+        buf_indices = rd->storage_buffer_create(static_cast<unsigned int>(b4_bytes.size()), b4_bytes);
+    }
+    if (!buf_occupancy.is_valid()) {
+        buf_occupancy = rd->storage_buffer_create(static_cast<unsigned int>(occupancy_hash.size()), occupancy_hash);
+    }
+    if (!buf_skylight.is_valid()) {
+        buf_skylight = rd->storage_buffer_create(static_cast<unsigned int>(b6_bytes.size()), b6_bytes);
+    }
 
     if (!buf_coords.is_valid() || !buf_flags.is_valid() || !buf_counters.is_valid() ||
         !buf_vertices.is_valid() || !buf_indices.is_valid() || !buf_occupancy.is_valid() ||

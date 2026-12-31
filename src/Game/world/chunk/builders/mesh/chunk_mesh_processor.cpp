@@ -80,14 +80,14 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
         }
     }
 
-	result = ChunkMeshCpuBuilder::build<ExtraHashT>(
-		native_categorized,
-		extra_stair_blocks,
-		chunk_origin,
-		chunk_size,
-		neighbor_opaque_positions,
-		loaded_neighbor_mask
-	);
+    result = ChunkMeshCpuBuilder::build<ExtraHashT>(
+        native_categorized,
+        extra_stair_blocks,
+        chunk_origin,
+        chunk_size,
+        neighbor_opaque_positions,
+        loaded_neighbor_mask
+    );
 
     return result;
 }

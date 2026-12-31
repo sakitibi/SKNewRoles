@@ -142,12 +142,14 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
             stair_mutex,
             effective_chunk_size
         );
-    extra_opaque_positions.reserve(extra_opaque_positions.size() + neighbor_opaque_positions.size());
-    extra_opaque_positions.insert(
-        extra_opaque_positions.end(),
-        neighbor_opaque_positions.begin(),
-        neighbor_opaque_positions.end()
-    );
+    if (!neighbor_opaque_positions.empty()) {
+        extra_opaque_positions.reserve(extra_opaque_positions.size() + neighbor_opaque_positions.size());
+        extra_opaque_positions.insert(
+            extra_opaque_positions.end(),
+            neighbor_opaque_positions.begin(),
+            neighbor_opaque_positions.end()
+        );
+    }
 
     PackedFloat32Array skylight_values = GpuChunkSkylightBuilder::build_block_skylight_values(
         flat,
