@@ -190,6 +190,9 @@ int IndoorLightController::get_light_level_at_block_pos(const Vector3i &block_po
 	if (_is_block_opaque(block_pos)) {
 		return SkylightGrid::MIN_LIGHT_LEVEL;
 	}
+	if (sky_level < SkylightGrid::MAX_LIGHT_LEVEL) {
+		return sky_level;
+	}
 	const float tod_factor = _get_time_of_day_factor();
 	const float scaled = static_cast<float>(sky_level) * tod_factor;
 	return std::clamp(
