@@ -15,19 +15,22 @@
 using namespace godot;
 
 namespace {
+    constexpr float MIN_BRIGHTNESS_FOR_NIGHT_ATTENUATION = 0.25f;
+
     struct SurfaceKey {
         Material *material = nullptr;
-        bool night_attenuated = false;
+        bool preserve_baked_lighting = false;
 
         bool operator==(const SurfaceKey &other) const {
-            return material == other.material && night_attenuated == other.night_attenuated;
+            return material == other.material &&
+                preserve_baked_lighting == other.preserve_baked_lighting;
         }
     };
 
     struct SurfaceKeyHash {
         size_t operator()(const SurfaceKey &key) const {
             const size_t material_hash = std::hash<Material *>{}(key.material);
-            return material_hash ^ (key.night_attenuated ? 0x9e3779b9u : 0u);
+            return material_hash ^ (key.preserve_baked_lighting ? 0x9e3779b9u : 0u);
         }
     };
 
@@ -161,9 +164,10 @@ void ChunkNodeApplier::apply_mesh_data_to_node(Node3D *parent_node, const PureCh
                     surf.colors[color_start + 2].r +
                     surf.colors[color_start + 3].r
                 ) * 0.25f;
-                const bool night_attenuated = brightness < 0.999f;
+                const bool preserve_baked_lighting =
+                    brightness < MIN_BRIGHTNESS_FOR_NIGHT_ATTENUATION;
                 append_quad(
-                    merged_surfaces[SurfaceKey{surf.material.ptr(), night_attenuated}],
+                    merged_surfaces[SurfaceKey{surf.material.ptr(), preserve_baked_lighting}],
                     surf,
                     quad
                 );
@@ -230,9 +234,9 @@ void ChunkNodeApplier::apply_mesh_data_to_node(Node3D *parent_node, const PureCh
                     dup_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_TRIPLANAR, false);
                     dup_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_WORLD_TRIPLANAR, false);
                     dup_mat->set_flag(BaseMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
-                    if (pair.first.night_attenuated) {
-                        dup_mat->set_shading_mode(BaseMaterial3D::SHADING_MODE_PER_PIXEL);
-                    }
+                    dup_mat->set_shading_mode(pair.first.preserve_baked_lighting
+                        ? BaseMaterial3D::SHADING_MODE_UNSHADED
+                        : BaseMaterial3D::SHADING_MODE_PER_PIXEL);
                     applied_mat = dup_mat;
                 }
             }
