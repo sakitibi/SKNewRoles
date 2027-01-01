@@ -8,10 +8,86 @@
 #include <godot_cpp/classes/base_material3d.hpp>
 #include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <functional>
 #include <unordered_map>
 #include <vector>
 
 using namespace godot;
+
+namespace {
+    struct SurfaceKey {
+        Material *material = nullptr;
+        bool unshaded = false;
+
+        bool operator==(const SurfaceKey &other) const {
+            return material == other.material && unshaded == other.unshaded;
+        }
+    };
+
+    struct SurfaceKeyHash {
+        size_t operator()(const SurfaceKey &key) const {
+            const size_t material_hash = std::hash<Material *>{}(key.material);
+            return material_hash ^ (key.unshaded ? 0x9e3779b9u : 0u);
+        }
+    };
+
+    void append_surface(
+        PureSurfaceData &target,
+        const PureSurfaceData &source
+    ) {
+        if (target.material.is_null()) {
+            target.material = source.material;
+        }
+
+        const int base_index_offset = target.vertex_count;
+        target.vertices.insert(target.vertices.end(), source.vertices.begin(), source.vertices.end());
+        target.normals.insert(target.normals.end(), source.normals.begin(), source.normals.end());
+        target.uvs.insert(target.uvs.end(), source.uvs.begin(), source.uvs.end());
+
+        if (source.colors.size() == source.vertices.size()) {
+            target.colors.insert(target.colors.end(), source.colors.begin(), source.colors.end());
+        } else {
+            target.colors.insert(
+                target.colors.end(),
+                source.vertices.size(),
+                Color(1.0f, 1.0f, 1.0f, 1.0f)
+            );
+        }
+
+        for (int32_t index : source.indices) {
+            target.indices.push_back(index + base_index_offset);
+        }
+        target.vertex_count += source.vertex_count;
+    }
+
+    void append_quad(
+        PureSurfaceData &target,
+        const PureSurfaceData &source,
+        size_t quad_index
+    ) {
+        if (target.material.is_null()) {
+            target.material = source.material;
+        }
+
+        const size_t vertex_start = quad_index * 4;
+        const size_t index_start = quad_index * 6;
+        const int32_t base_index_offset = target.vertex_count;
+        for (size_t corner = 0; corner < 4; ++corner) {
+            target.vertices.push_back(source.vertices[vertex_start + corner]);
+            target.normals.push_back(source.normals[vertex_start + corner]);
+            target.uvs.push_back(source.uvs[vertex_start + corner]);
+            target.colors.push_back(source.colors[vertex_start + corner]);
+        }
+        for (size_t index = 0; index < 6; ++index) {
+            target.indices.push_back(
+                base_index_offset +
+                source.indices[index_start + index] -
+                static_cast<int32_t>(vertex_start)
+            );
+        }
+        target.vertex_count += 4;
+    }
+}
 
 void ChunkNodeApplier::apply_chunk_data_to_node(Node3D *parent_node, const PureChunkData &built_data) {
     if (!parent_node) return;
@@ -40,37 +116,58 @@ void ChunkNodeApplier::apply_collision_data_to_node(Node3D *parent_node, const P
 void ChunkNodeApplier::apply_mesh_data_to_node(Node3D *parent_node, const PureChunkData &built_data) {
     if (!parent_node) return;
     MeshProcessTimer timer("[ChunkNodeApplier] mesh upload and node creation");
-    std::unordered_map<Material*, PureSurfaceData> merged_surfaces;
+    std::unordered_map<SurfaceKey, PureSurfaceData, SurfaceKeyHash> merged_surfaces;
 
     for (const auto &block_pair : built_data.block_surfaces) {
         const auto &surfaces = block_pair.second;
         for (const auto &surf : surfaces) {
             if (surf.vertices.empty() || surf.material.is_null()) continue;
 
-            Material* mat_ptr = surf.material.ptr();
-            PureSurfaceData &target = merged_surfaces[mat_ptr];
+            const bool can_split_by_lighting =
+                surf.vertices.size() % 4 == 0 &&
+                surf.normals.size() == surf.vertices.size() &&
+                surf.uvs.size() == surf.vertices.size() &&
+                surf.colors.size() == surf.vertices.size() &&
+                surf.indices.size() == (surf.vertices.size() / 4) * 6;
 
-            if (target.material.is_null()) {
-                target.material = surf.material;
+            if (!can_split_by_lighting) {
+                append_surface(merged_surfaces[SurfaceKey{surf.material.ptr(), false}], surf);
+                continue;
             }
 
-            int base_index_offset = target.vertex_count;
-
-            target.vertices.insert(target.vertices.end(), surf.vertices.begin(), surf.vertices.end());
-            target.normals.insert(target.normals.end(), surf.normals.begin(), surf.normals.end());
-            target.uvs.insert(target.uvs.end(), surf.uvs.begin(), surf.uvs.end());
-
-            if (surf.colors.size() == surf.vertices.size()) {
-                target.colors.insert(target.colors.end(), surf.colors.begin(), surf.colors.end());
-            } else {
-                target.colors.insert(target.colors.end(), surf.vertices.size(), Color(1.0f, 1.0f, 1.0f, 1.0f));
+            bool indices_match_quads = true;
+            const size_t quad_count = surf.vertices.size() / 4;
+            for (size_t quad = 0; quad < quad_count && indices_match_quads; ++quad) {
+                const int32_t first_vertex = static_cast<int32_t>(quad * 4);
+                for (size_t index = 0; index < 6; ++index) {
+                    const int32_t vertex_index = surf.indices[quad * 6 + index];
+                    if (vertex_index < first_vertex || vertex_index >= first_vertex + 4) {
+                        indices_match_quads = false;
+                        break;
+                    }
+                }
             }
 
-            for (int idx : surf.indices) {
-                target.indices.push_back(idx + base_index_offset);
+            if (!indices_match_quads) {
+                append_surface(merged_surfaces[SurfaceKey{surf.material.ptr(), false}], surf);
+                continue;
             }
 
-            target.vertex_count += surf.vertex_count;
+            for (size_t quad = 0; quad < quad_count; ++quad) {
+                const size_t color_start = quad * 4;
+                const float brightness = (
+                    surf.colors[color_start].r +
+                    surf.colors[color_start + 1].r +
+                    surf.colors[color_start + 2].r +
+                    surf.colors[color_start + 3].r
+                ) * 0.25f;
+                const bool unshaded = brightness < 0.999f;
+                append_quad(
+                    merged_surfaces[SurfaceKey{surf.material.ptr(), unshaded}],
+                    surf,
+                    quad
+                );
+            }
         }
     }
 
@@ -133,6 +230,9 @@ void ChunkNodeApplier::apply_mesh_data_to_node(Node3D *parent_node, const PureCh
                     dup_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_TRIPLANAR, false);
                     dup_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_WORLD_TRIPLANAR, false);
                     dup_mat->set_flag(BaseMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
+                    if (pair.first.unshaded) {
+                        dup_mat->set_shading_mode(BaseMaterial3D::SHADING_MODE_UNSHADED);
+                    }
                     applied_mat = dup_mat;
                 }
             }
