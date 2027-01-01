@@ -54,33 +54,42 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
         }
     }
 
-    if (gpu_compatible) {
-        MeshProcessTimer gpu_slot_wait_timer("[ChunkMeshProcessor] GPU mesh slot wait");
-        std::lock_guard<std::mutex> gpu_mesh_lock(get_gpu_mesh_build_mutex());
-        gpu_slot_wait_timer.finish();
-        MeshProcessTimer gpu_timer("[ChunkMeshProcessor] GPU compute attempt");
-        RenderingServer *rs = RenderingServer::get_singleton();
-        RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
-        if (rd) {
-            const bool gpu_succeeded = ChunkMeshGpuBuilder::try_build<ExtraHashT>(
-                rd,
-                native_categorized,
-                extra_stair_blocks,
-                chunk_origin,
-                chunk_size,
-                neighbor_opaque_positions,
-                loaded_neighbor_mask,
-                result
-            );
-            memdelete(rd);
+    if (!gpu_compatible) {
+        return ChunkMeshCpuBuilder::build<ExtraHashT>(
+            native_categorized,
+            extra_stair_blocks,
+            chunk_origin,
+            chunk_size,
+            neighbor_opaque_positions,
+            loaded_neighbor_mask
+        );
+    }
 
-            if (gpu_succeeded) {
-                return result;
-            }
+    MeshProcessTimer gpu_slot_wait_timer("[ChunkMeshProcessor] GPU mesh slot wait");
+    std::lock_guard<std::mutex> gpu_mesh_lock(get_gpu_mesh_build_mutex());
+    gpu_slot_wait_timer.finish();
+    MeshProcessTimer gpu_timer("[ChunkMeshProcessor] GPU compute attempt");
+    RenderingServer *rs = RenderingServer::get_singleton();
+    RenderingDevice *rd = rs ? rs->create_local_rendering_device() : nullptr;
+    if (rd) {
+        const bool gpu_succeeded = ChunkMeshGpuBuilder::try_build<ExtraHashT>(
+            rd,
+            native_categorized,
+            extra_stair_blocks,
+            chunk_origin,
+            chunk_size,
+            neighbor_opaque_positions,
+            loaded_neighbor_mask,
+            result
+        );
+        memdelete(rd);
+
+        if (gpu_succeeded) {
+            return result;
         }
     }
 
-    result = ChunkMeshCpuBuilder::build<ExtraHashT>(
+    return ChunkMeshCpuBuilder::build<ExtraHashT>(
         native_categorized,
         extra_stair_blocks,
         chunk_origin,
@@ -88,8 +97,6 @@ PureChunkData ChunkMeshProcessor::process_chunk_impl(
         neighbor_opaque_positions,
         loaded_neighbor_mask
     );
-
-    return result;
 }
 
 template <typename ExtraHashT>
