@@ -1,7 +1,7 @@
 #pragma once
 
-#include "./skylight/skylight_grid.h"
-#include "../chunk/core/chunk_manager.h"
+#include "../skylight/skylight_grid.h"
+#include "../../chunk/core/chunk_manager.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -31,6 +31,7 @@ namespace godot {
 
 			void mark_dirty_range(const Vector3i &min_pos, const Vector3i &max_pos);
 			void rebuild_skylight_dirty();
+
 		protected:
 			static void _bind_methods();
 

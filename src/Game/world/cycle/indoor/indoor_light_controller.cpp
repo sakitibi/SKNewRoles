@@ -1,42 +1,11 @@
 #include "indoor_light_controller.h"
-#include "../chunk/core/chunk_manager.h"
-#include "../chunk/mesh/chunk_mesh_types.h"
+#include "indoor_light_world_helper.h"
+#include "indoor_light_tint_applier.h"
+#include "indoor_light_debug_logger.h"
 
 #include <algorithm>
-#include <cmath>
-#include <unordered_set>
-#include <godot_cpp/classes/canvas_item.hpp>
-#include <godot_cpp/classes/light3d.hpp>
-#include <godot_cpp/variant/utility_functions.hpp>
 
 using namespace godot;
-
-namespace {
-	std::unordered_set<Vector3i, Vector3iHash> build_opaque_block_snapshot(ChunkManager *chunk_manager) {
-		std::unordered_set<Vector3i, Vector3iHash> opaque_blocks;
-		if (chunk_manager == nullptr || chunk_manager->get_chunk_size() <= 0.0f) {
-			return opaque_blocks;
-		}
-
-		const float chunk_size = chunk_manager->get_chunk_size();
-		const int chunk_origin_y = static_cast<int>(std::round(chunk_manager->get_base_y_position()));
-		const auto &chunk_data_map = chunk_manager->get_chunk_block_data_map();
-		for (const KeyValue<Vector2i, HashMap<String, Vector<Vector3>>> &chunk : chunk_data_map) {
-			const int chunk_origin_x = static_cast<int>(std::round(chunk.key.x * chunk_size));
-			const int chunk_origin_z = static_cast<int>(std::round(chunk.key.y * chunk_size));
-			for (const KeyValue<String, Vector<Vector3>> &block_type : chunk.value) {
-				for (const Vector3 &position : block_type.value) {
-					opaque_blocks.emplace(
-						chunk_origin_x + static_cast<int>(std::round(position.x)),
-						chunk_origin_y + static_cast<int>(std::round(position.y)),
-						chunk_origin_z + static_cast<int>(std::round(position.z))
-					);
-				}
-			}
-		}
-		return opaque_blocks;
-	}
-}
 
 void IndoorLightController::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_chunk_manager_path", "path"), &IndoorLightController::set_chunk_manager_path);
@@ -73,50 +42,29 @@ void IndoorLightController::_bind_methods() {
 }
 
 ChunkManager *IndoorLightController::_resolve_chunk_manager() const {
-	if (_chunk_manager != nullptr) {
-		return _chunk_manager;
-	}
-	if (!_chunk_manager_path.is_empty() && is_inside_tree()) {
-		Node *node = get_node_or_null(_chunk_manager_path);
-		ChunkManager *cm = Object::cast_to<ChunkManager>(node);
-		if (cm != nullptr) {
-			return cm;
-		}
-	}
-	return nullptr;
+	return IndoorLightWorldHelper::resolve_chunk_manager(this, _chunk_manager, _chunk_manager_path);
 }
 
 bool IndoorLightController::_is_block_opaque(const Vector3i &block_pos) const {
-	ChunkManager *cm = _resolve_chunk_manager();
-	if (cm == nullptr) {
-		if (!_warned_missing_cm) {
-			_warned_missing_cm = true;
-			UtilityFunctions::push_warning("[IndoorLightController] ChunkManager is null; treating blocks as transparent.");
-		}
-		return false;
-	}
-	return cm->is_block_solid(block_pos);
+	return IndoorLightWorldHelper::is_block_opaque(
+		this,
+		_chunk_manager,
+		_chunk_manager_path,
+		block_pos,
+		_warned_missing_cm
+	);
 }
 
 float IndoorLightController::_get_time_of_day_factor() const {
-	if (_day_night_manager_path.is_empty() || !is_inside_tree()) {
-		return 1.0f;
-	}
-	Node *dn = get_node_or_null(_day_night_manager_path);
-	if (dn == nullptr) {
-		return 1.0f;
-	}
+	return IndoorLightTintApplier::compute_time_of_day_factor(
+		this,
+		_day_night_manager_path,
+		_night_ambient_factor
+	);
+}
 
-	int phase = dn->get("phase");
-	float progress = static_cast<float>(static_cast<double>(dn->call("get_phase_progress")));
-
-	if (phase == 0) {
-		float to_night = (progress > 0.8f) ? std::clamp((progress - 0.8f) / 0.2f, 0.0f, 1.0f) : 0.0f;
-		return 1.0f + (_night_ambient_factor - 1.0f) * to_night;
-	} else {
-		float to_day = (progress > 0.8f) ? std::clamp((progress - 0.8f) / 0.2f, 0.0f, 1.0f) : 0.0f;
-		return _night_ambient_factor + (1.0f - _night_ambient_factor) * to_day;
-	}
+Vector3i IndoorLightController::_world_to_block(const Vector3 &world_pos) const {
+	return IndoorLightWorldHelper::world_to_block(world_pos, _voxel_size);
 }
 
 void IndoorLightController::set_debug_logs_enabled(bool enabled) {
@@ -131,55 +79,36 @@ void IndoorLightController::log_ceiling_light_at_world_pos(const Vector3 &world_
 	const Vector3i below_pos = _world_to_block(world_pos);
 	const Vector3i ceiling_pos = below_pos + Vector3i(0, 1, 0);
 
-	const int below_sky = _grid.get_skylight_level(below_pos);
 	const int below_lvl = get_light_level_at_block_pos(below_pos);
 	const bool below_opaque = _is_block_opaque(below_pos);
-
-	const int ceil_sky = _grid.get_skylight_level(ceiling_pos);
 	const int ceil_lvl = get_light_level_at_block_pos(ceiling_pos);
 	const bool ceil_opaque = _is_block_opaque(ceiling_pos);
 
-	UtilityFunctions::print(vformat(
-		"[CeilingLightCheck] world=%s | below=%s (sky=%d, lvl=%d, opaque=%s) | above/ceiling=%s (sky=%d, lvl=%d, opaque=%s)",
+	IndoorLightDebugLogger::log_ceiling_light_at_world_pos(
+		_grid,
 		world_pos,
 		below_pos,
-		below_sky,
 		below_lvl,
-		below_opaque ? "true" : "false",
-		ceiling_pos,
-		ceil_sky,
+		below_opaque,
 		ceil_lvl,
-		ceil_opaque ? "true" : "false"
-	));
+		ceil_opaque
+	);
 }
 
 void IndoorLightController::debug_log_at_world_pos(const Vector3 &world_pos) const {
-	if (!_enable_debug_logs) {
-		return;
-	}
-	Vector3i bpos = _world_to_block(world_pos);
-	int sky_level = _grid.get_skylight_level(bpos);
-	float tod_factor = _get_time_of_day_factor();
-	int level = get_light_level_at_block_pos(bpos);
-	float norm_light = get_light_at_block_pos(bpos);
+	const Vector3i bpos = _world_to_block(world_pos);
+	const float tod_factor = _get_time_of_day_factor();
+	const int level = get_light_level_at_block_pos(bpos);
+	const float norm_light = get_light_at_block_pos(bpos);
 
-	UtilityFunctions::print(vformat(
-		"[SkylightDebug] world=%s block=%s sky=%d tod=%.3f level=%d norm=%.3f",
+	IndoorLightDebugLogger::debug_log_at_world_pos(
+		_enable_debug_logs,
+		_grid,
 		world_pos,
 		bpos,
-		sky_level,
 		tod_factor,
 		level,
 		norm_light
-	));
-}
-
-Vector3i IndoorLightController::_world_to_block(const Vector3 &world_pos) const {
-	float s = std::max(0.05f, _voxel_size);
-	return Vector3i(
-		static_cast<int>(std::floor(world_pos.x / s)),
-		static_cast<int>(std::floor(world_pos.y / s)),
-		static_cast<int>(std::floor(world_pos.z / s))
 	);
 }
 
@@ -247,7 +176,7 @@ void IndoorLightController::rebuild_skylight() {
 		return;
 	}
 
-	const auto opaque_blocks = build_opaque_block_snapshot(chunk_manager);
+	const auto opaque_blocks = IndoorLightWorldHelper::build_opaque_block_snapshot(chunk_manager);
 	_grid.recompute([&opaque_blocks](const Vector3i &pos) {
 		return opaque_blocks.contains(pos);
 	});
@@ -256,6 +185,9 @@ void IndoorLightController::rebuild_skylight() {
 int IndoorLightController::get_light_level_at_block_pos(const Vector3i &block_pos) const {
 	const int sky_level = _grid.get_skylight_level(block_pos);
 	if (sky_level <= SkylightGrid::MIN_LIGHT_LEVEL) {
+		return SkylightGrid::MIN_LIGHT_LEVEL;
+	}
+	if (_is_block_opaque(block_pos)) {
 		return SkylightGrid::MIN_LIGHT_LEVEL;
 	}
 	const float tod_factor = _get_time_of_day_factor();
@@ -273,7 +205,7 @@ int IndoorLightController::get_light_level_at_world_pos(const Vector3 &world_pos
 }
 
 float IndoorLightController::get_light_at_block_pos(const Vector3i &block_pos) const {
-	int level = get_light_level_at_block_pos(block_pos);
+	const int level = get_light_level_at_block_pos(block_pos);
 	return static_cast<float>(level) / static_cast<float>(SkylightGrid::MAX_LIGHT_LEVEL);
 }
 
@@ -299,7 +231,7 @@ void IndoorLightController::rebuild_skylight_dirty() {
 		return;
 	}
 
-	const auto opaque_blocks = build_opaque_block_snapshot(chunk_manager);
+	const auto opaque_blocks = IndoorLightWorldHelper::build_opaque_block_snapshot(chunk_manager);
 	_grid.recompute_dirty([&opaque_blocks](const Vector3i &pos) {
 		return opaque_blocks.contains(pos);
 	});
@@ -309,17 +241,6 @@ void IndoorLightController::apply_tint_to_node(Node *target, const Vector3 &worl
 	if (target == nullptr) {
 		return;
 	}
-	float light = get_light_at_world_pos(world_pos);
-	Color tinted(base_color.r * light, base_color.g * light, base_color.b * light, base_color.a);
-
-	Light3D *light3d = Object::cast_to<Light3D>(target);
-	if (light3d != nullptr) {
-		light3d->set_color(tinted);
-		return;
-	}
-
-	CanvasItem *canvas_item = Object::cast_to<CanvasItem>(target);
-	if (canvas_item != nullptr) {
-		canvas_item->set_modulate(tinted);
-	}
+	const float light = get_light_at_world_pos(world_pos);
+	IndoorLightTintApplier::apply_tint_to_node(target, light, base_color);
 }

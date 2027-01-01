@@ -118,7 +118,10 @@ set(SOURCES
     src/Game/world/cycle/day_night_cycle_manager.cpp
     src/Game/world/cycle/day_night_cycle_state.cpp
     src/Game/world/cycle/day_night_visual_controller.cpp
-    src/Game/world/cycle/indoor_light_controller.cpp
+    src/Game/world/cycle/indoor/indoor_light_controller.cpp
+    src/Game/world/cycle/indoor/indoor_light_debug_logger.cpp
+    src/Game/world/cycle/indoor/indoor_light_tint_applier.cpp
+    src/Game/world/cycle/indoor/indoor_light_world_helper.cpp
     src/Game/world/cycle/skylight/skylight_dirty_tracker.cpp
     src/Game/world/cycle/skylight/skylight_grid_bounds.cpp
     src/Game/world/cycle/skylight/skylight_propagator.cpp

@@ -1,5 +1,5 @@
 #include "chunk_light_sync.h"
-#include "../../cycle/indoor_light_controller.h"
+#include "../../cycle/indoor/indoor_light_controller.h"
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/core/object.hpp>
 #include <algorithm>
