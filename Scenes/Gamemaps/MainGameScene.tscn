@@ -33,7 +33,7 @@ sky_material = SubResource("ProceduralSkyMaterial_6ylr1")
 [sub_resource type="Environment" id="Environment_hvat2"]
 background_mode = 2
 sky = SubResource("Sky_fd3aw")
-ambient_light_source = 2
+ambient_light_source = 1
 ambient_light_color = Color(0.55, 0.6, 0.68, 1)
 ambient_light_energy = 0.45
 
