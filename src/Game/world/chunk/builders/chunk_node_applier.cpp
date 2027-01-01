@@ -17,17 +17,17 @@ using namespace godot;
 namespace {
     struct SurfaceKey {
         Material *material = nullptr;
-        bool unshaded = false;
+        bool night_attenuated = false;
 
         bool operator==(const SurfaceKey &other) const {
-            return material == other.material && unshaded == other.unshaded;
+            return material == other.material && night_attenuated == other.night_attenuated;
         }
     };
 
     struct SurfaceKeyHash {
         size_t operator()(const SurfaceKey &key) const {
             const size_t material_hash = std::hash<Material *>{}(key.material);
-            return material_hash ^ (key.unshaded ? 0x9e3779b9u : 0u);
+            return material_hash ^ (key.night_attenuated ? 0x9e3779b9u : 0u);
         }
     };
 
@@ -161,9 +161,9 @@ void ChunkNodeApplier::apply_mesh_data_to_node(Node3D *parent_node, const PureCh
                     surf.colors[color_start + 2].r +
                     surf.colors[color_start + 3].r
                 ) * 0.25f;
-                const bool unshaded = brightness < 0.999f;
+                const bool night_attenuated = brightness < 0.999f;
                 append_quad(
-                    merged_surfaces[SurfaceKey{surf.material.ptr(), unshaded}],
+                    merged_surfaces[SurfaceKey{surf.material.ptr(), night_attenuated}],
                     surf,
                     quad
                 );
@@ -230,8 +230,8 @@ void ChunkNodeApplier::apply_mesh_data_to_node(Node3D *parent_node, const PureCh
                     dup_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_TRIPLANAR, false);
                     dup_mat->set_flag(BaseMaterial3D::FLAG_UV1_USE_WORLD_TRIPLANAR, false);
                     dup_mat->set_flag(BaseMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
-                    if (pair.first.unshaded) {
-                        dup_mat->set_shading_mode(BaseMaterial3D::SHADING_MODE_UNSHADED);
+                    if (pair.first.night_attenuated) {
+                        dup_mat->set_shading_mode(BaseMaterial3D::SHADING_MODE_PER_PIXEL);
                     }
                     applied_mat = dup_mat;
                 }
