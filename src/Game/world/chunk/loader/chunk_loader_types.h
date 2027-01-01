@@ -29,7 +29,7 @@ namespace godot {
     struct ChunkLoadData {
         Vector2i coord;
         String region_folder_path;
-        float chunk_size = 16.0f;
+        float chunk_size = 8.0f;
 
         // チャンク相対高度
         float chunk_height = 0.0f;

@@ -27,7 +27,7 @@ namespace godot {
                 const Vector3i &chunk_origin,
                 const std::shared_ptr<SharedWorldStairSet> &world_stair_blocks,
                 const std::shared_ptr<std::mutex> &stair_mutex,
-                int chunk_size = 16
+                int chunk_size = 8
             );
 
             static SkylightGrid build_surface_skylight_grid(

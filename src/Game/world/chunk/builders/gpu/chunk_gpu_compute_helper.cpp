@@ -133,7 +133,7 @@ bool ChunkGpuComputeHelper::try_build_chunk_data_gpu(
     occupancy_timer.finish();
 
     MeshProcessTimer skylight_timer("[ChunkGpuComputeHelper] skylight preparation");
-    const int effective_chunk_size = (chunk_size > 0) ? chunk_size : 16;
+    const int effective_chunk_size = (chunk_size > 0) ? chunk_size : 8;
     std::vector<Vector3i> extra_opaque_positions =
         ChunkSkylightContextBuilder::collect_extra_opaque_positions(
             categorized_positions,

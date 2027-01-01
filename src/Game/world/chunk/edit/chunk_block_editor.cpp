@@ -61,7 +61,7 @@ void ChunkBlockEditor::add_block_at_world_pos(
         return;
     }
 
-    const float effective_size = (std::isfinite(chunk_size) && chunk_size > 0.0f) ? chunk_size : 16.0f;
+    const float effective_size = (std::isfinite(chunk_size) && chunk_size > 0.0f) ? chunk_size : 8.0f;
     const int chunk_int = static_cast<int>(std::floor(effective_size));
     if (chunk_int <= 0) {
         return;

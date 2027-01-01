@@ -11,6 +11,21 @@
 
 using namespace godot;
 
+namespace {
+    constexpr int LOGICAL_CHUNK_SIZE = 8;
+    constexpr int MCA_CHUNK_SIZE = 16;
+
+    int floor_div(int value, int divisor) {
+        if (divisor <= 0) {
+            return 0;
+        }
+        if (value >= 0) {
+            return value / divisor;
+        }
+        return -((-(value) + divisor - 1) / divisor);
+    }
+}
+
 uint32_t MCAParser::bswap32_native(uint32_t val) {
     return ((val >> 24) & 0xff) |
            ((val << 8) & 0xff0000) |
@@ -160,15 +175,24 @@ std::vector<uint8_t> MCAParser::get_raw_chunk_nbt_native(const std::string &mca_
 Dictionary MCAParser::parse_chunk_cpu(const String &region_folder_path, int chunk_x, int chunk_z) {
     auto start_time = std::chrono::high_resolution_clock::now();
 
-    int rx = static_cast<int>(std::floor(chunk_x / 32.0f));
-    int rz = static_cast<int>(std::floor(chunk_z / 32.0f));
+    // The logical chunk size is 8x8 blocks. Minecraft MCA chunks are 16x16,
+    // so every MCA chunk is mapped to two logical chunks on each X/Z axis.
+    const int source_chunk_x = floor_div(chunk_x, MCA_CHUNK_SIZE / LOGICAL_CHUNK_SIZE);
+    const int source_chunk_z = floor_div(chunk_z, MCA_CHUNK_SIZE / LOGICAL_CHUNK_SIZE);
+    const int local_origin_x =
+        (chunk_x - source_chunk_x * (MCA_CHUNK_SIZE / LOGICAL_CHUNK_SIZE)) * LOGICAL_CHUNK_SIZE;
+    const int local_origin_z =
+        (chunk_z - source_chunk_z * (MCA_CHUNK_SIZE / LOGICAL_CHUNK_SIZE)) * LOGICAL_CHUNK_SIZE;
+
+    int rx = static_cast<int>(std::floor(source_chunk_x / 32.0f));
+    int rz = static_cast<int>(std::floor(source_chunk_z / 32.0f));
 
     String virtual_path = region_folder_path.path_join(vformat("r.%d.%d.mca", rx, rz));
     String global_path = ProjectSettings::get_singleton()->globalize_path(virtual_path);
     std::string mca_path = std::string(global_path.utf8().get_data());
 
-    int rel_x = ((chunk_x % 32) + 32) % 32;
-    int rel_z = ((chunk_z % 32) + 32) % 32;
+    int rel_x = ((source_chunk_x % 32) + 32) % 32;
+    int rel_z = ((source_chunk_z % 32) + 32) % 32;
 
     std::vector<uint8_t> raw_nbt = get_raw_chunk_nbt_native(mca_path, rel_x, rel_z);
     if (raw_nbt.empty()) {
@@ -190,6 +214,10 @@ Dictionary MCAParser::parse_chunk_cpu(const String &region_folder_path, int chun
         result = res_var;
     } else {
         result = Dictionary();
+    }
+    if (!result.is_empty()) {
+        result["_8x8_origin_x"] = local_origin_x;
+        result["_8x8_origin_z"] = local_origin_z;
     }
 
     auto end_time = std::chrono::high_resolution_clock::now();

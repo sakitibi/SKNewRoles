@@ -447,7 +447,11 @@ void ChunkManager::verity_initial_collisions() {
     ChunkVeritier::verity_initial_collisions(chunk_block_data_map);
 }
 
-void ChunkManager::set_chunk_size(float p_size) { chunk_size = p_size; }
+void ChunkManager::set_chunk_size(float p_size) {
+    constexpr float FIXED_CHUNK_SIZE = 8.0f;
+    (void)p_size;
+    chunk_size = FIXED_CHUNK_SIZE;
+}
 float ChunkManager::get_chunk_size() const { return chunk_size; }
 
 bool ChunkManager::is_initial_load_complete() const { return initial_load_complete; }

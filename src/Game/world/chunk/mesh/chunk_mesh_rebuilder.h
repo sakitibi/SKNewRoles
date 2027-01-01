@@ -15,7 +15,7 @@
 namespace godot {
     struct ChunkMeshRebuildTaskData {
         Vector2i chunk_coord;
-        float chunk_size = 16.0f;
+        float chunk_size = 8.0f;
         Vector3i chunk_origin;
         HashMap<String, Vector<Vector3>> positions_snapshot;
         std::vector<Vector3i> neighbor_opaque_positions;

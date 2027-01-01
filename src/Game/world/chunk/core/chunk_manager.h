@@ -28,7 +28,7 @@ namespace godot {
         GDCLASS(ChunkManager, Node3D)
 
         private:
-            float chunk_size = 16.0f;
+            float chunk_size = 8.0f;
             int render_distance = 2;
 
             float chunk_height = 0.0f;

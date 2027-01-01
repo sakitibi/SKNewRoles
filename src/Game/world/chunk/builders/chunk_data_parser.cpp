@@ -65,6 +65,12 @@ HashMap<String, Vector<Vector3>> ChunkDataParser::parse_chunk_positions(
     if (!chunk_data.has("sections")) return categorized_positions;
 
     Array sections = chunk_data["sections"];
+    const int origin_x = chunk_data.has("_8x8_origin_x")
+        ? static_cast<int>(chunk_data["_8x8_origin_x"])
+        : 0;
+    const int origin_z = chunk_data.has("_8x8_origin_z")
+        ? static_cast<int>(chunk_data["_8x8_origin_z"])
+        : 0;
 
     for (int i = 0; i < sections.size(); ++i) {
         Dictionary section = sections[i];
@@ -99,8 +105,8 @@ HashMap<String, Vector<Vector3>> ChunkDataParser::parse_chunk_positions(
         int palette_size = palette.size();
 
         for (int y = 0; y < 16; ++y) {
-            for (int z = 0; z < 16; ++z) {
-                for (int x = 0; x < 16; ++x) {
+            for (int z = origin_z; z < origin_z + 8; ++z) {
+                for (int x = origin_x; x < origin_x + 8; ++x) {
                     int p_idx = 0;
                     if (!data_array.is_empty()) {
                         p_idx = get_palette_index(data_array, palette_size, x, y, z);
@@ -117,7 +123,11 @@ HashMap<String, Vector<Vector3>> ChunkDataParser::parse_chunk_positions(
                             }
 
                             float world_y = static_cast<float>(section_y * 16 + y);
-                            Vector3 pos(static_cast<float>(x), world_y, static_cast<float>(z));
+                            Vector3 pos(
+                                static_cast<float>(x - origin_x),
+                                world_y,
+                                static_cast<float>(z - origin_z)
+                            );
                             
                             categorized_positions[category_key].append(pos);
                         }

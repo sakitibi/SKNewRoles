@@ -13,7 +13,7 @@ namespace godot {
     struct ChunkBuildJob {
         Vector3i chunk_coord;
         Vector3i chunk_origin;
-        int chunk_size = 16;
+        int chunk_size = 8;
         uint8_t loaded_neighbor_mask = 0;
         std::unordered_map<std::string, std::vector<Vector3>> native_categorized;
         std::unordered_set<Vector3i, Vector3iHash> extra_stair_blocks;

@@ -38,6 +38,12 @@ void ChunkLoader::load_chunk_collision_cpu(ChunkLoadData *data) {
     if (chunk_data.has("sections")) {
         sections = chunk_data["sections"];
     }
+    const int origin_x = chunk_data.has("_8x8_origin_x")
+        ? static_cast<int>(chunk_data["_8x8_origin_x"])
+        : 0;
+    const int origin_z = chunk_data.has("_8x8_origin_z")
+        ? static_cast<int>(chunk_data["_8x8_origin_z"])
+        : 0;
 
     for (uint32_t i = 0; i < static_cast<uint32_t>(sections.size()); ++i) {
         Dictionary section = sections[i];
@@ -60,8 +66,8 @@ void ChunkLoader::load_chunk_collision_cpu(ChunkLoadData *data) {
                 }
 
                 for (int y = 0; y < 16; ++y) {
-                    for (int z = 0; z < 16; ++z) {
-                        for (int x = 0; x < 16; ++x) {
+                    for (int z = origin_z; z < origin_z + 8; ++z) {
+                        for (int x = origin_x; x < origin_x + 8; ++x) {
                             int bx = x / 4;
                             int by = y / 4;
                             int bz = z / 4;
@@ -77,7 +83,11 @@ void ChunkLoader::load_chunk_collision_cpu(ChunkLoadData *data) {
                                 String biome_name = b_entry.get("Name", b_entry.get("name", "minecraft:plains"));
 
                                 float world_y = static_cast<float>(section_y * 16 + y);
-                                Vector3 block_pos(static_cast<float>(x), world_y, static_cast<float>(z));
+                                Vector3 block_pos(
+                                    static_cast<float>(x - origin_x),
+                                    world_y,
+                                    static_cast<float>(z - origin_z)
+                                );
 
                                 // ブロック位置ごとにバイオームを紐付け
                                 block_biomes[block_pos] = biome_name;
